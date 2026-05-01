@@ -87,9 +87,9 @@ export default {
         sm: "calc(var(--radius) - 6px)",
       },
       boxShadow: {
-        soft: "0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)",
-        card: "0 1px 4px 0 rgb(0 0 0 / 0.05)",
-        modal: "0 4px 24px -4px rgb(0 0 0 / 0.12), 0 2px 8px -2px rgb(0 0 0 / 0.08)",
+        soft: "0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06)",
+        elevated: "0 2px 8px 0 rgb(0 0 0 / 0.12), 0 1px 3px 0 rgb(0 0 0 / 0.08)",
+        modal: "0 4px 24px -4px rgb(0 0 0 / 0.15), 0 2px 8px -2px rgb(0 0 0 / 0.10)",
       },
       keyframes: {
         "accordion-down": {

@@ -10,61 +10,61 @@
 
 @layer base {
   :root {
-    /* ── Superfícies ──────────────────────────────────────────────────────── */
-    --background: 248 55% 98%;
-    --foreground: 240 20% 10%;
+    /* ── Superfícies — cinza steel visível, não "quase branco" ───────────── */
+    --background: 220 18% 90%;
+    --foreground: 240 22% 8%;
 
-    /* ── Cartões ──────────────────────────────────────────────────────────── */
+    /* ── Cartões: branco puro que flutua sobre o fundo ───────────────────── */
     --card: 0 0% 100%;
-    --card-foreground: 240 20% 10%;
+    --card-foreground: 240 22% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 20% 10%;
+    --popover-foreground: 240 22% 8%;
 
     /* ── Primária: Índigo rico ────────────────────────────────────────────── */
-    --primary: 239 84% 60%;
+    --primary: 239 84% 57%;
     --primary-foreground: 0 0% 100%;
 
-    /* ── Secundária: Lilás suave ──────────────────────────────────────────── */
-    --secondary: 245 45% 93%;
-    --secondary-foreground: 239 55% 32%;
+    /* ── Secundária: Slate frio ───────────────────────────────────────────── */
+    --secondary: 220 18% 86%;
+    --secondary-foreground: 239 50% 28%;
 
     /* ── Muted ────────────────────────────────────────────────────────────── */
-    --muted: 245 30% 96%;
-    --muted-foreground: 240 12% 46%;
+    --muted: 220 16% 88%;
+    --muted-foreground: 240 14% 38%;
 
     /* ── Accent: Âmbar dourado ────────────────────────────────────────────── */
-    --accent: 38 100% 93%;
-    --accent-foreground: 32 95% 32%;
+    --accent: 38 100% 91%;
+    --accent-foreground: 32 95% 28%;
 
     /* ── Destrutivo ───────────────────────────────────────────────────────── */
-    --destructive: 0 84% 58%;
+    --destructive: 0 84% 55%;
     --destructive-foreground: 0 0% 100%;
 
     /* ── Bordas ───────────────────────────────────────────────────────────── */
-    --border: 240 18% 88%;
-    --input: 240 18% 88%;
-    --ring: 239 84% 60%;
+    --border: 220 14% 80%;
+    --input: 220 14% 80%;
+    --ring: 239 84% 57%;
 
     /* ── Radius ───────────────────────────────────────────────────────────── */
     --radius: 0.875rem;
 
-    /* ── Sidebar claro ────────────────────────────────────────────────────── */
-    --sidebar-background: 220 22% 97%;
-    --sidebar-foreground: 240 18% 20%;
-    --sidebar-primary: 239 84% 60%;
+    /* ── Sidebar: mais escura que o body, cria hierarquia ────────────────── */
+    --sidebar-background: 220 20% 85%;
+    --sidebar-foreground: 240 22% 16%;
+    --sidebar-primary: 239 84% 57%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 18% 90%;
-    --sidebar-accent-foreground: 240 18% 20%;
-    --sidebar-border: 220 16% 86%;
-    --sidebar-ring: 239 84% 60%;
+    --sidebar-accent: 220 20% 80%;
+    --sidebar-accent-foreground: 240 22% 16%;
+    --sidebar-border: 220 16% 75%;
+    --sidebar-ring: 239 84% 57%;
 
-    /* ── Charts ───────────────────────────────────────────────────────────── */
-    --chart-1: 239 84% 62%;
-    --chart-2: 262 80% 64%;
-    --chart-3: 38 100% 56%;
-    --chart-4: 168 76% 40%;
-    --chart-5: 330 75% 58%;
+    /* ── Charts: saturados para contraste no claro ────────────────────────── */
+    --chart-1: 239 78% 50%;
+    --chart-2: 262 72% 52%;
+    --chart-3: 38 96% 46%;
+    --chart-4: 168 72% 34%;
+    --chart-5: 330 72% 48%;
   }
 
   /* ── Modo Escuro: Profundidade Luxuosa ────────────────────────────────────── */
@@ -253,10 +253,7 @@
 
 /* ── Gradiente de fundo Natus ─────────────────────────────────────────────── */
 .natus-gradient {
-  background:
-    radial-gradient(ellipse at 15% 25%, hsl(239 84% 62% / 0.09) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 75%, hsl(262 80% 64% / 0.07) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, hsl(38 100% 58% / 0.05) 0%, transparent 50%);
+  /* Modo claro: sem gradiente — background limpo e sóbrio */
 }
 
 .dark .natus-gradient {
@@ -339,33 +336,26 @@
 /* ── neon-card (índigo) ────────────────────────────────────────────────── */
 .neon-card {
   position: relative;
-  background: linear-gradient(145deg,
-    hsl(0 0% 100%) 0%,
-    hsl(239 84% 62% / 0.06) 60%,
-    hsl(239 84% 62% / 0.10) 100%
-  );
-  border: 1.5px solid hsl(239 84% 62% / 0.22);
+  background: hsl(0 0% 100%);
+  border: 1.5px solid hsl(239 84% 57% / 0.28);
+
   border-radius: var(--radius);
   box-shadow:
-    0 4px 14px hsl(239 84% 62% / 0.10),
-    0 1px 4px hsl(239 84% 62% / 0.06),
-    inset 0 1px 0 hsl(0 0% 100% / 0.80),
-    inset 0 -1px 2px hsl(239 84% 62% / 0.04);
+    0 3px 12px rgb(0 0 0 / 0.10),
+    0 1px 4px rgb(0 0 0 / 0.06);
   transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 .neon-card::before {
-  background: linear-gradient(90deg, transparent, hsl(239 84% 62% / 0.35), transparent);
+  background: linear-gradient(90deg, transparent, hsl(239 84% 57% / 0.28), transparent);
 }
 
 .neon-card:hover {
-  border-color: hsl(239 84% 62% / 0.40);
+  border-color: hsl(239 84% 57% / 0.45);
   box-shadow:
-    0 8px 28px hsl(239 84% 62% / 0.16),
-    0 2px 8px hsl(239 84% 62% / 0.08),
-    inset 0 1px 0 hsl(0 0% 100% / 0.90),
-    inset 0 -1px 2px hsl(239 84% 62% / 0.06);
+    0 8px 24px rgb(0 0 0 / 0.13),
+    0 3px 8px rgb(0 0 0 / 0.08);
   transform: translateY(-2px);
 }
 
@@ -400,32 +390,26 @@
 /* ── neon-card-emerald ─────────────────────────────────────────────────── */
 .neon-card-emerald {
   position: relative;
-  background: linear-gradient(145deg,
-    hsl(0 0% 100%) 0%,
-    hsl(168 76% 42% / 0.06) 60%,
-    hsl(168 76% 42% / 0.10) 100%
-  );
-  border: 1.5px solid hsl(168 76% 42% / 0.22);
+  background: hsl(0 0% 100%);
+  border: 1.5px solid hsl(168 72% 36% / 0.28);
+
   border-radius: var(--radius);
   box-shadow:
-    0 4px 14px hsl(168 76% 42% / 0.10),
-    0 1px 4px hsl(168 76% 42% / 0.06),
-    inset 0 1px 0 hsl(0 0% 100% / 0.80),
-    inset 0 -1px 2px hsl(168 76% 42% / 0.04);
+    0 3px 12px rgb(0 0 0 / 0.10),
+    0 1px 4px rgb(0 0 0 / 0.06);
   transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 .neon-card-emerald::before {
-  background: linear-gradient(90deg, transparent, hsl(168 76% 42% / 0.35), transparent);
+  background: linear-gradient(90deg, transparent, hsl(168 72% 36% / 0.28), transparent);
 }
 
 .neon-card-emerald:hover {
-  border-color: hsl(168 76% 42% / 0.40);
+  border-color: hsl(168 72% 36% / 0.45);
   box-shadow:
-    0 8px 28px hsl(168 76% 42% / 0.16),
-    0 2px 8px hsl(168 76% 42% / 0.08),
-    inset 0 1px 0 hsl(0 0% 100% / 0.90);
+    0 8px 24px rgb(0 0 0 / 0.13),
+    0 3px 8px rgb(0 0 0 / 0.08);
   transform: translateY(-2px);
 }
 
@@ -459,32 +443,26 @@
 /* ── neon-card-rose ────────────────────────────────────────────────────── */
 .neon-card-rose {
   position: relative;
-  background: linear-gradient(145deg,
-    hsl(0 0% 100%) 0%,
-    hsl(0 84% 60% / 0.06) 60%,
-    hsl(0 84% 60% / 0.10) 100%
-  );
-  border: 1.5px solid hsl(0 84% 60% / 0.22);
+  background: hsl(0 0% 100%);
+  border: 1.5px solid hsl(0 80% 52% / 0.28);
+
   border-radius: var(--radius);
   box-shadow:
-    0 4px 14px hsl(0 84% 60% / 0.10),
-    0 1px 4px hsl(0 84% 60% / 0.06),
-    inset 0 1px 0 hsl(0 0% 100% / 0.80),
-    inset 0 -1px 2px hsl(0 84% 60% / 0.04);
+    0 3px 12px rgb(0 0 0 / 0.10),
+    0 1px 4px rgb(0 0 0 / 0.06);
   transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 .neon-card-rose::before {
-  background: linear-gradient(90deg, transparent, hsl(0 84% 60% / 0.35), transparent);
+  background: linear-gradient(90deg, transparent, hsl(0 80% 52% / 0.28), transparent);
 }
 
 .neon-card-rose:hover {
-  border-color: hsl(0 84% 60% / 0.40);
+  border-color: hsl(0 80% 52% / 0.45);
   box-shadow:
-    0 8px 28px hsl(0 84% 60% / 0.16),
-    0 2px 8px hsl(0 84% 60% / 0.08),
-    inset 0 1px 0 hsl(0 0% 100% / 0.90);
+    0 8px 24px rgb(0 0 0 / 0.13),
+    0 3px 8px rgb(0 0 0 / 0.08);
   transform: translateY(-2px);
 }
 
@@ -517,32 +495,26 @@
 /* ── neon-card-amber ───────────────────────────────────────────────────── */
 .neon-card-amber {
   position: relative;
-  background: linear-gradient(145deg,
-    hsl(0 0% 100%) 0%,
-    hsl(38 100% 58% / 0.06) 60%,
-    hsl(38 100% 58% / 0.10) 100%
-  );
-  border: 1.5px solid hsl(38 100% 58% / 0.22);
+  background: hsl(0 0% 100%);
+  border: 1.5px solid hsl(38 95% 46% / 0.32);
+
   border-radius: var(--radius);
   box-shadow:
-    0 4px 14px hsl(38 100% 58% / 0.10),
-    0 1px 4px hsl(38 100% 58% / 0.06),
-    inset 0 1px 0 hsl(0 0% 100% / 0.80),
-    inset 0 -1px 2px hsl(38 100% 58% / 0.04);
+    0 3px 12px rgb(0 0 0 / 0.10),
+    0 1px 4px rgb(0 0 0 / 0.06);
   transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 .neon-card-amber::before {
-  background: linear-gradient(90deg, transparent, hsl(38 100% 58% / 0.35), transparent);
+  background: linear-gradient(90deg, transparent, hsl(38 95% 46% / 0.30), transparent);
 }
 
 .neon-card-amber:hover {
-  border-color: hsl(38 100% 58% / 0.40);
+  border-color: hsl(38 95% 46% / 0.50);
   box-shadow:
-    0 8px 28px hsl(38 100% 58% / 0.16),
-    0 2px 8px hsl(38 100% 58% / 0.08),
-    inset 0 1px 0 hsl(0 0% 100% / 0.90);
+    0 8px 24px rgb(0 0 0 / 0.13),
+    0 3px 8px rgb(0 0 0 / 0.08);
   transform: translateY(-2px);
 }
 
@@ -575,32 +547,26 @@
 /* ── neon-card-violet ──────────────────────────────────────────────────── */
 .neon-card-violet {
   position: relative;
-  background: linear-gradient(145deg,
-    hsl(0 0% 100%) 0%,
-    hsl(262 80% 64% / 0.06) 60%,
-    hsl(262 80% 64% / 0.10) 100%
-  );
-  border: 1.5px solid hsl(262 80% 64% / 0.22);
+  background: hsl(0 0% 100%);
+  border: 1.5px solid hsl(262 76% 54% / 0.28);
+
   border-radius: var(--radius);
   box-shadow:
-    0 4px 14px hsl(262 80% 64% / 0.10),
-    0 1px 4px hsl(262 80% 64% / 0.06),
-    inset 0 1px 0 hsl(0 0% 100% / 0.80),
-    inset 0 -1px 2px hsl(262 80% 64% / 0.04);
+    0 3px 12px rgb(0 0 0 / 0.10),
+    0 1px 4px rgb(0 0 0 / 0.06);
   transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
 .neon-card-violet::before {
-  background: linear-gradient(90deg, transparent, hsl(262 80% 64% / 0.35), transparent);
+  background: linear-gradient(90deg, transparent, hsl(262 76% 54% / 0.28), transparent);
 }
 
 .neon-card-violet:hover {
-  border-color: hsl(262 80% 64% / 0.40);
+  border-color: hsl(262 76% 54% / 0.45);
   box-shadow:
-    0 8px 28px hsl(262 80% 64% / 0.16),
-    0 2px 8px hsl(262 80% 64% / 0.08),
-    inset 0 1px 0 hsl(0 0% 100% / 0.90);
+    0 8px 24px rgb(0 0 0 / 0.13),
+    0 3px 8px rgb(0 0 0 / 0.08);
   transform: translateY(-2px);
 }
 

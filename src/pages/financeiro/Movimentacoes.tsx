@@ -226,6 +226,10 @@ export default function Movimentacoes() {
                 <div
                   key={tx.id}
                   className="neon-card rounded-xl px-4 py-3 flex items-center gap-3 group hover:cursor-pointer"
+                  style={{
+                    borderLeftWidth: '4px',
+                    borderLeftColor: tx.tipo === "receita" ? 'rgb(16 185 129)' : tx.tipo === "despesa" ? 'rgb(239 68 68)' : 'hsl(var(--primary))'
+                  }}
                 >
                   {/* Ícone tipo */}
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm ${

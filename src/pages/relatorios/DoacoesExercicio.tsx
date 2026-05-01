@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Heart, Download, FileText, CheckCircle2 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { format, parseISO } from "date-fns";
 
 // ─── Mock ───
@@ -35,7 +37,6 @@ const mockDonations: Donation[] = [
   { id: "dn8", date: "2026-01-20", beneficiary: "ONG Amigos do Bem", cnpj: "45.678.901/0001-23", type: "patrocinio", amount: 1000, deductible: false, hasReceipt: true, category: "Doações" },
 ];
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const TYPE_LABELS: Record<string, string> = { dinheiro: "Dinheiro", dizimo: "Dízimo", oferta: "Oferta", bens: "Bens", patrocinio: "Patrocínio", outro: "Outro" };
 const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)"];
 
@@ -89,25 +90,16 @@ export default function DoacoesExercicio() {
         </div>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Total doado</p>
-          <p className="text-xl font-bold text-foreground">{fmt(totalDonated)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Potencialmente dedutível</p>
-          <p className="text-xl font-bold text-primary">{fmt(totalDeductible)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Doações no ano</p>
-          <p className="text-xl font-bold text-foreground">{filtered.length}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Com comprovante</p>
-          <p className="text-xl font-bold text-foreground">{filtered.filter(d => d.hasReceipt).length}</p>
-        </CardContent></Card>
-      </div>
+      <HeroCard
+        variant="orange-amber"
+        label="Total doado no exercício"
+        value={fmt(totalDonated)}
+        badges={[
+          `Dedutível no IR: ${fmt(totalDeductible)}`,
+          `${filtered.length} doação${filtered.length !== 1 ? "ões" : ""} no ano`,
+          `${filtered.filter(d => d.hasReceipt).length} com comprovante`,
+        ]}
+      />
 
       {/* Chart + info */}
       <div className="grid md:grid-cols-2 gap-4">

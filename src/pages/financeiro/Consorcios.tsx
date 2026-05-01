@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,12 +17,12 @@ import {
   Layers, Plus, Calculator, DollarSign, CalendarDays, Trophy,
   ChevronRight, Eye, Edit, Filter, X,
 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import {
   mockConsorcios, Consorcio, ConsorcioStatus,
   consorcioStatusLabels, consorcioStatusColors,
 } from "@/data/patrimonio-mock";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-"); return `${day}/${m}/${y}`; };
 
 const bemLabels: Record<string, string> = {
@@ -233,7 +234,24 @@ export default function Consorcios() {
         </Dialog>
       </div>
 
-      <ConsorcioSummary items={items} />
+      {(() => {
+        const totalCredito = items.reduce((s, c) => s + c.valorCredito, 0);
+        const totalPago = items.reduce((s, c) => s + c.parcelaAtual * c.parcelasPagas, 0);
+        const aguardando = items.filter(c => c.status === "aguardando").length;
+        const contemplados = items.filter(c => c.status === "contemplado" || c.status === "bem_adquirido").length;
+        return (
+          <HeroCard
+            variant="amber-lime"
+            label="Total em créditos de consórcio"
+            value={fmt(totalCredito)}
+            badges={[
+              `Total pago: ${fmt(totalPago)}`,
+              `${aguardando} aguardando contemplação`,
+              `${contemplados} contemplado${contemplados !== 1 ? "s" : ""}`,
+            ]}
+          />
+        );
+      })()}
       <SimuladorLance consorcio={selectedSim} />
 
       {/* Filter */}

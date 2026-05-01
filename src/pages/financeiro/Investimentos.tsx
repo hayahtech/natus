@@ -1,5 +1,7 @@
+import { fmt } from "@/lib/format";
 import { useState } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
+import { HeroCard } from "@/components/HeroCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +23,6 @@ import { ptBR } from "date-fns/locale";
 import { CalendarIcon, Plus, TrendingUp, TrendingDown, Wallet, BarChart3, PieChart as PieChartIcon, ArrowUpRight, ArrowDownRight, AlertTriangle } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar } from "recharts";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 // ─── Types ───
@@ -211,28 +212,16 @@ export default function Investimentos() {
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="h-4 w-4" /> Novo Investimento</Button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Patrimônio investido</p>
-          <p className="text-2xl font-bold text-foreground">{fmt(totalCurrent)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Rentabilidade no mês</p>
-          <p className="text-2xl font-bold text-primary">{fmt(monthReturn)}</p>
-          <p className="text-xs text-primary">{fmtPct(1.2)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Rentabilidade no ano</p>
-          <p className="text-2xl font-bold text-primary">{fmt(yearReturn)}</p>
-          <p className="text-xs text-primary">{fmtPct(6.9)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Rentabilidade total</p>
-          <p className={cn("text-2xl font-bold", totalReturn >= 0 ? "text-primary" : "text-destructive")}>{fmt(totalReturn)}</p>
-          <p className={cn("text-xs", totalReturn >= 0 ? "text-primary" : "text-destructive")}>{fmtPct(totalReturnPct)}</p>
-        </CardContent></Card>
-      </div>
+      <HeroCard
+        variant="green-emerald"
+        label="Patrimônio investido"
+        value={fmt(totalCurrent)}
+        badges={[
+          `Rentabilidade no mês: ${fmt(monthReturn)} (${fmtPct(1.2)})`,
+          `Rentabilidade no ano: ${fmt(yearReturn)} (${fmtPct(6.9)})`,
+          `Retorno total: ${fmt(totalReturn)} (${fmtPct(totalReturnPct)})`,
+        ]}
+      />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>

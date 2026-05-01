@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, ShieldAlert, FileText, Plus, AlertTriangle, CheckCircle2, XCircle, Clock, Phone, Heart, Car, Home, Smartphone, Upload, Search, Filter, Siren } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { differenceInDays, differenceInMonths, format, parseISO, addMonths, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -84,7 +86,6 @@ const mockDocuments: ImportantDocument[] = [
   { id: "d8", name: "Certidão de nascimento - Pedro", category: "pessoal", familyMember: "Pedro", documentDate: "2012-09-12", notes: "" },
 ];
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 const WARRANTY_CATEGORY_LABELS: Record<string, string> = { eletronico: "Eletrônico", eletrodomestico: "Eletrodoméstico", veiculo: "Veículo", ferramenta: "Ferramenta", outro: "Outro" };
 const WARRANTY_CATEGORY_ICONS: Record<string, string> = { eletronico: "📱", eletrodomestico: "🏠", veiculo: "🚗", ferramenta: "🔧", outro: "📦" };
@@ -358,6 +359,17 @@ export default function ProtecaoGarantias() {
           <Siren className="h-4 w-4" /> Modo Emergência
         </Button>
       </div>
+
+      <HeroCard
+        variant="slate-zinc"
+        label="Cobertura total de seguros"
+        value={fmt(totalCoverage)}
+        badges={[
+          `${insurance.length} apólice${insurance.length !== 1 ? "s" : ""} ativa${insurance.length !== 1 ? "s" : ""}`,
+          `Prêmio mensal: ${fmt(totalMonthlyInsurance)}`,
+          missingInsurance.length > 0 ? `⚠️ Faltam: ${missingInsurance.join(", ")}` : "Cobertura completa",
+        ]}
+      />
 
       {/* Alerts banner */}
       {expiringAlerts.length > 0 && (

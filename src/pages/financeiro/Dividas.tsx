@@ -3,6 +3,7 @@ import {
   Plus, Pencil, Trash2, CheckCircle2, AlertCircle,
   TrendingDown, Coins, Calendar, Filter,
 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -180,44 +181,19 @@ export default function Dividas() {
         </Button>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="neon-card-rose rounded-xl p-4 space-y-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Coins className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Total mensal</span>
-          </div>
-          <p className="text-2xl font-bold text-foreground">{R(totalMensal)}</p>
-          <p className="text-xs text-muted-foreground">{ativas.length} compromissos ativos</p>
-        </div>
-
-        <div className="neon-card-amber rounded-xl p-4 space-y-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <TrendingDown className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Saldo devedor</span>
-          </div>
-          <p className="text-2xl font-bold text-foreground">{R(totalResidual)}</p>
-          <p className="text-xs text-muted-foreground">total em aberto</p>
-        </div>
-
-        <div className="neon-card rounded-xl p-4 space-y-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <AlertCircle className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Próx. vencimento</span>
-          </div>
-          {urgente ? (
-            <>
-              <p className="text-base font-bold text-foreground truncate">{urgente.descricao}</p>
-              <p className={`text-xs ${urgClass(diasParaVencer(urgente.diaVencimento))}`}>
-                {diasParaVencer(urgente.diaVencimento) === 0 ? "Vence hoje" : `em ${diasParaVencer(urgente.diaVencimento)} dia(s)`}
-                {" — dia "}{urgente.diaVencimento}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma pendente</p>
-          )}
-        </div>
-      </div>
+      {/* Hero KPI */}
+      <HeroCard
+        variant="red-rose"
+        label="Total mensal em dívidas"
+        value={R(totalMensal)}
+        badges={[
+          `${ativas.length} compromisso${ativas.length !== 1 ? "s" : ""} ativo${ativas.length !== 1 ? "s" : ""}`,
+          `Saldo devedor: ${R(totalResidual)}`,
+          urgente
+            ? `Próx. vencimento: dia ${urgente.diaVencimento} — ${urgente.descricao}`
+            : "Sem vencimentos urgentes",
+        ]}
+      />
 
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">

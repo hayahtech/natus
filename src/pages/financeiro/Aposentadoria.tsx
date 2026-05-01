@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,9 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Umbrella, CheckCircle, AlertTriangle, XCircle, Save, Trash2 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, PieChart, Pie, Cell, Legend } from "recharts";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 interface Scenario {
   id: string;
@@ -250,35 +251,16 @@ export default function Aposentadoria() {
           </TabsList>
 
           <TabsContent value="simulador" className="space-y-6">
-            {/* Result Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card><CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Patrimônio projetado</p>
-                <p className="text-xl font-bold text-foreground">{fmt(result.projectedWealth)}</p>
-              </CardContent></Card>
-              <Card><CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Patrimônio necessário</p>
-                <p className="text-xl font-bold text-foreground">{fmt(result.requiredWealth)}</p>
-              </CardContent></Card>
-              <Card className={cn(result.status === "ok" ? "border-primary/50" : result.status === "warn" ? "border-warning/50" : "border-destructive/50")}>
-                <CardContent className="pt-6">
-                  <p className="text-xs text-muted-foreground mb-1">Situação</p>
-                  <div className="flex items-center gap-2">
-                    {result.status === "ok" ? <CheckCircle className="h-5 w-5 text-primary" /> :
-                     result.status === "warn" ? <AlertTriangle className="h-5 w-5 text-warning" /> :
-                     <XCircle className="h-5 w-5 text-destructive" />}
-                    <p className={cn("font-bold", result.status === "ok" ? "text-primary" : result.status === "warn" ? "text-warning" : "text-destructive")}>
-                      {result.status === "ok" ? "No caminho certo" : result.status === "warn" ? "Aumentar aportes" : "Déficit projetado"}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card><CardContent className="pt-6">
-                <p className="text-xs text-muted-foreground mb-1">Renda mensal projetada</p>
-                <p className={cn("text-xl font-bold", result.projectedIncome >= desiredIncome ? "text-primary" : "text-destructive")}>{fmt(result.projectedIncome)}</p>
-                <p className="text-xs text-muted-foreground">{result.projectedIncome >= desiredIncome ? `+${fmt(result.projectedIncome - desiredIncome)} de sobra` : `Faltam ${fmt(desiredIncome - result.projectedIncome)}`}</p>
-              </CardContent></Card>
-            </div>
+            <HeroCard
+              variant="indigo-blue"
+              label="Patrimônio projetado na aposentadoria"
+              value={fmt(result.projectedWealth)}
+              badges={[
+                `Necessário: ${fmt(result.requiredWealth)}`,
+                result.status === "ok" ? "No caminho certo" : result.status === "warn" ? "⚠️ Aumentar aportes" : "❌ Déficit projetado",
+                `Renda projetada: ${fmt(result.projectedIncome)}${result.projectedIncome >= desiredIncome ? ` (+${fmt(result.projectedIncome - desiredIncome)} de sobra)` : ` (faltam ${fmt(desiredIncome - result.projectedIncome)})`}`,
+              ]}
+            />
 
             {/* Charts */}
             <div className="grid md:grid-cols-3 gap-6">

@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -95,7 +96,6 @@ const mockHistory = [
   { month: "Mar/26", orcado: 13000, gasto: 11039 },
 ];
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export default function OrcamentoFamiliar() {
   const { isEmpresarial } = useProfile();
@@ -189,15 +189,15 @@ export default function OrcamentoFamiliar() {
 
       {/* Income & Method */}
       <div className="grid md:grid-cols-2 gap-4">
-        <Card>
+        <Card className="bg-gradient-to-br from-purple-600 via-pink-500 to-rose-600 border-none shadow-lg">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm text-muted-foreground">Renda familiar total</p>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditingIncome(true); setTempIncome(String(income)); }}>
+              <p className="text-sm font-medium text-white/80">Renda familiar total</p>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/20" onClick={() => { setEditingIncome(true); setTempIncome(String(income)); }}>
                 <Edit2 className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <p className="text-3xl font-bold text-foreground">{fmt(income)}</p>
+            <p className="text-3xl font-bold text-white">{fmt(income)}</p>
             {members.length > 1 && (
               <div className="flex gap-3 mt-2">
                 {members.map(m => (
@@ -294,22 +294,30 @@ export default function OrcamentoFamiliar() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Renda total</p>
-          <p className="text-xl font-bold text-foreground">{fmt(income)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Total orçado</p>
-          <p className="text-xl font-bold text-foreground">{fmt(totalBudgeted)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Total gasto</p>
-          <p className="text-xl font-bold text-foreground">{fmt(totalSpent * factor)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Saldo livre</p>
-          <p className={cn("text-xl font-bold", freeBalance >= 0 ? "text-primary" : "text-destructive")}>{fmt(freeBalance)}</p>
-        </CardContent></Card>
+        <Card className="bg-gradient-to-br from-emerald-500/10 via-cyan-500/5 to-teal-600/10 border-emerald-200/30">
+          <CardContent className="pt-6">
+            <p className="text-xs text-muted-foreground mb-1">Renda total</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">{fmt(income)}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-yellow-600/10 border-amber-200/30">
+          <CardContent className="pt-6">
+            <p className="text-xs text-muted-foreground mb-1">Total orçado</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">{fmt(totalBudgeted)}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-rose-500/10 via-red-500/5 to-pink-600/10 border-rose-200/30">
+          <CardContent className="pt-6">
+            <p className="text-xs text-muted-foreground mb-1">Total gasto</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">{fmt(totalSpent * factor)}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-cyan-500/10 via-blue-500/5 to-green-600/10 border-cyan-200/30">
+          <CardContent className="pt-6">
+            <p className="text-xs text-muted-foreground mb-1">Saldo livre</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-cyan-600 to-green-600 bg-clip-text text-transparent">{fmt(freeBalance)}</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Alerts & Insights */}

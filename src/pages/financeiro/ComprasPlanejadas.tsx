@@ -1,5 +1,7 @@
+import { fmt } from "@/lib/format";
 import { useState } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
+import { HeroCard } from "@/components/HeroCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +17,6 @@ import { cn } from "@/lib/utils";
 import { format, parseISO, differenceInMonths } from "date-fns";
 import { CalendarIcon, Plus, ShoppingBag, GripVertical, Check, X, CircleDot } from "lucide-react";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 interface PlannedPurchase {
   id: string;
@@ -144,25 +145,17 @@ export default function ComprasPlanejadas() {
         <Button onClick={() => setShowForm(true)} className="gap-2"><Plus className="h-4 w-4" /> Nova Compra</Button>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Compras planejadas</p>
-          <p className="text-2xl font-bold text-foreground">{activePurchases.length}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Total estimado</p>
-          <p className="text-2xl font-bold text-foreground">{fmt(totalPlanned)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Capacidade de poupança</p>
-          <p className="text-2xl font-bold text-primary">{fmt(MONTHLY_SAVINGS_CAPACITY)}/mês</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Tempo para tudo</p>
-          <p className="text-2xl font-bold text-foreground">{monthsToComplete} meses</p>
-        </CardContent></Card>
-      </div>
+      {/* Hero */}
+      <HeroCard
+        variant="amber-orange"
+        label="Total estimado em compras"
+        value={fmt(totalPlanned)}
+        badges={[
+          `${activePurchases.length} compra${activePurchases.length !== 1 ? "s" : ""} planejada${activePurchases.length !== 1 ? "s" : ""}`,
+          `Capacidade: ${fmt(MONTHLY_SAVINGS_CAPACITY)}/mês`,
+          `Tempo para tudo: ${monthsToComplete} meses`,
+        ]}
+      />
 
       {/* Active Purchases - Draggable */}
       <div>

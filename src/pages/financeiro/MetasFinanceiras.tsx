@@ -1,5 +1,7 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
+import { HeroCard } from "@/components/HeroCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +26,6 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { mockMetas, metaEmojis, metaCategories, metaColors, averageMonthlyExpenses, type MetaFinanceira } from "@/data/metas-mock";
 import { paymentInstruments } from "@/data/financeiro-mock";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export default function MetasFinanceiras() {
   const { isEmpresarial } = useProfile();
@@ -341,25 +342,17 @@ export default function MetasFinanceiras() {
         </CardContent>
       </Card>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-6">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1"><Target className="h-4 w-4" /><span className="text-xs">Metas ativas</span></div>
-          <p className="text-2xl font-bold text-foreground">{activeMetas.length}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1"><Wallet className="h-4 w-4" /><span className="text-xs">Total a economizar</span></div>
-          <p className="text-2xl font-bold text-foreground">{fmt(totalToSave)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1"><TrendingUp className="h-4 w-4" /><span className="text-xs">Guardado este mês</span></div>
-          <p className="text-2xl font-bold text-primary">{fmt(savedThisMonth)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <div className="flex items-center gap-2 text-muted-foreground mb-1"><CheckCircle2 className="h-4 w-4" /><span className="text-xs">Metas concluídas</span></div>
-          <p className="text-2xl font-bold text-foreground">{completedMetas.length}</p>
-        </CardContent></Card>
-      </div>
+      {/* Hero */}
+      <HeroCard
+        variant="emerald-teal"
+        label="Total a economizar"
+        value={fmt(totalToSave)}
+        badges={[
+          `${activeMetas.length} meta${activeMetas.length !== 1 ? "s" : ""} ativa${activeMetas.length !== 1 ? "s" : ""}`,
+          `Guardado este mês: ${fmt(savedThisMonth)}`,
+          completedMetas.length > 0 ? `${completedMetas.length} meta${completedMetas.length !== 1 ? "s" : ""} concluída${completedMetas.length !== 1 ? "s" : ""}` : "Nenhuma meta concluída",
+        ]}
+      />
 
       {/* Active goals */}
       <div>

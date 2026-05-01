@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -10,9 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown, Minus, Lightbulb, Calculator, PieChart as PieIcon, ArrowDown, ArrowUp, BarChart3 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { Treemap, ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 // ─── Mock spending data ───
 interface SpendingCategory {
@@ -54,6 +55,22 @@ const subscriptions = [
   { name: "Amazon Prime", value: 19.90 }, { name: "Spotify Family", value: 34.99 },
   { name: "iCloud 200GB", value: 14.90 }, { name: "Strava", value: 44.99 }, { name: "Academia SmartFit", value: 149.90 },
 ];
+
+function CustomTreemapContent(props: any) {
+  const { x, y, width, height, name, size } = props;
+  if (!width || !height || width < 40 || height < 30) return null;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={4} stroke="hsl(var(--background))" strokeWidth={2} />
+      {width > 60 && height > 40 && (
+        <>
+          <text x={x + width / 2} y={y + height / 2 - 6} textAnchor="middle" fill="white" fontSize={width > 100 ? 12 : 10} fontWeight="600">{name}</text>
+          <text x={x + width / 2} y={y + height / 2 + 10} textAnchor="middle" fill="rgba(255,255,255,0.8)" fontSize={10}>{fmt(size)}</text>
+        </>
+      )}
+    </g>
+  );
+}
 
 export default function AnaliseGastos() {
   const { isEmpresarial } = useProfile();
@@ -135,22 +152,6 @@ export default function AnaliseGastos() {
   // Delivery avg last 3
   const deliveryAvg3 = (["2026-01", "2026-02", "2026-03"].reduce((s, m) => s + (spendingData.find(c => c.name === "Delivery")?.months[m] || 0), 0)) / 3;
 
-  const CustomTreemapContent = (props: any) => {
-    const { x, y, width, height, name, size } = props;
-    if (width < 40 || height < 30) return null;
-    return (
-      <g>
-        <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={4} stroke="hsl(var(--background))" strokeWidth={2} />
-        {width > 60 && height > 40 && (
-          <>
-            <text x={x + width / 2} y={y + height / 2 - 6} textAnchor="middle" fill="white" fontSize={width > 100 ? 12 : 10} fontWeight="600">{name}</text>
-            <text x={x + width / 2} y={y + height / 2 + 10} textAnchor="middle" fill="rgba(255,255,255,0.8)" fontSize={10}>{fmt(size)}</text>
-          </>
-        )}
-      </g>
-    );
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -164,27 +165,16 @@ export default function AnaliseGastos() {
         </Select>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Gasto total no mês</p>
-          <p className="text-2xl font-bold text-foreground">{fmt(currentTotal)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Média diária</p>
-          <p className="text-2xl font-bold text-foreground">{fmt(dailyAvg)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">Média mensal (6m)</p>
-          <p className="text-2xl font-bold text-muted-foreground">{fmt(avgTotal)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-6">
-          <p className="text-xs text-muted-foreground mb-1">vs Média</p>
-          <p className={cn("text-2xl font-bold", currentTotal > avgTotal ? "text-destructive" : "text-primary")}>
-            {currentTotal > avgTotal ? "+" : ""}{fmt(currentTotal - avgTotal)}
-          </p>
-        </CardContent></Card>
-      </div>
+      <HeroCard
+        variant="violet-purple"
+        label="Gasto total no mês"
+        value={fmt(currentTotal)}
+        badges={[
+          `Média diária: ${fmt(dailyAvg)}`,
+          `Média mensal (6m): ${fmt(avgTotal)}`,
+          `vs média: ${currentTotal > avgTotal ? "+" : ""}${fmt(currentTotal - avgTotal)}`,
+        ]}
+      />
 
       {/* Treemap + Trend */}
       <div className="grid md:grid-cols-2 gap-6">

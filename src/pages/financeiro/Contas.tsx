@@ -4,6 +4,7 @@ import {
   ArrowUpRight, ArrowDownLeft, Building2, Wallet, TrendingUp, CreditCard,
   FileUp, CheckCircle2, AlertCircle, X,
 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -218,61 +219,26 @@ export default function Contas() {
         </div>
       </div>
 
-      {/* Saldo consolidado */}
-      <div className="neon-card rounded-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Patrimônio total consolidado
-          </p>
+      {/* Hero: Patrimônio consolidado */}
+      <HeroCard
+        variant="teal-cyan"
+        label="Patrimônio total consolidado"
+        value={mostrarSaldo ? `R$ ${fmtVal(totalAtivo)}` : "R$ ••••••"}
+        action={
           <button
             onClick={() => setMostrarSaldo(v => !v)}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 transition-colors"
             title={mostrarSaldo ? "Ocultar saldos" : "Mostrar saldos"}
           >
             {mostrarSaldo ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
           </button>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-          <div className="flex-1">
-            <p className="text-3xl font-bold text-foreground tracking-tight">
-              {mostrarSaldo ? `R$ ${fmtVal(totalAtivo)}` : "R$ ••••••"}
-            </p>
-          </div>
-          <div className="flex gap-6">
-            <div className="text-right">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Disponível</p>
-              <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                {mostrarSaldo ? `R$ ${fmtVal(totalLiquido)}` : "••••"}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Investido</p>
-              <p className="text-base font-bold text-amber-500">
-                {mostrarSaldo ? `R$ ${fmtVal(totalInvest)}` : "••••"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Mini barra de composição */}
-        <div className="space-y-1.5">
-          <div className="h-2 rounded-full bg-muted overflow-hidden flex gap-0.5">
-            <div
-              className="h-full bg-emerald-500 rounded-full transition-all"
-              style={{ width: `${(totalLiquido / totalAtivo) * 100}%` }}
-            />
-            <div
-              className="h-full bg-amber-400 rounded-full transition-all"
-              style={{ width: `${(totalInvest / totalAtivo) * 100}%` }}
-            />
-          </div>
-          <div className="flex gap-4 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />Disponível</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />Investimentos</span>
-          </div>
-        </div>
-      </div>
+        }
+        badges={[
+          `Disponível: ${mostrarSaldo ? `R$ ${fmtVal(totalLiquido)}` : "••••"}`,
+          `Investido: ${mostrarSaldo ? `R$ ${fmtVal(totalInvest)}` : "••••"}`,
+          `${mockContas.filter(c => c.ativa).length} contas ativas`,
+        ]}
+      />
 
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">

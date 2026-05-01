@@ -4,6 +4,7 @@ import {
   Search, ChevronDown, MoreHorizontal, TrendingUp, TrendingDown, Minus,
   Pencil, Trash2,
 } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -169,36 +170,16 @@ export default function Movimentacoes() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="neon-card-emerald rounded-xl p-4 space-y-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <TrendingUp className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Receitas</span>
-          </div>
-          <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">R$ {fmtVal(receitas)}</p>
-          <p className="text-[10px] text-muted-foreground">este mês</p>
-        </div>
-
-        <div className="neon-card-rose rounded-xl p-4 space-y-1">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <TrendingDown className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Despesas</span>
-          </div>
-          <p className="text-xl font-bold text-red-500 dark:text-red-400">R$ {fmtVal(despesas)}</p>
-          <p className="text-[10px] text-muted-foreground">este mês</p>
-        </div>
-
-        <div className={`rounded-xl p-4 space-y-1 ${saldo >= 0 ? "neon-card-emerald" : "neon-card-rose"}`}>
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Minus className="h-3.5 w-3.5" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider">Saldo</span>
-          </div>
-          <p className={`text-xl font-bold ${saldo >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}`}>
-            R$ {fmtVal(saldo)}
-          </p>
-          <p className="text-[10px] text-muted-foreground">líquido</p>
-        </div>
-      </div>
+      <HeroCard
+        variant="blue-violet"
+        label="Saldo do mês"
+        value={`R$ ${fmtVal(saldo)}`}
+        badges={[
+          `↑ Receitas: R$ ${fmtVal(receitas)}`,
+          `↓ Despesas: R$ ${fmtVal(despesas)}`,
+          `${mockTx.length} transações`,
+        ]}
+      />
 
       {/* Filtros */}
       <div className="flex flex-col sm:flex-row gap-2">

@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 import { Users, Download, User, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 
 // ─── Mock ───
 interface PersonTransaction {
@@ -54,7 +56,6 @@ const mockTransactions: PersonTransaction[] = [
   { id: "pt16", date: "2026-03-08", description: "Streaming Netflix", category: "Lazer", type: "gasto", amount: 55, reimbursable: false, personId: "p1" },
 ];
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)", "hsl(330, 60%, 50%)"];
 
 export default function GastosPorPessoa() {
@@ -118,31 +119,16 @@ export default function GastosPorPessoa() {
         </Select>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="pt-5">
-          <div className="flex items-center gap-2 mb-1">
-            <ArrowDownRight className="h-4 w-4 text-destructive" />
-            <p className="text-xs text-muted-foreground">Total gasto</p>
-          </div>
-          <p className="text-xl font-bold text-foreground">{fmt(totalGasto)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <div className="flex items-center gap-2 mb-1">
-            <ArrowUpRight className="h-4 w-4 text-primary" />
-            <p className="text-xs text-muted-foreground">Total recebido</p>
-          </div>
-          <p className="text-xl font-bold text-foreground">{fmt(totalReceita)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Saldo do período</p>
-          <p className={cn("text-xl font-bold", saldo >= 0 ? "text-primary" : "text-destructive")}>{fmt(saldo)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="pt-5">
-          <p className="text-xs text-muted-foreground mb-1">Reembolsável</p>
-          <p className="text-xl font-bold text-foreground">{fmt(totalReimbursable)}</p>
-        </CardContent></Card>
-      </div>
+      <HeroCard
+        variant="fuchsia-purple"
+        label="Total gasto no período"
+        value={fmt(totalGasto)}
+        badges={[
+          `Receitas: ${fmt(totalReceita)}`,
+          `Saldo: ${fmt(saldo)}`,
+          totalReimbursable > 0 ? `Reembolsável: ${fmt(totalReimbursable)}` : "Sem valores reembolsáveis",
+        ]}
+      />
 
       <div className="grid md:grid-cols-2 gap-4">
         {/* Pie chart by category */}

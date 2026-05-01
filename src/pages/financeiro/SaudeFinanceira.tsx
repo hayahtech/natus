@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useNavigate } from "react-router-dom";
@@ -7,9 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { Heart, ArrowRight, TrendingUp, Shield, PiggyBank, Wallet, BarChart3, Target } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 interface Dimension {
   key: string;
@@ -136,6 +137,17 @@ export default function SaudeFinanceira() {
           <p className="text-muted-foreground">Diagnóstico completo da sua vida financeira</p>
         </div>
       </div>
+
+      <HeroCard
+        variant="rose-fuchsia"
+        label="Score de saúde financeira"
+        value={`${totalScore} / 100`}
+        badges={[
+          scoreInfo.label,
+          scoreDiff !== 0 ? `${scoreDiff > 0 ? "+" : ""}${scoreDiff} pts no último mês` : "Estável no último mês",
+          threeMonthDiff !== 0 ? `${threeMonthDiff > 0 ? "+" : ""}${threeMonthDiff} pts nos últimos 3 meses` : "Estável nos últimos 3 meses",
+        ]}
+      />
 
       {/* Score Gauge */}
       <Card>

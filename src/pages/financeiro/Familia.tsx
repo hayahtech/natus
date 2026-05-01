@@ -1,3 +1,4 @@
+import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,6 +16,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 import { Users, Plus, Edit2, Trash2, Heart, Baby, UserCheck, Gift, Calendar, PiggyBank, TrendingUp, AlertTriangle, CheckCircle2, Home } from "lucide-react";
+import { HeroCard } from "@/components/HeroCard";
 import { differenceInYears, format, parseISO, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -135,7 +137,6 @@ const mockEvents: FamilyEvent[] = [
   },
 ];
 
-const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const CHILD_CATEGORIES = ["Lanche", "Brinquedo", "Jogo", "Escola", "Transporte", "Outro"];
 const RELATION_LABELS: Record<string, string> = { conjuge: "Cônjuge", filho: "Filho(a)", pai_mae: "Pai/Mãe", outro: "Outro" };
 const EVENT_ICONS: Record<string, string> = { aniversario: "🎂", natal: "🎄", viagem: "✈️", volta_aulas: "📚", formatura: "🎓", outro: "📅" };
@@ -440,25 +441,16 @@ export default function Familia() {
         {/* ═══ Dashboard ═══ */}
         <TabsContent value="dashboard" className="space-y-6">
           {/* Family consolidated */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card><CardContent className="pt-5">
-              <p className="text-xs text-muted-foreground mb-1">Renda familiar</p>
-              <p className="text-xl font-bold text-foreground">{fmt(totalFamilyIncome)}</p>
-            </CardContent></Card>
-            <Card><CardContent className="pt-5">
-              <p className="text-xs text-muted-foreground mb-1">Despesas totais</p>
-              <p className="text-xl font-bold text-foreground">{fmt(totalFamilySpent)}</p>
-            </CardContent></Card>
-            <Card><CardContent className="pt-5">
-              <p className="text-xs text-muted-foreground mb-1">Sobra/Déficit</p>
-              <p className={cn("text-xl font-bold", familyBalance >= 0 ? "text-primary" : "text-destructive")}>{fmt(familyBalance)}</p>
-            </CardContent></Card>
-            <Card><CardContent className="pt-5">
-              <p className="text-xs text-muted-foreground mb-1">Membros</p>
-              <p className="text-xl font-bold text-foreground">{members.length}</p>
-            </CardContent></Card>
-          </div>
-
+          <HeroCard
+            variant="cyan-sky"
+            label="Renda familiar total"
+            value={fmt(totalFamilyIncome)}
+            badges={[
+              `Despesas: ${fmt(totalFamilySpent)}`,
+              `${familyBalance >= 0 ? "Sobra" : "Déficit"}: ${fmt(Math.abs(familyBalance))}`,
+              `${members.length} membro${members.length !== 1 ? "s" : ""} • ${earners.length} renda${earners.length !== 1 ? "s" : ""} • ${children.length} filho${children.length !== 1 ? "s" : ""}`,
+            ]}
+          />
           {/* Member cards */}
           <div>
             <h2 className="text-lg font-semibold text-foreground mb-3">Membros da Família</h2>

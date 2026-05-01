@@ -31,35 +31,29 @@ const defaultSettings: NotificationSettings = {
 };
 
 // ── Mock notifications ─────────────────────────────────────
-const now = new Date("2026-03-08T14:30:00");
+const now = new Date();
 function hoursAgo(h: number) { return new Date(now.getTime() - h * 3600000).toISOString(); }
 function daysAgo(d: number) { return new Date(now.getTime() - d * 86400000).toISOString(); }
 
 const mockNotifications: AppNotification[] = [
-  // Urgente (red)
-  { id: "n1", severity: "urgente", title: "Conta de energia vencida há 5 dias", description: "Vencimento: 03/03/2026 — R$ 1.850,00", icon: "wallet", timestamp: hoursAgo(2), read: false, link: "/financeiro/pagar-receber", category: "financeiro" },
-  { id: "n2", severity: "urgente", title: "Estoque zerado: Vermífugo Ivermectina", description: "Reposição necessária imediatamente", icon: "package", timestamp: hoursAgo(5), read: false, link: "/fazenda/estoque", category: "estoque" },
-  { id: "n3", severity: "urgente", title: "Animal óbito registrado — BR045", description: "Causa: complicação respiratória", icon: "beef", timestamp: hoursAgo(8), read: false, link: "/rebanho/animais", category: "rebanho" },
+  // Urgente
+  { id: "n1", severity: "urgente", title: "Cartão de crédito vence amanhã", description: "Nubank — fatura R$ 3.240,00", icon: "credit-card", timestamp: hoursAgo(1), read: false, link: "/financeiro/contas", category: "financeiro" },
+  { id: "n2", severity: "urgente", title: "Categoria Restaurantes acima do orçamento", description: "+R$ 150 acima do limite de março", icon: "trending-up", timestamp: hoursAgo(4), read: false, link: "/financeiro/orcamento", category: "orcamento" },
 
-  // Atenção (orange)
-  { id: "n4", severity: "atencao", title: "Parcela de financiamento vence em 3 dias", description: "Vencimento: 11/03/2026 — R$ 4.200,00", icon: "wallet", timestamp: hoursAgo(1), read: false, link: "/financeiro/pagar-receber", category: "financeiro" },
-  { id: "n5", severity: "atencao", title: "12 animais em período de carência", description: "Lote #137 — carência até 15/03/2026", icon: "shield-alert", timestamp: hoursAgo(3), read: false, link: "/rebanho/carencia", category: "rebanho" },
-  { id: "n6", severity: "atencao", title: "Estoque baixo: Sal Mineral", description: "Atual: 15 kg — Mínimo: 50 kg", icon: "package", timestamp: hoursAgo(6), read: false, link: "/fazenda/estoque", category: "estoque" },
-  { id: "n7", severity: "atencao", title: "Projeção: saldo negativo em 5 dias", description: "Conta Itaú: saldo projetado -R$ 2.300", icon: "trending-down", timestamp: hoursAgo(10), read: true, link: "/financeiro/projecao", category: "financeiro" },
-  { id: "n8", severity: "atencao", title: "Manutenção pendente: Ordenhadeira DeLaval", description: "Revisão semestral em andamento", icon: "wrench", timestamp: daysAgo(1), read: true, link: "/fazenda/maquinas", category: "fazenda" },
+  // Atenção
+  { id: "n3", severity: "atencao", title: "Meta 'Reserva de Emergência' atrasada", description: "Progresso: 62% — prazo em 45 dias", icon: "target", timestamp: hoursAgo(2), read: false, link: "/financeiro/metas", category: "metas" },
+  { id: "n4", severity: "atencao", title: "Investimento com vencimento em 7 dias", description: "CDB Itaú — R$ 8.500,00", icon: "trending-up", timestamp: hoursAgo(6), read: false, link: "/financeiro/investimentos", category: "investimentos" },
+  { id: "n5", severity: "atencao", title: "Dívida: parcela vence em 3 dias", description: "Financiamento veículo — R$ 980,00", icon: "wallet", timestamp: hoursAgo(10), read: true, link: "/financeiro/dividas", category: "financeiro" },
 
-  // Informativo (yellow)
-  { id: "n9", severity: "informativo", title: "Conta de internet vence em 7 dias", description: "Vencimento: 15/03/2026 — R$ 289,90", icon: "wallet", timestamp: hoursAgo(4), read: false, link: "/financeiro/pagar-receber", category: "financeiro" },
-  { id: "n10", severity: "informativo", title: "Vacina de brucelose programada para esta semana", description: "Lote #140 — 28 animais", icon: "syringe", timestamp: hoursAgo(12), read: false, link: "/rebanho/tratamentos", category: "rebanho" },
-  { id: "n11", severity: "informativo", title: "Parto previsto nos próximos 5 dias", description: "Vaca BR012 — 2º parto", icon: "baby", timestamp: daysAgo(1), read: true, link: "/rebanho/reproducao", category: "rebanho" },
-  { id: "n12", severity: "informativo", title: "Novo extrato disponível para importar", description: "Banco Itaú — período 01/03 a 07/03", icon: "file-down", timestamp: daysAgo(1), read: true, link: "/financeiro/importar-extrato", category: "financeiro" },
-  { id: "n13", severity: "informativo", title: "Preço da arroba em alta: R$ 262/@", description: "+3.2% vs última semana", icon: "trending-up", timestamp: daysAgo(2), read: true, link: "/fazenda/mercado", category: "mercado" },
+  // Informativo
+  { id: "n6", severity: "informativo", title: "Novo extrato disponível para importar", description: "Banco Itaú — período 01 a 15/04", icon: "file-down", timestamp: hoursAgo(3), read: false, link: "/financeiro/importar-extrato", category: "financeiro" },
+  { id: "n7", severity: "informativo", title: "Relatório mensal de gastos disponível", description: "Março 2026 — 47 transações registradas", icon: "bar-chart-2", timestamp: daysAgo(1), read: true, link: "/financeiro/analise-gastos", category: "relatorios" },
+  { id: "n8", severity: "informativo", title: "Score de saúde financeira atualizado", description: "Seu score subiu 4 pontos este mês", icon: "activity", timestamp: daysAgo(1), read: true, link: "/financeiro/saude-financeira", category: "saude" },
 
-  // Sucesso (green)
-  { id: "n14", severity: "sucesso", title: "Pagamento registrado: Ração Nutrifarm", description: "R$ 12.800,00 — Conta Itaú", icon: "check-circle", timestamp: hoursAgo(1), read: false, link: "/financeiro/fluxo-de-caixa", category: "financeiro" },
-  { id: "n15", severity: "sucesso", title: "Conciliação bancária concluída", description: "Março 2026 — 47 transações conciliadas", icon: "check-circle", timestamp: daysAgo(1), read: true, link: "/financeiro/conciliacao", category: "financeiro" },
-  { id: "n16", severity: "sucesso", title: "Meta de despesas: dentro do limite", description: "Despesas operacionais a 78% do orçamento", icon: "target", timestamp: daysAgo(2), read: true, link: "/financeiro/orcamento", category: "financeiro" },
-  { id: "n17", severity: "sucesso", title: "Pesagem em lote concluída", description: "Lote #139 — 32 animais pesados", icon: "weight", timestamp: daysAgo(3), read: true, link: "/rebanho/pesagens", category: "rebanho" },
+  // Sucesso
+  { id: "n9", severity: "sucesso", title: "Aporte mensal registrado", description: "Meta 'Aposentadoria' — R$ 500,00 adicionados", icon: "check-circle", timestamp: hoursAgo(2), read: false, link: "/financeiro/metas", category: "metas" },
+  { id: "n10", severity: "sucesso", title: "Orçamento do mês dentro do limite", description: "Você usou 87% do orçado em março", icon: "check-circle", timestamp: daysAgo(2), read: true, link: "/financeiro/orcamento", category: "orcamento" },
+  { id: "n11", severity: "sucesso", title: "Compra planejada quitada", description: "MacBook Pro — pagamento confirmado", icon: "shopping-bag", timestamp: daysAgo(3), read: true, link: "/financeiro/compras-planejadas", category: "compras" },
 ];
 
 // ── Context ────────────────────────────────────────────────
@@ -116,7 +110,7 @@ export function useNotifications() {
 
 // ── Helpers ────────────────────────────────────────────────
 export function timeAgo(iso: string): string {
-  const diff = new Date("2026-03-08T14:30:00").getTime() - new Date(iso).getTime();
+  const diff = new Date().getTime() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 60) return `${mins}min atrás`;
   const hours = Math.floor(mins / 60);

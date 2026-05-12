@@ -73,47 +73,47 @@
     --background: 239 38% 5%;
     --foreground: 240 28% 95%;
 
-    /* Cards com elevação percebida */
-    --card: 239 40% 8%;
+    /* Cards com elevação real sobre o fundo */
+    --card: 239 26% 16%;
     --card-foreground: 240 28% 95%;
 
-    --popover: 239 42% 10%;
+    --popover: 239 34% 12%;
     --popover-foreground: 240 28% 95%;
 
-    /* Primária: Índigo vibrante */
-    --primary: 239 85% 68%;
+    /* Primária: Índigo moderado — visível sem neon */
+    --primary: 239 62% 62%;
     --primary-foreground: 239 60% 8%;
 
     /* Secundária: Índigo muted */
-    --secondary: 239 38% 15%;
-    --secondary-foreground: 240 30% 78%;
+    --secondary: 239 28% 16%;
+    --secondary-foreground: 240 22% 72%;
 
     /* Muted */
-    --muted: 239 30% 12%;
-    --muted-foreground: 240 18% 55%;
+    --muted: 239 22% 14%;
+    --muted-foreground: 240 16% 58%;
 
     /* Accent: Âmbar quente e profundo */
-    --accent: 38 85% 20%;
-    --accent-foreground: 38 100% 74%;
+    --accent: 38 60% 18%;
+    --accent-foreground: 38 80% 68%;
 
     /* Destrutivo */
-    --destructive: 0 75% 52%;
+    --destructive: 0 65% 48%;
     --destructive-foreground: 0 0% 98%;
 
-    /* Bordas sutis com luz embutida */
-    --border: 239 35% 17%;
-    --input: 239 35% 17%;
-    --ring: 239 85% 68%;
+    /* Bordas com contraste suficiente */
+    --border: 239 28% 22%;
+    --input: 239 28% 22%;
+    --ring: 239 62% 62%;
 
     /* Sidebar escuro profundo — diferenciado do body */
-    --sidebar-background: 239 55% 4%;
-    --sidebar-foreground: 240 28% 92%;
-    --sidebar-primary: 38 92% 55%;
+    --sidebar-background: 239 40% 4%;
+    --sidebar-foreground: 240 22% 88%;
+    --sidebar-primary: 38 65% 44%;
     --sidebar-primary-foreground: 30 100% 6%;
-    --sidebar-accent: 239 45% 11%;
-    --sidebar-accent-foreground: 240 28% 92%;
-    --sidebar-border: 239 38% 14%;
-    --sidebar-ring: 38 92% 55%;
+    --sidebar-accent: 239 32% 11%;
+    --sidebar-accent-foreground: 240 22% 88%;
+    --sidebar-border: 239 28% 14%;
+    --sidebar-ring: 38 65% 44%;
   }
 }
 
@@ -251,6 +251,167 @@
     0 24px 72px rgb(0 0 0 / 0.50);
 }
 
+/* ── Dashboard KPI Cards — gradiente bold no claro, neon no escuro ────────── */
+
+.kpi-indigo {
+  background: linear-gradient(135deg,
+    hsl(239 82% 56%) 0%,
+    hsl(252 80% 60%) 50%,
+    hsl(262 76% 62%) 100%
+  );
+  border: none;
+}
+.dark .kpi-indigo {
+  background: linear-gradient(158deg, hsl(239 28% 20%) 0%, hsl(239 24% 12%) 100%);
+  border: 1px solid hsl(239 26% 26%);
+  border-left: 3px solid hsl(239 52% 54%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+.kpi-emerald {
+  background: linear-gradient(135deg,
+    hsl(155 70% 36%) 0%,
+    hsl(168 74% 40%) 50%,
+    hsl(178 66% 42%) 100%
+  );
+  border: none;
+}
+.dark .kpi-emerald {
+  background: linear-gradient(158deg, hsl(200 24% 18%) 0%, hsl(239 22% 12%) 100%);
+  border: 1px solid hsl(239 24% 26%);
+  border-left: 3px solid hsl(168 48% 40%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+.kpi-rose {
+  background: linear-gradient(135deg,
+    hsl(340 76% 50%) 0%,
+    hsl(350 80% 54%) 50%,
+    hsl(0 78% 54%) 100%
+  );
+  border: none;
+}
+.dark .kpi-rose {
+  background: linear-gradient(158deg, hsl(350 22% 18%) 0%, hsl(239 22% 12%) 100%);
+  border: 1px solid hsl(239 24% 26%);
+  border-left: 3px solid hsl(0 52% 48%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+.kpi-amber {
+  background: linear-gradient(135deg,
+    hsl(32 92% 46%) 0%,
+    hsl(38 96% 50%) 50%,
+    hsl(45 90% 50%) 100%
+  );
+  border: none;
+}
+.dark .kpi-amber {
+  background: linear-gradient(158deg, hsl(32 24% 18%) 0%, hsl(239 22% 12%) 100%);
+  border: 1px solid hsl(239 24% 26%);
+  border-left: 3px solid hsl(38 62% 48%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+.kpi-blue {
+  background: linear-gradient(135deg,
+    hsl(210 82% 48%) 0%,
+    hsl(218 80% 52%) 50%,
+    hsl(225 76% 54%) 100%
+  );
+  border: none;
+}
+.dark .kpi-blue {
+  background: linear-gradient(158deg, hsl(215 24% 17%) 0%, hsl(239 22% 12%) 100%);
+  border: 1px solid hsl(239 24% 26%);
+  border-left: 3px solid hsl(215 50% 46%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+.kpi-teal {
+  background: linear-gradient(135deg,
+    hsl(178 70% 34%) 0%,
+    hsl(185 72% 38%) 50%,
+    hsl(192 68% 40%) 100%
+  );
+  border: none;
+}
+.dark .kpi-teal {
+  background: linear-gradient(158deg, hsl(185 22% 17%) 0%, hsl(239 22% 12%) 100%);
+  border: 1px solid hsl(239 24% 26%);
+  border-left: 3px solid hsl(178 45% 38%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 20px rgb(0 0 0 / 0.38), 0 1px 4px rgb(0 0 0 / 0.20);
+}
+
+/* ── kpi-* light mode: CSS vars → texto e bordas brancos automaticamente ─── */
+.kpi-indigo,
+.kpi-emerald,
+.kpi-rose,
+.kpi-amber,
+.kpi-teal,
+.kpi-blue {
+  --foreground: 0 0% 100%;
+  --muted-foreground: 0 0% 86%;
+  --border: 0 0% 100%;
+  --primary: 0 0% 100%;
+}
+
+/* dark: restaura variáveis originais */
+.dark .kpi-indigo,
+.dark .kpi-emerald,
+.dark .kpi-rose,
+.dark .kpi-amber,
+.dark .kpi-teal,
+.dark .kpi-blue {
+  --foreground: 240 28% 95%;
+  --muted-foreground: 240 16% 58%;
+  --border: 239 28% 22%;
+  --primary: 239 62% 62%;
+}
+
+/* icon containers dentro de kpi-* ficam translúcidos brancos */
+.kpi-indigo [class*="icon-container"],
+.kpi-emerald [class*="icon-container"],
+.kpi-rose [class*="icon-container"],
+.kpi-amber [class*="icon-container"],
+.kpi-teal [class*="icon-container"],
+.kpi-blue [class*="icon-container"] {
+  background: rgba(255 255 255 / 0.20);
+  border-color: rgba(255 255 255 / 0.28);
+  color: white;
+}
+
+/* badges dentro de kpi-* */
+.kpi-indigo .badge-success, .kpi-emerald .badge-success,
+.kpi-rose .badge-success,   .kpi-amber .badge-success,
+.kpi-teal .badge-success,   .kpi-blue .badge-success,
+.kpi-indigo .badge-danger,  .kpi-emerald .badge-danger,
+.kpi-rose .badge-danger,    .kpi-amber .badge-danger,
+.kpi-teal .badge-danger,    .kpi-blue .badge-danger {
+  background: rgba(255 255 255 / 0.22);
+  border-color: rgba(255 255 255 / 0.32);
+  color: white;
+}
+
+/* ── Natus Card — shadcn Card elevado no dark mode ───────────────────────── */
+.dark .natus-card {
+  background-image: linear-gradient(160deg, hsl(239 26% 18%) 0%, hsl(239 22% 11%) 100%);
+  border-color: hsl(239 26% 26%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 4px 20px rgb(0 0 0 / 0.40),
+    0 1px 4px rgb(0 0 0 / 0.22);
+}
+
+.dark .natus-card:hover {
+  border-color: hsl(239 26% 32%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 8px 28px rgb(0 0 0 / 0.48),
+    0 2px 8px rgb(0 0 0 / 0.26);
+  transform: translateY(-1px);
+}
+
 /* ── Gradiente de fundo Natus ─────────────────────────────────────────────── */
 .natus-gradient {
   /* Modo claro: sem gradiente — background limpo e sóbrio */
@@ -258,9 +419,9 @@
 
 .dark .natus-gradient {
   background:
-    radial-gradient(ellipse at 15% 25%, hsl(239 80% 68% / 0.14) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 75%, hsl(262 80% 64% / 0.11) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 100%, hsl(38 100% 58% / 0.07) 0%, transparent 50%);
+    radial-gradient(ellipse at 15% 25%, hsl(239 60% 55% / 0.05) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 75%, hsl(262 60% 52% / 0.04) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, hsl(38 80% 48% / 0.02) 0%, transparent 50%);
 }
 
 /* ── Paleta de Gradientes Sofisticados ────────────────────────────────────── */
@@ -336,7 +497,7 @@
 /* ── neon-card (índigo) ────────────────────────────────────────────────── */
 .neon-card {
   position: relative;
-  background: hsl(0 0% 100%);
+  background: linear-gradient(145deg, hsl(239 72% 97%) 0%, hsl(239 55% 99%) 100%);
   border: 1.5px solid hsl(239 84% 57% / 0.28);
 
   border-radius: var(--radius);
@@ -360,37 +521,33 @@
 }
 
 .dark .neon-card {
-  background: linear-gradient(145deg,
-    hsl(239 42% 11%) 0%,
-    hsl(239 50% 12%) 50%,
-    hsl(239 84% 62% / 0.18) 100%
-  );
-  border-color: hsl(239 80% 68% / 0.40);
+  background: linear-gradient(158deg, hsl(239 28% 20%) 0%, hsl(239 24% 12%) 100%);
+  border-color: hsl(239 26% 26%);
+  border-left: 3px solid hsl(239 52% 54%);
   box-shadow:
-    0 4px 20px hsl(239 80% 68% / 0.18),
-    0 1px 6px hsl(239 80% 68% / 0.10),
-    inset 0 1px 0 hsl(239 80% 68% / 0.12),
-    inset 0 -1px 2px hsl(239 80% 68% / 0.06);
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 20px rgb(0 0 0 / 0.38),
+    0 1px 4px rgb(0 0 0 / 0.20);
 }
 
 .dark .neon-card::before {
-  background: linear-gradient(90deg, transparent, hsl(239 80% 68% / 0.50), transparent);
+  background: linear-gradient(90deg, transparent, hsl(239 55% 65% / 0.20), transparent);
 }
 
 .dark .neon-card:hover {
-  border-color: hsl(239 80% 68% / 0.60);
+  border-color: hsl(239 26% 32%);
+  border-left-color: hsl(239 55% 62%);
   box-shadow:
-    0 8px 36px hsl(239 80% 68% / 0.28),
-    0 2px 12px hsl(239 80% 68% / 0.14),
-    inset 0 1px 0 hsl(239 80% 68% / 0.18),
-    inset 0 -1px 2px hsl(239 80% 68% / 0.08);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.46),
+    0 2px 8px rgb(0 0 0 / 0.24);
   transform: translateY(-2px);
 }
 
 /* ── neon-card-emerald ─────────────────────────────────────────────────── */
 .neon-card-emerald {
   position: relative;
-  background: hsl(0 0% 100%);
+  background: linear-gradient(145deg, hsl(168 62% 95%) 0%, hsl(168 48% 98%) 100%);
   border: 1.5px solid hsl(168 72% 36% / 0.28);
 
   border-radius: var(--radius);
@@ -414,36 +571,33 @@
 }
 
 .dark .neon-card-emerald {
-  background: linear-gradient(145deg,
-    hsl(239 42% 11%) 0%,
-    hsl(168 50% 14%) 60%,
-    hsl(168 76% 42% / 0.18) 100%
-  );
-  border-color: hsl(168 76% 42% / 0.42);
+  background: linear-gradient(158deg, hsl(200 24% 18%) 0%, hsl(239 22% 12%) 100%);
+  border-color: hsl(239 24% 26%);
+  border-left: 3px solid hsl(168 48% 40%);
   box-shadow:
-    0 4px 20px hsl(168 76% 42% / 0.18),
-    0 1px 6px hsl(168 76% 42% / 0.10),
-    inset 0 1px 0 hsl(168 76% 42% / 0.14),
-    inset 0 -1px 2px hsl(168 76% 42% / 0.06);
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 20px rgb(0 0 0 / 0.38),
+    0 1px 4px rgb(0 0 0 / 0.20);
 }
 
 .dark .neon-card-emerald::before {
-  background: linear-gradient(90deg, transparent, hsl(168 76% 42% / 0.50), transparent);
+  background: linear-gradient(90deg, transparent, hsl(168 50% 44% / 0.18), transparent);
 }
 
 .dark .neon-card-emerald:hover {
-  border-color: hsl(168 76% 42% / 0.62);
+  border-color: hsl(239 24% 32%);
+  border-left-color: hsl(168 50% 48%);
   box-shadow:
-    0 8px 36px hsl(168 76% 42% / 0.26),
-    0 2px 12px hsl(168 76% 42% / 0.14),
-    inset 0 1px 0 hsl(168 76% 42% / 0.20);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.46),
+    0 2px 8px rgb(0 0 0 / 0.24);
   transform: translateY(-2px);
 }
 
 /* ── neon-card-rose ────────────────────────────────────────────────────── */
 .neon-card-rose {
   position: relative;
-  background: hsl(0 0% 100%);
+  background: linear-gradient(145deg, hsl(0 72% 97%) 0%, hsl(0 55% 99%) 100%);
   border: 1.5px solid hsl(0 80% 52% / 0.28);
 
   border-radius: var(--radius);
@@ -467,35 +621,33 @@
 }
 
 .dark .neon-card-rose {
-  background: linear-gradient(145deg,
-    hsl(239 42% 11%) 0%,
-    hsl(350 40% 14%) 60%,
-    hsl(0 84% 60% / 0.18) 100%
-  );
-  border-color: hsl(0 84% 60% / 0.42);
+  background: linear-gradient(158deg, hsl(350 22% 18%) 0%, hsl(239 22% 12%) 100%);
+  border-color: hsl(239 24% 26%);
+  border-left: 3px solid hsl(0 52% 48%);
   box-shadow:
-    0 4px 20px hsl(0 84% 60% / 0.18),
-    0 1px 6px hsl(0 84% 60% / 0.10),
-    inset 0 1px 0 hsl(0 84% 60% / 0.14);
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 20px rgb(0 0 0 / 0.38),
+    0 1px 4px rgb(0 0 0 / 0.20);
 }
 
 .dark .neon-card-rose::before {
-  background: linear-gradient(90deg, transparent, hsl(0 84% 60% / 0.50), transparent);
+  background: linear-gradient(90deg, transparent, hsl(0 58% 56% / 0.18), transparent);
 }
 
 .dark .neon-card-rose:hover {
-  border-color: hsl(0 84% 60% / 0.62);
+  border-color: hsl(239 24% 32%);
+  border-left-color: hsl(0 55% 56%);
   box-shadow:
-    0 8px 36px hsl(0 84% 60% / 0.26),
-    0 2px 12px hsl(0 84% 60% / 0.14),
-    inset 0 1px 0 hsl(0 84% 60% / 0.20);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.46),
+    0 2px 8px rgb(0 0 0 / 0.24);
   transform: translateY(-2px);
 }
 
 /* ── neon-card-amber ───────────────────────────────────────────────────── */
 .neon-card-amber {
   position: relative;
-  background: hsl(0 0% 100%);
+  background: linear-gradient(145deg, hsl(38 88% 95%) 0%, hsl(38 70% 98%) 100%);
   border: 1.5px solid hsl(38 95% 46% / 0.32);
 
   border-radius: var(--radius);
@@ -519,35 +671,33 @@
 }
 
 .dark .neon-card-amber {
-  background: linear-gradient(145deg,
-    hsl(239 42% 11%) 0%,
-    hsl(35 40% 13%) 60%,
-    hsl(38 100% 58% / 0.18) 100%
-  );
-  border-color: hsl(38 100% 58% / 0.42);
+  background: linear-gradient(158deg, hsl(32 24% 18%) 0%, hsl(239 22% 12%) 100%);
+  border-color: hsl(239 24% 26%);
+  border-left: 3px solid hsl(38 62% 48%);
   box-shadow:
-    0 4px 20px hsl(38 100% 58% / 0.16),
-    0 1px 6px hsl(38 100% 58% / 0.10),
-    inset 0 1px 0 hsl(38 100% 58% / 0.14);
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 20px rgb(0 0 0 / 0.38),
+    0 1px 4px rgb(0 0 0 / 0.20);
 }
 
 .dark .neon-card-amber::before {
-  background: linear-gradient(90deg, transparent, hsl(38 100% 58% / 0.50), transparent);
+  background: linear-gradient(90deg, transparent, hsl(38 68% 50% / 0.18), transparent);
 }
 
 .dark .neon-card-amber:hover {
-  border-color: hsl(38 100% 58% / 0.62);
+  border-color: hsl(239 24% 32%);
+  border-left-color: hsl(38 65% 56%);
   box-shadow:
-    0 8px 36px hsl(38 100% 58% / 0.24),
-    0 2px 12px hsl(38 100% 58% / 0.14),
-    inset 0 1px 0 hsl(38 100% 58% / 0.20);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.46),
+    0 2px 8px rgb(0 0 0 / 0.24);
   transform: translateY(-2px);
 }
 
 /* ── neon-card-violet ──────────────────────────────────────────────────── */
 .neon-card-violet {
   position: relative;
-  background: hsl(0 0% 100%);
+  background: linear-gradient(145deg, hsl(262 68% 97%) 0%, hsl(262 52% 99%) 100%);
   border: 1.5px solid hsl(262 76% 54% / 0.28);
 
   border-radius: var(--radius);
@@ -571,28 +721,26 @@
 }
 
 .dark .neon-card-violet {
-  background: linear-gradient(145deg,
-    hsl(239 42% 11%) 0%,
-    hsl(260 45% 14%) 60%,
-    hsl(262 80% 64% / 0.18) 100%
-  );
-  border-color: hsl(262 80% 64% / 0.42);
+  background: linear-gradient(158deg, hsl(260 26% 19%) 0%, hsl(239 22% 12%) 100%);
+  border-color: hsl(239 24% 26%);
+  border-left: 3px solid hsl(262 50% 52%);
   box-shadow:
-    0 4px 20px hsl(262 80% 64% / 0.18),
-    0 1px 6px hsl(262 80% 64% / 0.10),
-    inset 0 1px 0 hsl(262 80% 64% / 0.14);
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 20px rgb(0 0 0 / 0.38),
+    0 1px 4px rgb(0 0 0 / 0.20);
 }
 
 .dark .neon-card-violet::before {
-  background: linear-gradient(90deg, transparent, hsl(262 80% 64% / 0.50), transparent);
+  background: linear-gradient(90deg, transparent, hsl(262 54% 60% / 0.18), transparent);
 }
 
 .dark .neon-card-violet:hover {
-  border-color: hsl(262 80% 64% / 0.62);
+  border-color: hsl(239 24% 32%);
+  border-left-color: hsl(262 54% 60%);
   box-shadow:
-    0 8px 36px hsl(262 80% 64% / 0.26),
-    0 2px 12px hsl(262 80% 64% / 0.14),
-    inset 0 1px 0 hsl(262 80% 64% / 0.20);
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.46),
+    0 2px 8px rgb(0 0 0 / 0.24);
   transform: translateY(-2px);
 }
 
@@ -708,10 +856,10 @@
   scrollbar-color: hsl(239 84% 62% / 0.40) transparent;
 }
 .dark * {
-  scrollbar-color: hsl(239 80% 68% / 0.28) transparent;
+  scrollbar-color: hsl(239 18% 30% / 0.50) transparent;
 }
 .dark *:hover {
-  scrollbar-color: hsl(239 80% 68% / 0.50) transparent;
+  scrollbar-color: hsl(239 18% 38% / 0.65) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -734,10 +882,10 @@
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: hsl(239 80% 68% / 0.26);
+  background: hsl(239 18% 32% / 0.55);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: hsl(239 80% 68% / 0.55);
+  background: hsl(239 18% 40% / 0.70);
 }
 
 /* ── Upload drag zone ────────────────────────────────────────────────────── */
@@ -792,9 +940,9 @@
   color: hsl(239 84% 58%);
 }
 .dark .icon-container-primary {
-  background: linear-gradient(135deg, hsl(239 84% 68% / 0.20), hsl(262 80% 64% / 0.14));
-  border-color: hsl(239 80% 68% / 0.35);
-  color: hsl(239 85% 72%);
+  background: linear-gradient(135deg, hsl(239 50% 55% / 0.14), hsl(262 50% 52% / 0.10));
+  border-color: hsl(239 40% 45% / 0.25);
+  color: hsl(239 60% 68%);
 }
 
 .icon-container-emerald {
@@ -803,9 +951,9 @@
   color: hsl(168 76% 36%);
 }
 .dark .icon-container-emerald {
-  background: linear-gradient(135deg, hsl(168 76% 42% / 0.20), hsl(155 78% 38% / 0.14));
-  border-color: hsl(168 76% 42% / 0.38);
-  color: hsl(168 76% 58%);
+  background: linear-gradient(135deg, hsl(168 50% 36% / 0.14), hsl(155 50% 32% / 0.10));
+  border-color: hsl(168 40% 36% / 0.25);
+  color: hsl(168 55% 52%);
 }
 
 .icon-container-amber {
@@ -814,9 +962,9 @@
   color: hsl(32 95% 42%);
 }
 .dark .icon-container-amber {
-  background: linear-gradient(135deg, hsl(38 100% 58% / 0.20), hsl(45 95% 52% / 0.14));
-  border-color: hsl(38 100% 58% / 0.38);
-  color: hsl(38 100% 70%);
+  background: linear-gradient(135deg, hsl(38 70% 48% / 0.15), hsl(45 65% 44% / 0.10));
+  border-color: hsl(38 55% 44% / 0.26);
+  color: hsl(38 75% 62%);
 }
 
 .icon-container-rose {
@@ -825,9 +973,9 @@
   color: hsl(0 78% 46%);
 }
 .dark .icon-container-rose {
-  background: linear-gradient(135deg, hsl(0 84% 60% / 0.18), hsl(340 80% 58% / 0.12));
-  border-color: hsl(0 84% 60% / 0.36);
-  color: hsl(0 84% 72%);
+  background: linear-gradient(135deg, hsl(0 55% 50% / 0.14), hsl(340 52% 48% / 0.10));
+  border-color: hsl(0 40% 44% / 0.26);
+  color: hsl(0 62% 66%);
 }
 
 .icon-container-violet {
@@ -836,7 +984,7 @@
   color: hsl(262 72% 52%);
 }
 .dark .icon-container-violet {
-  background: linear-gradient(135deg, hsl(262 80% 64% / 0.20), hsl(270 75% 62% / 0.14));
-  border-color: hsl(262 80% 64% / 0.38);
-  color: hsl(262 80% 72%);
+  background: linear-gradient(135deg, hsl(262 50% 52% / 0.14), hsl(270 48% 50% / 0.10));
+  border-color: hsl(262 38% 46% / 0.25);
+  color: hsl(262 58% 66%);
 }

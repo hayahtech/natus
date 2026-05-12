@@ -1,0 +1,139 @@
+import type { Transacao } from "@/stores/transacaoStore";
+import type { Conta } from "@/stores/contaStore";
+import type { MetaFinanceira } from "@/stores/metaStore";
+import { formatDate } from "./format";
+
+// ── Utilitários de download ───────────────────────────────────────────────────
+
+function downloadBlob(content: string, filename: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escapeCSV(value: string | number | boolean | null | undefined): string {
+  let str = String(value ?? "");
+  // Neutraliza caracteres que Excel interpreta como fórmulas
+  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function rowsToCSV(headers: string[], rows: (string | number | boolean | null | undefined)[][]): string {
+  const header = headers.map(escapeCSV).join(",");
+  const body = rows.map(row => row.map(escapeCSV).join(",")).join("\n");
+  return `${header}\n${body}`;
+}
+
+// ── Exportar Transações ───────────────────────────────────────────────────────
+
+export function exportarTransacoesCSV(transacoes: Transacao[], filename?: string) {
+  const headers = ["Data", "Descrição", "Categoria", "Conta", "Tipo", "Valor", "Status"];
+  const rows = transacoes.map(t => [
+    formatDate(t.data),
+    t.descricao,
+    t.categoria,
+    t.conta,
+    t.tipo,
+    t.valor,
+    t.status,
+  ]);
+  const csv = rowsToCSV(headers, rows);
+  downloadBlob(csv, filename ?? `transacoes_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
+}
+
+export function exportarTransacoesJSON(transacoes: Transacao[], filename?: string) {
+  const json = JSON.stringify(transacoes, null, 2);
+  downloadBlob(json, filename ?? `transacoes_${new Date().toISOString().split("T")[0]}.json`, "application/json");
+}
+
+// ── Exportar Contas ───────────────────────────────────────────────────────────
+
+export function exportarContasCSV(contas: Conta[], filename?: string) {
+  const headers = ["Banco", "Nome", "Tipo", "Saldo", "Ativa"];
+  const rows = contas.map(c => [c.banco, c.nome, c.tipo, c.saldo, c.ativa ? "Sim" : "Não"]);
+  const csv = rowsToCSV(headers, rows);
+  downloadBlob(csv, filename ?? `contas_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
+}
+
+// ── Exportar Metas ────────────────────────────────────────────────────────────
+
+export function exportarMetasCSV(metas: MetaFinanceira[], filename?: string) {
+  const headers = ["Nome", "Categoria", "Valor Alvo", "Valor Atual", "Progresso (%)", "Data Alvo", "Prioridade", "Status"];
+  const rows = metas.map(m => [
+    m.nome,
+    m.categoria,
+    m.valorAlvo,
+    m.valorAtual,
+    m.valorAlvo > 0 ? ((m.valorAtual / m.valorAlvo) * 100).toFixed(1) : "0",
+    formatDate(m.dataAlvo),
+    m.prioridade,
+    m.status,
+  ]);
+  const csv = rowsToCSV(headers, rows);
+  downloadBlob(csv, filename ?? `metas_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
+}
+
+// ── Relatório Mensal ──────────────────────────────────────────────────────────
+
+export interface RelatorioMensal {
+  mes: string;
+  transacoes: Transacao[];
+  contas: Conta[];
+  metas: MetaFinanceira[];
+  receitas: number;
+  despesas: number;
+  saldo: number;
+}
+
+export function exportarRelatorioJSON(relatorio: RelatorioMensal, filename?: string) {
+  const dados = {
+    exportadoEm: new Date().toISOString(),
+    ...relatorio,
+  };
+  const json = JSON.stringify(dados, null, 2);
+  downloadBlob(json, filename ?? `relatorio_${relatorio.mes}.json`, "application/json");
+}
+
+export function exportarRelatorioCSV(relatorio: RelatorioMensal, filename?: string) {
+  const resumo = [
+    "RESUMO FINANCEIRO",
+    `Mês,${relatorio.mes}`,
+    `Receitas,${relatorio.receitas}`,
+    `Despesas,${relatorio.despesas}`,
+    `Saldo,${relatorio.saldo}`,
+    "",
+    "TRANSAÇÕES",
+  ].join("\n");
+
+  const txHeaders = ["Data", "Descrição", "Categoria", "Conta", "Tipo", "Valor", "Status"];
+  const txRows = relatorio.transacoes.map(t => [
+    formatDate(t.data), t.descricao, t.categoria, t.conta, t.tipo, t.valor, t.status,
+  ]);
+
+  const csvTx = rowsToCSV(txHeaders, txRows);
+  downloadBlob(`${resumo}\n${csvTx}`, filename ?? `relatorio_${relatorio.mes}.csv`, "text/csv;charset=utf-8;");
+}
+
+// ── Backup completo ───────────────────────────────────────────────────────────
+
+export function exportarBackupCompleto(dados: {
+  transacoes: Transacao[];
+  contas: Conta[];
+  metas: MetaFinanceira[];
+}) {
+  const backup = {
+    versao: "1.0",
+    exportadoEm: new Date().toISOString(),
+    app: "Natus — Gestão Financeira Pessoal",
+    ...dados,
+  };
+  const json = JSON.stringify(backup, null, 2);
+  downloadBlob(json, `natus_backup_${new Date().toISOString().split("T")[0]}.json`, "application/json");
+}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Wallet, Target, ShoppingCart, TrendingUp, TrendingDown, PiggyBank,
   HeartPulse, Users, ShieldCheck, BarChart3, ArrowRight,
-  Sparkles, Gift, Minus, CreditCard, FileUp,
+  Gift, Minus, CreditCard, FileUp,
   Percent, Briefcase, Heart, Star, Trophy, Calendar,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,9 +51,9 @@ const rendimentos = [
     mesAtual: 312.40,
     acumuladoAno: 1_847.60,
     icon: TrendingUp,
-    neon: "neon-card-emerald",
+    neon: "kpi-teal",
     iconClass: "icon-container-emerald",
-    accentClass: "text-emerald-600 dark:text-emerald-400",
+    accentClass: "text-white dark:text-teal-400",
     variacao: 8.3,
   },
   {
@@ -62,9 +62,9 @@ const rendimentos = [
     mesAtual: 118.90,
     acumuladoAno: 534.20,
     icon: Percent,
-    neon: "neon-card-amber",
-    iconClass: "icon-container-amber",
-    accentClass: "text-amber-600 dark:text-amber-400",
+    neon: "kpi-teal",
+    iconClass: "icon-container-emerald",
+    accentClass: "text-white dark:text-teal-400",
     variacao: 2.1,
   },
   {
@@ -73,9 +73,9 @@ const rendimentos = [
     mesAtual: 9_200.00,
     acumuladoAno: 36_800.00,
     icon: Briefcase,
-    neon: "neon-card",
-    iconClass: "icon-container-primary",
-    accentClass: "text-primary",
+    neon: "kpi-teal",
+    iconClass: "icon-container-emerald",
+    accentClass: "text-white dark:text-teal-400",
     variacao: 0,
   },
   {
@@ -84,9 +84,9 @@ const rendimentos = [
     mesAtual: 0,
     acumuladoAno: 1_200.00,
     icon: Heart,
-    neon: "neon-card-violet",
-    iconClass: "icon-container-violet",
-    accentClass: "text-violet-600 dark:text-violet-400",
+    neon: "kpi-teal",
+    iconClass: "icon-container-emerald",
+    accentClass: "text-white dark:text-teal-400",
     variacao: null,
   },
   {
@@ -95,9 +95,9 @@ const rendimentos = [
     mesAtual: 0,
     acumuladoAno: 4_500.00,
     icon: Star,
-    neon: "neon-card-amber",
-    iconClass: "icon-container-amber",
-    accentClass: "text-amber-600 dark:text-amber-400",
+    neon: "kpi-teal",
+    iconClass: "icon-container-emerald",
+    accentClass: "text-white dark:text-teal-400",
     variacao: null,
   },
   {
@@ -106,9 +106,9 @@ const rendimentos = [
     mesAtual: 0,
     acumuladoAno: 0,
     icon: Trophy,
-    neon: "neon-card",
-    iconClass: "icon-container-primary",
-    accentClass: "text-primary",
+    neon: "kpi-teal",
+    iconClass: "icon-container-emerald",
+    accentClass: "text-white dark:text-teal-400",
     variacao: null,
   },
 ];
@@ -182,30 +182,36 @@ const tooltipStyle = {
 interface KpiProps {
   label: string; value: string; sub: string;
   variation?: number | null; sparkData: number[]; sparkColor: string;
-  accentClass: string; neonClass: string;
+  accentClass: string; neonClass: string; solid?: boolean;
 }
 
-function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentClass, neonClass }: KpiProps) {
+function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentClass, neonClass, solid = false }: KpiProps) {
   const isUp = variation != null && variation > 0;
-  const isDown = variation != null && variation < 0;
   const TrendIcon = variation == null ? Minus : isUp ? TrendingUp : TrendingDown;
-  const trendColor = variation == null ? "text-muted-foreground" : isUp ? "text-emerald-500" : "text-rose-500";
+
+  const labelCls  = solid ? "text-white/70 dark:text-muted-foreground" : "text-muted-foreground";
+  const valueCls  = solid ? "text-white dark:text-foreground" : accentClass;
+  const subCls    = solid ? "text-white/65 dark:text-muted-foreground" : "text-muted-foreground";
+  const trendCls  = solid
+    ? "text-white dark:text-emerald-400"
+    : (variation == null ? "text-muted-foreground" : isUp ? "text-emerald-500" : "text-rose-500");
+  const spark     = solid ? "rgba(255,255,255,0.55)" : sparkColor;
 
   return (
     <div className={`rounded-xl p-5 ${neonClass} flex flex-col gap-3`}>
-      <p className="text-[11px] uppercase tracking-widest font-semibold text-muted-foreground">{label}</p>
-      <p className={`font-mono-numbers text-number-xl font-bold ${accentClass}`}>{value}</p>
+      <p className={`text-[11px] uppercase tracking-widest font-semibold ${labelCls}`}>{label}</p>
+      <p className={`font-mono-numbers text-number-xl font-bold ${valueCls}`}>{value}</p>
       <div className="flex items-end justify-between">
         <div className="flex flex-col gap-0.5">
           {variation != null && (
-            <div className={`flex items-center gap-1 text-xs font-semibold ${trendColor}`}>
+            <div className={`flex items-center gap-1 text-xs font-semibold ${trendCls}`}>
               <TrendIcon className="h-3 w-3" />
               <span>{isUp ? "+" : ""}{variation}%</span>
             </div>
           )}
-          <span className="text-[11px] text-muted-foreground">{sub}</span>
+          <span className={`text-[11px] ${subCls}`}>{sub}</span>
         </div>
-        <Sparkline data={sparkData} color={sparkColor} />
+        <Sparkline data={sparkData} color={spark} />
       </div>
     </div>
   );
@@ -222,11 +228,7 @@ export default function Dashboard() {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-4 animate-fade-in-down">
         <div>
-          <h1 className="font-display text-display-md flex items-center gap-2.5 text-foreground">
-            <Sparkles className="h-7 w-7 text-primary animate-pulse-soft" />
-            Olá, bem-vindo ao Natus
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5 font-medium">
+          <p className="text-sm text-muted-foreground font-medium">
             Sua vida financeira pessoal, organizada.
           </p>
         </div>
@@ -240,45 +242,44 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
         {/* Score com anel SVG */}
-        <div className="neon-card rounded-xl p-5 col-span-2 lg:col-span-1 flex items-center gap-5 animate-fade-in-up animation-delay-50">
+        <div className="kpi-blue rounded-xl p-5 col-span-2 lg:col-span-1 flex items-center gap-5 animate-fade-in-up animation-delay-50">
           <div className="relative w-20 h-20 shrink-0">
             <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
               <circle cx="18" cy="18" r="15.9" fill="none"
-                stroke="hsl(var(--muted))" strokeWidth="2.2" />
+                stroke="rgba(255,255,255,0.20)" strokeWidth="2.2" />
               <circle cx="18" cy="18" r="15.9" fill="none"
-                stroke="hsl(239,80%,68%)" strokeWidth="2.2"
+                stroke="rgba(255,255,255,0.90)" strokeWidth="2.2"
                 strokeDasharray={`${scoreFinanceiro} ${100 - scoreFinanceiro}`}
                 strokeLinecap="round"
-                className="drop-shadow-[0_0_8px_hsl(239,80%,68%)]"
               />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className={`font-mono-numbers text-xl font-black ${saudeCor}`}>{scoreFinanceiro}</span>
+              <span className="font-mono-numbers text-xl font-black text-white dark:text-amber-400">{scoreFinanceiro}</span>
             </div>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-0.5">Score</p>
-            <p className="font-semibold text-sm text-foreground">Saúde Financeira</p>
-            <p className={`text-xs font-bold mt-0.5 ${saudeCor}`}>{saudeLabel}</p>
+            <p className="text-[10px] uppercase tracking-widest text-white/70 dark:text-muted-foreground font-semibold mb-0.5">Score</p>
+            <p className="font-semibold text-sm text-white dark:text-foreground">Saúde Financeira</p>
+            <p className="text-xs font-bold mt-0.5 text-white/90 dark:text-amber-400">{saudeLabel}</p>
           </div>
         </div>
 
         <div className="animate-fade-in-up animation-delay-100">
           <KpiCard label="Receitas" value={fmt(resumoMes.receitas)} sub="este mês"
             variation={3.2} sparkData={spark(resumoMes.receitas)}
-            sparkColor="hsl(168,76%,42%)" accentClass="text-emerald-500" neonClass="neon-card-emerald" />
+            sparkColor="hsl(168,76%,42%)" accentClass="text-emerald-600" neonClass="kpi-emerald" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-200">
           <KpiCard label="Despesas" value={fmt(resumoMes.despesas)} sub="este mês"
             variation={-1.8} sparkData={spark(resumoMes.despesas)}
-            sparkColor="hsl(0,84%,60%)" accentClass="text-rose-500" neonClass="neon-card-rose" />
+            sparkColor="hsl(0,84%,60%)" accentClass="text-rose-600" neonClass="kpi-rose" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-300">
           <KpiCard label="Poupança" value={`${resumoMes.poupanca}%`} sub={`${fmt(resumoMes.saldo)} guardados`}
             variation={1.4} sparkData={spark(resumoMes.poupanca)}
-            sparkColor="hsl(239,80%,68%)" accentClass="text-primary" neonClass="neon-card" />
+            sparkColor="hsl(215,82%,62%)" accentClass="text-white" neonClass="kpi-blue" solid />
         </div>
       </div>
 

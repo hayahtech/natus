@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { Loader2, Mail, Lock, BarChart3, ArrowRight, Zap, TrendingUp, Shield, Target } from 'lucide-react';
+import { Loader2, Mail, Lock, BarChart3, ArrowRight, Zap, TrendingUp, Shield, Target, User, UserPlus } from 'lucide-react';
 
 function GoldDivider() {
   return (
@@ -17,18 +17,40 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [useMagicLink, setUseMagicLink] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [nome, setNome] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const { signInWithEmail, signInWithMagicLink } = useAuth();
+  const { signInWithEmail, signInWithMagicLink, signUpWithEmail } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const had = root.classList.contains('dark');
+    root.classList.remove('dark');
+    root.classList.add('light');
+    return () => {
+      if (had) {
+        root.classList.remove('light');
+        root.classList.add('dark');
+      }
+    };
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) { setError('Insira seu e-mail'); return; }
     setLoading(true); setError(''); setSuccessMessage('');
     try {
-      if (useMagicLink) {
+      if (isSignUp) {
+        if (!password) { setError('Insira uma senha'); setLoading(false); return; }
+        if (password.length < 6) { setError('A senha deve ter no mínimo 6 caracteres'); setLoading(false); return; }
+        const result = await signUpWithEmail(email, password, nome ? { nome } : undefined);
+        if (result?.error) throw result.error;
+        setSuccessMessage('Conta criada! Verifique seu e-mail para confirmar.');
+        setEmail(''); setPassword(''); setNome('');
+      } else if (useMagicLink) {
         await signInWithMagicLink(email);
         setSuccessMessage('Link enviado! Verifique seu e-mail.');
         setEmail('');
@@ -114,14 +136,36 @@ export default function Login() {
             <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
               <BarChart3 className="h-7 w-7 text-primary" />
             </div>
-            <h2 className="text-2xl font-bold mb-1 text-foreground">Bem-vindo de volta</h2>
+            <h2 className="text-2xl font-bold mb-1 text-foreground">
+              {isSignUp ? 'Crie sua conta' : 'Bem-vindo de volta'}
+            </h2>
             <p className="text-sm text-muted-foreground">
-              {useMagicLink ? 'Receba um link de acesso por e-mail' : 'Entre na sua conta'}
+              {isSignUp ? 'Preencha os dados para começar' : useMagicLink ? 'Receba um link de acesso por e-mail' : 'Entre na sua conta'}
             </p>
           </div>
 
           {/* Formulário */}
           <form onSubmit={handleLogin} className="space-y-4">
+            {isSignUp && (
+              <div className="space-y-1.5">
+                <label htmlFor="nome" className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Nome
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input
+                    id="nome"
+                    type="text"
+                    placeholder="Seu nome"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    disabled={loading}
+                    className="w-full pl-10 pr-4 py-3 rounded-xl text-sm outline-none transition-all bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 E-mail
@@ -140,7 +184,7 @@ export default function Login() {
               </div>
             </div>
 
-            {!useMagicLink && (
+            {(isSignUp || !useMagicLink) && (
               <div className="space-y-1.5">
                 <label htmlFor="password" className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Senha
@@ -177,23 +221,36 @@ export default function Login() {
               className="w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md disabled:opacity-60"
             >
               {loading
-                ? <><Loader2 className="h-4 w-4 animate-spin" /> Entrando...</>
-                : useMagicLink
-                  ? <><Zap className="h-4 w-4" /> Enviar link de acesso</>
-                  : <><ArrowRight className="h-4 w-4" /> Entrar</>
+                ? <><Loader2 className="h-4 w-4 animate-spin" /> {isSignUp ? 'Criando...' : 'Entrando...'}</>
+                : isSignUp
+                  ? <><UserPlus className="h-4 w-4" /> Criar conta</>
+                  : useMagicLink
+                    ? <><Zap className="h-4 w-4" /> Enviar link de acesso</>
+                    : <><ArrowRight className="h-4 w-4" /> Entrar</>
               }
             </button>
           </form>
 
           <GoldDivider />
 
+          {!isSignUp && (
+            <button
+              type="button"
+              onClick={() => { setUseMagicLink(!useMagicLink); setError(''); setPassword(''); }}
+              disabled={loading}
+              className="w-full py-3 rounded-xl text-sm font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-muted/50 transition-all"
+            >
+              {useMagicLink ? '🔑 Prefiro usar senha' : '✉ Entrar sem senha (magic link)'}
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => { setUseMagicLink(!useMagicLink); setError(''); setPassword(''); }}
+            onClick={() => { setIsSignUp(!isSignUp); setUseMagicLink(false); setError(''); setSuccessMessage(''); setPassword(''); setNome(''); }}
             disabled={loading}
-            className="w-full py-3 rounded-xl text-sm font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-muted/50 transition-all"
+            className="w-full mt-3 py-3 rounded-xl text-sm font-semibold border border-border text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-muted/50 transition-all"
           >
-            {useMagicLink ? '🔑 Prefiro usar senha' : '✉ Entrar sem senha (magic link)'}
+            {isSignUp ? '← Voltar para login' : 'Criar conta'}
           </button>
 
           <p className="mt-6 text-center text-xs text-muted-foreground">

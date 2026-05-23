@@ -4,6 +4,7 @@ import {
   PiggyBank, HeartPulse, BarChart3, ShieldCheck,
   Sun, Moon, Settings, Gift, User, Users,
   FileUp, CreditCard, Receipt, Building2, ArrowLeftRight,
+  Repeat, Tag, FileText,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -32,9 +33,11 @@ const NAV: NavGroup[] = [
   {
     label: "Financeiro",
     items: [
-      { to: "/movimentacoes",   label: "Movimentações",    icon: ArrowLeftRight },
-      { to: "/contas",          label: "Contas Bancárias",  icon: Building2      },
-      { to: "/importar-extrato",label: "Importar Extrato",  icon: FileUp, highlight: "lime"  },
+      { to: "/movimentacoes",     label: "Movimentações",     icon: ArrowLeftRight },
+      { to: "/contas",            label: "Contas Bancárias",  icon: Building2      },
+      { to: "/recorrentes",       label: "Recorrentes",       icon: Repeat         },
+      { to: "/regras-categoria",  label: "Auto-categorização",icon: Tag            },
+      { to: "/importar-extrato",  label: "Importar Extrato",  icon: FileUp, highlight: "lime" },
     ],
   },
   {
@@ -73,6 +76,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/relatorios/doacoes",       label: "Doações do Exercício", icon: Gift },
       { to: "/relatorios/gastos-por-pessoa", label: "Gastos por Pessoa",icon: User },
+      { to: "/relatorios/irpf",          label: "IRPF",                 icon: FileText },
     ],
   },
 ];

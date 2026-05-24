@@ -40,7 +40,7 @@ export async function buscarAuditLog(
   const { data, error } = await supabase
     .from("natus_audit_log")
     .select(
-      "id, tabela, operacao, registro_id, dados_antes, dados_depois, criado_em"
+      "id, user_id, tabela, operacao, registro_id, dados_antes, dados_depois, criado_em"
     )
     .order("criado_em", { ascending: false })
     .limit(limite);

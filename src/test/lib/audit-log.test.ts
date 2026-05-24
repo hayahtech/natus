@@ -1,17 +1,22 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const mockLimit = vi.fn();
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: vi.fn().mockReturnThis(),
-    select: vi.fn().mockReturnThis(),
-    order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        order: vi.fn(() => ({
+          limit: mockLimit,
+        })),
+      })),
+    })),
   },
 }));
 
 import {
   formatarOperacao,
   formatarTabela,
+  buscarAuditLog,
   OPERACAO_LABELS,
   TABELA_LABELS,
 } from "@/lib/audit-log";
@@ -56,5 +61,43 @@ describe("audit-log helpers", () => {
         "public.natus_aportes_meta",
       ])
     );
+  });
+});
+
+describe("buscarAuditLog", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("retorna dados quando query tem sucesso", async () => {
+    const mockData = [
+      {
+        id: 1,
+        user_id: "u1",
+        tabela: "public.natus_transacoes",
+        operacao: "INSERT",
+        registro_id: null,
+        dados_antes: null,
+        dados_depois: { valor: 100 },
+        criado_em: new Date().toISOString(),
+      },
+    ];
+    mockLimit.mockResolvedValue({ data: mockData, error: null });
+    const result = await buscarAuditLog(10);
+    expect(result.error).toBeNull();
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0].tabela).toBe("public.natus_transacoes");
+  });
+
+  it("retorna error string quando query falha", async () => {
+    mockLimit.mockResolvedValue({
+      data: null,
+      error: { message: "Permissão negada" },
+    });
+    const result = await buscarAuditLog();
+    expect(result.data).toEqual([]);
+    expect(result.error).toBe("Permissão negada");
+  });
+
+  it("fallback de formatarTabela para tabela desconhecida retorna o próprio nome", () => {
+    expect(formatarTabela("public.outra_tabela")).toBe("public.outra_tabela");
   });
 });

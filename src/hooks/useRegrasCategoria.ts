@@ -10,12 +10,27 @@ import { generateId } from "@/lib/format";
 import { useTransacaoStore } from "@/stores/transacaoStore";
 
 export function useRegrasCategoria() {
-  const [regras, setRegras] = useState<RegraCategoria[]>(() => carregarRegras());
+  const [regras, setRegras] = useState<RegraCategoria[]>([]);
+  const [carregado, setCarregado] = useState(false);
   const { transacoes, updateTransacao } = useTransacaoStore();
 
+  // Carrega regras criptografadas do storage (async)
   useEffect(() => {
+    let cancelado = false;
+    carregarRegras().then((dados) => {
+      if (!cancelado) {
+        setRegras(dados);
+        setCarregado(true);
+      }
+    });
+    return () => { cancelado = true; };
+  }, []);
+
+  // Persiste ao mudar (somente apos carregamento inicial)
+  useEffect(() => {
+    if (!carregado) return;
     salvarRegras(regras);
-  }, [regras]);
+  }, [regras, carregado]);
 
   const adicionar = useCallback((dados: RegraCategoriaForm) => {
     const nova: RegraCategoria = {
@@ -40,12 +55,12 @@ export function useRegrasCategoria() {
     setRegras((prev) => prev.map((r) => (r.id === id ? { ...r, ativa: !r.ativa } : r)));
   }, []);
 
-  /** Calcula sugestões sem aplicar. */
+  /** Calcula sugestoes sem aplicar. */
   const calcularSugestoes = useCallback(() => {
     return aplicarLote(transacoes, regras);
   }, [transacoes, regras]);
 
-  /** Aplica todas as sugestões e contabiliza acertos por regra. */
+  /** Aplica todas as sugestoes e contabiliza acertos por regra. */
   const aplicarTodas = useCallback(() => {
     const sugestoes = aplicarLote(transacoes, regras);
     if (!sugestoes.length) return 0;
@@ -68,6 +83,7 @@ export function useRegrasCategoria() {
 
   return {
     regras,
+    carregado,
     adicionar,
     atualizar,
     remover,

@@ -14,11 +14,26 @@ function hoje(): string {
 }
 
 export function useRecorrentes() {
-  const [regras, setRegras] = useState<TransacaoRecorrente[]>(() => carregarRegras());
+  const [regras, setRegras] = useState<TransacaoRecorrente[]>([]);
+  const [carregado, setCarregado] = useState(false);
 
+  // Carrega regras criptografadas do storage (async)
   useEffect(() => {
+    let cancelado = false;
+    carregarRegras().then((dados) => {
+      if (!cancelado) {
+        setRegras(dados);
+        setCarregado(true);
+      }
+    });
+    return () => { cancelado = true; };
+  }, []);
+
+  // Persiste ao mudar (somente apos carregamento inicial)
+  useEffect(() => {
+    if (!carregado) return;
     salvarRegras(regras);
-  }, [regras]);
+  }, [regras, carregado]);
 
   const adicionar = useCallback((dados: RecorrenteForm) => {
     const nova: TransacaoRecorrente = {
@@ -42,7 +57,7 @@ export function useRecorrentes() {
     setRegras((prev) => prev.map((r) => (r.id === id ? { ...r, ativa: !r.ativa } : r)));
   }, []);
 
-  /** Materializa ocorrências pendentes até hoje, retornando o draft de transações. */
+  /** Materializa ocorrencias pendentes ate hoje, retornando o draft de transacoes. */
   const previewOcorrencias = useCallback(
     (limite?: Date): Array<{ regraId: string; transacao: Omit<Transacao, "id"> }> => {
       const ate = limite ?? new Date();
@@ -53,7 +68,7 @@ export function useRecorrentes() {
     [regras]
   );
 
-  /** Marca uma regra como "gerada até a data dada" (para não duplicar lançamentos). */
+  /** Marca uma regra como "gerada ate a data dada" (para nao duplicar lancamentos). */
   const marcarGerada = useCallback((id: string, dataReferencia: string = hoje()) => {
     setRegras((prev) =>
       prev.map((r) => (r.id === id ? { ...r, ultimaGeracao: dataReferencia } : r))
@@ -62,6 +77,7 @@ export function useRecorrentes() {
 
   return {
     regras,
+    carregado,
     adicionar,
     atualizar,
     remover,

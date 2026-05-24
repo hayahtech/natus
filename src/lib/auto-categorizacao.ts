@@ -87,10 +87,11 @@ export function aplicarLote(
 
 export const STORAGE_KEY = "natus:regras-categoria:v1";
 
-export function carregarRegras(): RegraCategoria[] {
+export async function carregarRegras(): Promise<RegraCategoria[]> {
   if (typeof localStorage === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const { secureGetItem } = await import("./secure-storage");
+    const raw = await secureGetItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as RegraCategoria[]) : [];
@@ -99,7 +100,8 @@ export function carregarRegras(): RegraCategoria[] {
   }
 }
 
-export function salvarRegras(regras: RegraCategoria[]): void {
+export async function salvarRegras(regras: RegraCategoria[]): Promise<void> {
   if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(regras));
+  const { secureSetItem } = await import("./secure-storage");
+  await secureSetItem(STORAGE_KEY, JSON.stringify(regras));
 }

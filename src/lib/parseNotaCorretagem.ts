@@ -98,10 +98,11 @@ export function parseCSV(csv: string, corretora: string): ParseResult {
       valor: valueFloat,
       data: data || new Date().toISOString().split("T")[0],
       corretora,
+      taxa: 0,
     });
   }
 
-  return { operacoes, data, erros };
+  return { operacoes, data: data ?? undefined, erros };
 }
 
 /**
@@ -120,7 +121,7 @@ export function parseHTML(html: string, corretora: string): ParseResult {
 
   if (!linhasMatch || linhasMatch.length === 0) {
     erros.push("Nenhuma operação encontrada no documento");
-    return { operacoes, data, erros };
+    return { operacoes, data: data ?? undefined, erros };
   }
 
   linhasMatch.forEach((linha, idx) => {
@@ -142,6 +143,7 @@ export function parseHTML(html: string, corretora: string): ParseResult {
           valor: valueFloat,
           data: data || new Date().toISOString().split("T")[0],
           corretora,
+          taxa: 0,
         });
       } else {
         erros.push(`Operação ${idx + 1}: valores inválidos`);
@@ -149,7 +151,7 @@ export function parseHTML(html: string, corretora: string): ParseResult {
     }
   });
 
-  return { operacoes, data, erros };
+  return { operacoes, data: data ?? undefined, erros };
 }
 
 /**

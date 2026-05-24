@@ -128,10 +128,11 @@ export function gerarOcorrencias(
 
 export const STORAGE_KEY = "natus:recorrentes:v1";
 
-export function carregarRegras(): TransacaoRecorrente[] {
+export async function carregarRegras(): Promise<TransacaoRecorrente[]> {
   if (typeof localStorage === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const { secureGetItem } = await import("./secure-storage");
+    const raw = await secureGetItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as TransacaoRecorrente[]) : [];
@@ -140,7 +141,8 @@ export function carregarRegras(): TransacaoRecorrente[] {
   }
 }
 
-export function salvarRegras(regras: TransacaoRecorrente[]): void {
+export async function salvarRegras(regras: TransacaoRecorrente[]): Promise<void> {
   if (typeof localStorage === "undefined") return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(regras));
+  const { secureSetItem } = await import("./secure-storage");
+  await secureSetItem(STORAGE_KEY, JSON.stringify(regras));
 }

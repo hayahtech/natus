@@ -206,10 +206,18 @@ export function AppSidebar() {
       <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu>
           <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={isActive("/minha-conta")}>
+              <NavLink to="/minha-conta">
+                <User className="h-4 w-4" />
+                {!collapsed && <span>Minha Conta</span>}
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
             <SidebarMenuButton asChild isActive={isActive("/configuracoes")}>
               <NavLink to="/configuracoes">
                 <Settings className="h-4 w-4" />
-                {!collapsed && <span>Configurações</span>}
+                {!collapsed && <span>Configuracoes</span>}
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

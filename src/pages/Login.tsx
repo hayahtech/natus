@@ -19,6 +19,7 @@ export default function Login() {
   const [useMagicLink, setUseMagicLink] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [nome, setNome] = useState('');
+  const [aceitouLGPD, setAceitouLGPD] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -45,7 +46,8 @@ export default function Login() {
     try {
       if (isSignUp) {
         if (!password) { setError('Insira uma senha'); setLoading(false); return; }
-        if (password.length < 6) { setError('A senha deve ter no mínimo 6 caracteres'); setLoading(false); return; }
+        if (password.length < 6) { setError('A senha deve ter no minimo 6 caracteres'); setLoading(false); return; }
+        if (!aceitouLGPD) { setError('Voce precisa aceitar a Politica de Privacidade para criar sua conta'); setLoading(false); return; }
         const result = await signUpWithEmail(email, password, nome ? { nome } : undefined);
         if (result?.error) throw result.error;
         setSuccessMessage('Conta criada! Verifique seu e-mail para confirmar.');
@@ -202,6 +204,25 @@ export default function Login() {
                   />
                 </div>
               </div>
+            )}
+
+            {isSignUp && (
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={aceitouLGPD}
+                  onChange={(e) => setAceitouLGPD(e.target.checked)}
+                  disabled={loading}
+                  className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary accent-primary"
+                />
+                <span className="text-xs text-muted-foreground leading-relaxed">
+                  Li e aceito a{' '}
+                  <Link to="/privacidade" target="_blank" className="text-primary underline hover:text-primary/80">
+                    Politica de Privacidade
+                  </Link>{' '}
+                  e consinto com o tratamento dos meus dados pessoais conforme a LGPD.
+                </span>
+              </label>
             )}
 
             {error && (

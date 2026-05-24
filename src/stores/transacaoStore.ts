@@ -1,5 +1,17 @@
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
 import { devtools } from "zustand/middleware";
+
+const IS_DEV = import.meta.env.DEV;
+
+/** Aplica devtools somente em desenvolvimento. */
+function withDevtools<T extends object>(
+  name: string,
+  initializer: StateCreator<T, [["zustand/devtools", never]]>
+): StateCreator<T, [], [["zustand/devtools", never]]> {
+  if (IS_DEV) return devtools(initializer, { name });
+  // Em producao, retorna o initializer sem wrapper
+  return initializer as unknown as StateCreator<T, [], [["zustand/devtools", never]]>;
+}
 
 export type TipoTx = "receita" | "despesa" | "transferencia";
 
@@ -57,7 +69,7 @@ interface TransacaoStore {
 }
 
 export const useTransacaoStore = create<TransacaoStore>()(
-  devtools(
+  withDevtools("transacao-store",
     (set, get) => ({
       transacoes: [],
       filtros: filtroInicial,
@@ -117,6 +129,5 @@ export const useTransacaoStore = create<TransacaoStore>()(
         });
       },
     }),
-    { name: "transacao-store" }
   )
 );

@@ -1,5 +1,15 @@
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
 import { devtools } from "zustand/middleware";
+
+const IS_DEV = import.meta.env.DEV;
+
+function withDevtools<T extends object>(
+  name: string,
+  initializer: StateCreator<T, [["zustand/devtools", never]]>
+): StateCreator<T, [], [["zustand/devtools", never]]> {
+  if (IS_DEV) return devtools(initializer, { name });
+  return initializer as unknown as StateCreator<T, [], [["zustand/devtools", never]]>;
+}
 
 export type PrioridadeMeta = "alta" | "media" | "baixa";
 export type StatusMeta = "em_andamento" | "concluida" | "pausada" | "atrasada";
@@ -44,7 +54,7 @@ interface MetaStore {
 }
 
 export const useMetaStore = create<MetaStore>()(
-  devtools(
+  withDevtools("meta-store",
     (set, get) => ({
       metas: [],
 
@@ -96,6 +106,5 @@ export const useMetaStore = create<MetaStore>()(
         return get().metas.filter(m => m.status !== "concluida" && m.dataAlvo < hoje);
       },
     }),
-    { name: "meta-store" }
   )
 );

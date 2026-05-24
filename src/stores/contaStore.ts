@@ -1,5 +1,15 @@
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
 import { devtools } from "zustand/middleware";
+
+const IS_DEV = import.meta.env.DEV;
+
+function withDevtools<T extends object>(
+  name: string,
+  initializer: StateCreator<T, [["zustand/devtools", never]]>
+): StateCreator<T, [], [["zustand/devtools", never]]> {
+  if (IS_DEV) return devtools(initializer, { name });
+  return initializer as unknown as StateCreator<T, [], [["zustand/devtools", never]]>;
+}
 
 export type TipoConta = "corrente" | "poupanca" | "investimento" | "cartao";
 
@@ -30,7 +40,7 @@ interface ContaStore {
 }
 
 export const useContaStore = create<ContaStore>()(
-  devtools(
+  withDevtools("conta-store",
     (set, get) => ({
       contas: [],
       saldoTotal: 0,
@@ -84,6 +94,5 @@ export const useContaStore = create<ContaStore>()(
         }, {} as Record<TipoConta, number>);
       },
     }),
-    { name: "conta-store" }
   )
 );

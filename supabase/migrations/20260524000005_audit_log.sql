@@ -23,16 +23,18 @@ create index if not exists idx_natus_audit_user_id
 create index if not exists idx_natus_audit_tabela
   on public.natus_audit_log (user_id, tabela, criado_em desc);
 
--- RLS: usuário vê apenas seu próprio log
+-- RLS: usuário vé apenas seu próprio log
 alter table public.natus_audit_log enable row level security;
 alter table public.natus_audit_log force row level security;
 
+drop policy if exists "audit: dono pode ler" on public.natus_audit_log;
 create policy "audit: dono pode ler"
   on public.natus_audit_log
   for select
   using (auth.uid() = user_id);
 
 -- Ninguém insere diretamente — apenas via trigger (SECURITY DEFINER)
+drop policy if exists "audit: apenas trigger pode inserir" on public.natus_audit_log;
 create policy "audit: apenas trigger pode inserir"
   on public.natus_audit_log
   for insert
@@ -74,7 +76,7 @@ begin
   insert into public.natus_audit_log
     (user_id, tabela, operacao, registro_id, dados_antes, dados_depois)
   values
-    (v_user_id, TG_TABLE_NAME, TG_OP, v_registro, v_antes, v_depois);
+    (v_user_id, TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP, v_registro, v_antes, v_depois);
 
   if TG_OP = 'DELETE' then
     return OLD;
@@ -118,4 +120,4 @@ as $$
 $$;
 
 revoke all on function public.natus_purgar_audit_log() from public;
-grant execute on function public.natus_purgar_audit_log() to authenticated;
+grant execute on function public.natus_purgar_audit_log() to service_role;

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { checkRateLimit, RateLimitError } from '@/lib/rate-limiter';
+import { checkRateLimit, checkRateLimitServer, RateLimitError } from '@/lib/rate-limiter';
 
 interface AuthContextType {
   user: User | null;
@@ -42,6 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       return { error: e as RateLimitError };
     }
+    try {
+      await checkRateLimitServer("auth:login", email);
+    } catch (e) {
+      return { error: e as RateLimitError };
+    }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error as Error | null };
   };
@@ -49,6 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = async (email: string, password: string, metadata?: Record<string, string>) => {
     try {
       checkRateLimit("auth:signup");
+    } catch (e) {
+      return { error: e as RateLimitError };
+    }
+    try {
+      await checkRateLimitServer("auth:signup", email);
     } catch (e) {
       return { error: e as RateLimitError };
     }
@@ -63,6 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithMagicLink = async (email: string) => {
     try {
       checkRateLimit("auth:magiclink");
+    } catch (e) {
+      return { error: e as RateLimitError };
+    }
+    try {
+      await checkRateLimitServer("auth:magiclink", email);
     } catch (e) {
       return { error: e as RateLimitError };
     }

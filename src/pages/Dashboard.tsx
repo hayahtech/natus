@@ -1,5 +1,6 @@
 import { fmt } from "@/lib/format";
 import { Link } from "react-router-dom";
+import { useContas } from "@/hooks/useContas";
 import {
   Wallet, Target, ShoppingCart, TrendingUp, TrendingDown, PiggyBank,
   HeartPulse, Users, ShieldCheck, BarChart3, ArrowRight,
@@ -217,10 +218,51 @@ function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentCl
   );
 }
 
+// ── Primeiro Acesso ───────────────────────────────────────────────────────────
+function PrimeiroAcesso() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[70vh] text-center gap-6 animate-fade-in">
+      <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
+        <Wallet className="h-10 w-10 text-primary" />
+      </div>
+      <div className="space-y-2 max-w-sm">
+        <h1 className="font-display text-2xl font-bold text-foreground">Bem-vindo ao Natus</h1>
+        <p className="text-sm text-muted-foreground">
+          Para começar, cadastre suas contas bancárias. Elas são a base de tudo — saldos, transações e relatórios partem daqui.
+        </p>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <Link
+          to="/contas"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors"
+        >
+          <PiggyBank className="h-4 w-4" />
+          Cadastrar primeira conta
+        </Link>
+        <Link
+          to="/importar-extrato"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border border-border text-sm font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+        >
+          <FileUp className="h-4 w-4" />
+          Importar extrato
+        </Link>
+      </div>
+      <p className="text-xs text-muted-foreground/60 max-w-xs">
+        Você pode adicionar quantas contas quiser: corrente, poupança, investimentos e cartão de crédito.
+      </p>
+    </div>
+  );
+}
+
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
+  const { data: contas = [], isLoading: loadingContas } = useContas();
   const totalDividas = dividasExistentes.reduce((s, d) => s + d.totalDevido, 0);
   const totalRendimentos = rendimentos.reduce((s, r) => s + r.acumuladoAno, 0);
+
+  if (!loadingContas && contas.length === 0) {
+    return <PrimeiroAcesso />;
+  }
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">

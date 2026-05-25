@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  Plus, Upload, Eye, EyeOff, RefreshCw, MoreHorizontal, Pencil, Trash2,
+  Plus, Upload, Eye, EyeOff, RefreshCw, Pencil, Trash2,
   ArrowUpRight, ArrowDownLeft, Building2, Wallet, TrendingUp, CreditCard,
-  FileUp, CheckCircle2, AlertCircle, X,
+  FileUp, CheckCircle2, AlertCircle, Loader2,
 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { Button } from "@/components/ui/button";
@@ -22,112 +22,104 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
-
-type TipoConta = "corrente" | "poupanca" | "investimento" | "cartao";
-
-interface Conta {
-  id: string;
-  banco: string;
-  nome: string;
-  tipo: TipoConta;
-  saldo: number;
-  cor: string;       // bg color classe tailwind
-  letra: string;
-  ultimaSync: string;
-  ativa: boolean;
-}
-
-const mockContas: Conta[] = [
-  { id: "1", banco: "Nubank",   nome: "Conta corrente",   tipo: "corrente",    saldo: 4_320.50, cor: "bg-purple-600",  letra: "N", ultimaSync: "agora",    ativa: true  },
-  { id: "2", banco: "Itaú",     nome: "Conta corrente",   tipo: "corrente",    saldo: 1_870.00, cor: "bg-orange-500",  letra: "I", ultimaSync: "2h atrás", ativa: true  },
-  { id: "3", banco: "Itaú",     nome: "Poupança",         tipo: "poupanca",    saldo: 8_500.00, cor: "bg-orange-500",  letra: "I", ultimaSync: "2h atrás", ativa: true  },
-  { id: "4", banco: "Inter",    nome: "Conta digital",    tipo: "corrente",    saldo:   940.20, cor: "bg-orange-400",  letra: "I", ultimaSync: "1h atrás", ativa: true  },
-  { id: "5", banco: "Inter",    nome: "Conta investimento",tipo:"investimento", saldo: 12_150.00,cor: "bg-orange-400",  letra: "I", ultimaSync: "1h atrás", ativa: true  },
-  { id: "6", banco: "XP",       nome: "Carteira",         tipo: "investimento",saldo: 34_800.00,cor: "bg-zinc-700",    letra: "X", ultimaSync: "ontem",    ativa: true  },
-  { id: "7", banco: "Bradesco", nome: "Poupança",         tipo: "poupanca",    saldo: 2_200.00, cor: "bg-red-600",     letra: "B", ultimaSync: "3d atrás", ativa: false },
-  { id: "8", banco: "Nubank",   nome: "Cartão de crédito",tipo: "cartao",      saldo: 2_150.00, cor: "bg-purple-600",  letra: "N", ultimaSync: "agora",    ativa: true  },
-];
+import { toast } from "sonner";
+import { useContas, useCreateConta, useUpdateConta, useDeleteConta } from "@/hooks/useContas";
+import type { Conta, TipoConta } from "@/stores/contaStore";
 
 const tipoLabel: Record<TipoConta, string> = {
-  corrente:    "Corrente",
-  poupanca:    "Poupança",
-  investimento:"Investimentos",
-  cartao:      "Cartão",
+  corrente:     "Corrente",
+  poupanca:     "Poupança",
+  investimento: "Investimentos",
+  cartao:       "Cartão",
 };
 
 const tipoIcon: Record<TipoConta, React.ElementType> = {
-  corrente:    Wallet,
-  poupanca:    Building2,
-  investimento:TrendingUp,
-  cartao:      CreditCard,
+  corrente:     Wallet,
+  poupanca:     Building2,
+  investimento: TrendingUp,
+  cartao:       CreditCard,
 };
 
 const neonByTipo: Record<TipoConta, string> = {
-  corrente:    "neon-card",
-  poupanca:    "neon-card-emerald",
-  investimento:"neon-card-amber",
-  cartao:      "neon-card-violet",
+  corrente:     "neon-card",
+  poupanca:     "neon-card-emerald",
+  investimento: "neon-card-amber",
+  cartao:       "neon-card-violet",
 };
 
 function fmtVal(v: number) {
   return v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 }
 
-const BANCOS_LISTA = ["Nubank","Itaú","Bradesco","Santander","Caixa","BB","Inter","C6","XP","BTG","Outro"];
+const BANCOS_LISTA = ["Nubank", "Itaú", "Bradesco", "Santander", "Caixa", "BB", "Inter", "C6", "XP", "BTG", "Outro"];
+
 const COR_LETRA: Record<string, { cor: string; letra: string }> = {
-  Nubank: { cor: "bg-purple-600", letra: "N" }, Itaú: { cor: "bg-orange-500", letra: "I" },
-  Bradesco: { cor: "bg-red-600", letra: "B" }, Santander: { cor: "bg-red-700", letra: "S" },
-  Caixa: { cor: "bg-blue-700", letra: "C" }, BB: { cor: "bg-yellow-500", letra: "B" },
-  Inter: { cor: "bg-orange-400", letra: "I" }, C6: { cor: "bg-zinc-800", letra: "C" },
-  XP: { cor: "bg-zinc-700", letra: "X" }, BTG: { cor: "bg-blue-900", letra: "B" },
-  Outro: { cor: "bg-gray-500", letra: "?" },
+  Nubank:    { cor: "bg-purple-600", letra: "N" },
+  Itaú:      { cor: "bg-orange-500", letra: "I" },
+  Bradesco:  { cor: "bg-red-600",    letra: "B" },
+  Santander: { cor: "bg-red-700",    letra: "S" },
+  Caixa:     { cor: "bg-blue-700",   letra: "C" },
+  BB:        { cor: "bg-yellow-500", letra: "B" },
+  Inter:     { cor: "bg-orange-400", letra: "I" },
+  C6:        { cor: "bg-zinc-800",   letra: "C" },
+  XP:        { cor: "bg-zinc-700",   letra: "X" },
+  BTG:       { cor: "bg-blue-900",   letra: "B" },
+  Outro:     { cor: "bg-gray-500",   letra: "?" },
 };
-const FORM_CONTA_VAZIO = { banco: "Nubank", nome: "", tipo: "corrente" as TipoConta, saldo: 0, cor: "bg-purple-600", letra: "N", ultimaSync: "agora", ativa: true };
+
+type FormConta = Pick<Conta, "banco" | "nome" | "tipo" | "saldo" | "ativa">;
+const FORM_VAZIO: FormConta = { banco: "Nubank", nome: "", tipo: "corrente", saldo: 0, ativa: true };
 
 export default function Contas() {
   const navigate = useNavigate();
-  const [contas, setContas] = useState<Conta[]>(mockContas);
+  const { data: contas = [], isLoading } = useContas();
+  const createMutation = useCreateConta();
+  const updateMutation = useUpdateConta();
+  const deleteMutation = useDeleteConta();
+
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
   const [filtroTipo, setFiltroTipo] = useState<TipoConta | "todas">("todas");
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<Conta | null>(null);
-  const [form, setForm] = useState(FORM_CONTA_VAZIO);
+  const [form, setForm] = useState<FormConta>(FORM_VAZIO);
   const [deletandoId, setDeletandoId] = useState<string | null>(null);
 
   // Invoice import state
   const [importInvoiceOpen, setImportInvoiceOpen] = useState(false);
-  const [importingContaId, setImportingContaId] = useState<string | null>(null);
   const [invoiceFiles, setInvoiceFiles] = useState<File[]>([]);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
-  const [parsedTransactions, setParsedTransactions] = useState<any[]>([]);
+  const [parsedTransactions, setParsedTransactions] = useState<
+    { id: string; data: string; descricao: string; categoria: string; valor: number }[]
+  >([]);
 
   function abrirAdicionar() {
     setEditando(null);
-    setForm(FORM_CONTA_VAZIO);
+    setForm(FORM_VAZIO);
     setDialogAberto(true);
   }
+
   function abrirEditar(c: Conta) {
     setEditando(c);
-    const { id: _id, ...rest } = c;
-    setForm(rest);
+    setForm({ banco: c.banco, nome: c.nome, tipo: c.tipo, saldo: c.saldo, ativa: c.ativa });
     setDialogAberto(true);
   }
+
   function abrirImportarFatura(contaId: string) {
-    setImportingContaId(contaId);
+    void contaId;
     setInvoiceFiles([]);
     setParsedTransactions([]);
     setUploadProgress({});
     setImportInvoiceOpen(true);
   }
+
   function handleFileSelect(files: FileList | null) {
     if (!files) return;
     const newFiles = Array.from(files).filter(f => {
       const ext = f.name.toLowerCase().split(".").pop();
-      return ["pdf", "csv", "xlsx", "xls"].includes(ext || "");
+      return ["pdf", "csv", "xlsx", "xls"].includes(ext ?? "");
     });
     setInvoiceFiles(prev => [...prev, ...newFiles]);
 
-    // Simulate parsing
     newFiles.forEach(file => {
       setUploadProgress(p => ({ ...p, [file.name]: 0 }));
       let progress = 0;
@@ -136,16 +128,14 @@ export default function Contas() {
         if (progress >= 100) {
           progress = 100;
           clearInterval(interval);
-          // Simulate parsed transactions
-          const mockTxCount = Math.floor(Math.random() * 8) + 3;
-          const newTxs = Array.from({ length: mockTxCount }).map((_, i) => ({
+          const count = Math.floor(Math.random() * 8) + 3;
+          const newTxs = Array.from({ length: count }).map((_, i) => ({
             id: `tx-${Date.now()}-${i}`,
-            data: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+            data: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000)
+              .toISOString().split("T")[0],
             descricao: `Transação importada ${i + 1}`,
             categoria: ["Alimentação", "Transporte", "Saúde", "Lazer"][Math.floor(Math.random() * 4)],
             valor: Math.floor(Math.random() * 500) + 10,
-            tipo: "despesa" as const,
-            status: "confirmada" as const,
           }));
           setParsedTransactions(prev => [...prev, ...newTxs]);
         }
@@ -153,41 +143,67 @@ export default function Contas() {
       }, 300);
     });
   }
+
   function confirmarImportacao() {
-    // Navigate to movimentacoes with parsed transactions
-    // In a real app, this would create the transactions in the backend
     setImportInvoiceOpen(false);
     setInvoiceFiles([]);
     setParsedTransactions([]);
-    // Could add a toast here: "X transações importadas com sucesso"
     navigate("/movimentacoes");
   }
-  function salvar() {
+
+  async function salvar() {
     if (!form.nome.trim() && !form.banco) return;
     const cl = COR_LETRA[form.banco] ?? { cor: "bg-gray-500", letra: "?" };
-    const dados = { ...form, cor: cl.cor, letra: cl.letra, nome: form.nome || tipoLabel[form.tipo] };
-    if (editando) {
-      setContas(prev => prev.map(c => c.id === editando.id ? { ...dados, id: c.id } : c));
-    } else {
-      setContas(prev => [...prev, { ...dados, id: Date.now().toString() }]);
+    const dados: Omit<Conta, "id"> = {
+      banco:       form.banco,
+      nome:        form.nome || tipoLabel[form.tipo],
+      tipo:        form.tipo,
+      saldo:       form.saldo,
+      cor:         cl.cor,
+      letra:       cl.letra,
+      ultimaSync:  "agora",
+      ativa:       form.ativa,
+    };
+    try {
+      if (editando) {
+        await updateMutation.mutateAsync({ id: editando.id, dados });
+      } else {
+        await createMutation.mutateAsync(dados);
+      }
+      setDialogAberto(false);
+    } catch {
+      toast.error("Erro ao salvar conta. Tente novamente.");
     }
-    setDialogAberto(false);
   }
-  function confirmarDelete() {
-    if (deletandoId) setContas(prev => prev.filter(c => c.id !== deletandoId));
+
+  async function confirmarDelete() {
+    if (!deletandoId) return;
+    try {
+      await deleteMutation.mutateAsync(deletandoId);
+    } catch {
+      toast.error("Erro ao remover conta.");
+    }
     setDeletandoId(null);
   }
-  function setF<K extends keyof typeof form>(k: K, v: typeof form[K]) {
+
+  function setF<K extends keyof FormConta>(k: K, v: FormConta[K]) {
     setForm(prev => ({ ...prev, [k]: v }));
   }
 
-  const filtradas = contas.filter(c =>
-    filtroTipo === "todas" ? true : c.tipo === filtroTipo
-  );
+  const filtradas = contas.filter(c => filtroTipo === "todas" || c.tipo === filtroTipo);
+  const ativas = contas.filter(c => c.ativa);
+  const totalAtivo   = ativas.reduce((s, c) => s + c.saldo, 0);
+  const totalInvest  = ativas.filter(c => c.tipo === "investimento").reduce((s, c) => s + c.saldo, 0);
+  const totalLiquido = ativas.filter(c => c.tipo !== "investimento").reduce((s, c) => s + c.saldo, 0);
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
-  const totalAtivo = contas.filter(c => c.ativa).reduce((s, c) => s + c.saldo, 0);
-  const totalInvest = contas.filter(c => c.ativa && c.tipo === "investimento").reduce((s, c) => s + c.saldo, 0);
-  const totalLiquido = contas.filter(c => c.ativa && c.tipo !== "investimento").reduce((s, c) => s + c.saldo, 0);
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-48">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -196,7 +212,7 @@ export default function Contas() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Contas Bancárias</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{mockContas.filter(c => c.ativa).length} contas ativas</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{ativas.length} contas ativas</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -236,7 +252,7 @@ export default function Contas() {
         badges={[
           `Disponível: ${mostrarSaldo ? `R$ ${fmtVal(totalLiquido)}` : "••••"}`,
           `Investido: ${mostrarSaldo ? `R$ ${fmtVal(totalInvest)}` : "••••"}`,
-          `${mockContas.filter(c => c.ativa).length} contas ativas`,
+          `${ativas.length} contas ativas`,
         ]}
       />
 
@@ -282,12 +298,16 @@ export default function Contas() {
                     <Icon className="h-2.5 w-2.5" />
                     {tipoLabel[conta.tipo]}
                   </Badge>
-                  <button onClick={() => abrirEditar(conta)}
-                    className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all">
+                  <button
+                    onClick={() => abrirEditar(conta)}
+                    className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all"
+                  >
                     <Pencil className="h-3 w-3" />
                   </button>
-                  <button onClick={() => setDeletandoId(conta.id)}
-                    className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
+                  <button
+                    onClick={() => setDeletandoId(conta.id)}
+                    className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
+                  >
                     <Trash2 className="h-3 w-3" />
                   </button>
                 </div>
@@ -337,7 +357,10 @@ export default function Contas() {
         })}
 
         {/* Card "Adicionar nova conta" */}
-        <div onClick={abrirAdicionar} className="neon-card rounded-xl p-4 flex flex-col items-center justify-center gap-2 min-h-[140px] border-dashed cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group">
+        <div
+          onClick={abrirAdicionar}
+          className="neon-card rounded-xl p-4 flex flex-col items-center justify-center gap-2 min-h-[140px] border-dashed cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all group"
+        >
           <div className="w-9 h-9 rounded-full border-2 border-dashed border-primary/40 flex items-center justify-center group-hover:border-primary/70 transition-colors">
             <Plus className="h-4 w-4 text-primary/60 group-hover:text-primary transition-colors" />
           </div>
@@ -384,18 +407,31 @@ export default function Contas() {
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label>Nome / Apelido</Label>
-              <Input placeholder="Ex: Conta corrente principal"
-                value={form.nome} onChange={e => setF("nome", e.target.value)} />
+              <Input
+                placeholder="Ex: Conta corrente principal"
+                value={form.nome}
+                onChange={e => setF("nome", e.target.value)}
+              />
             </div>
             <div className="col-span-2 space-y-1.5">
               <Label>Saldo atual (R$)</Label>
-              <Input type="number" min={0} step={0.01} placeholder="0,00"
-                value={form.saldo || ""} onChange={e => setF("saldo", parseFloat(e.target.value) || 0)} />
+              <Input
+                type="number" min={0} step={0.01} placeholder="0,00"
+                value={form.saldo || ""}
+                onChange={e => setF("saldo", parseFloat(e.target.value) || 0)}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogAberto(false)}>Cancelar</Button>
-            <Button onClick={salvar} className="bg-primary text-white hover:bg-primary/90">
+            <Button variant="outline" onClick={() => setDialogAberto(false)} disabled={isSaving}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={salvar}
+              disabled={isSaving}
+              className="bg-primary text-white hover:bg-primary/90 gap-2"
+            >
+              {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
               {editando ? "Salvar" : "Adicionar"}
             </Button>
           </DialogFooter>
@@ -407,11 +443,18 @@ export default function Contas() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Remover conta?</AlertDialogTitle>
-            <AlertDialogDescription>A conta será removida da lista. Esta ação não pode ser desfeita.</AlertDialogDescription>
+            <AlertDialogDescription>
+              A conta será removida da lista. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmarDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={confirmarDelete}
+              disabled={deleteMutation.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-2"
+            >
+              {deleteMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Remover
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -426,19 +469,25 @@ export default function Contas() {
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            {/* Upload Area */}
-            <div className="rounded-xl border-2 border-dashed border-primary/30 p-6 text-center hover:border-primary/60 transition-colors cursor-pointer group"
+            <div
+              className="rounded-xl border-2 border-dashed border-primary/30 p-6 text-center hover:border-primary/60 transition-colors cursor-pointer group"
               onDragOver={e => { e.preventDefault(); e.currentTarget.classList.add("border-primary/60"); }}
               onDragLeave={e => { e.currentTarget.classList.remove("border-primary/60"); }}
               onDrop={e => { e.preventDefault(); handleFileSelect(e.dataTransfer.files); }}
-              onClick={() => document.getElementById("invoice-file-input")?.click()}>
+              onClick={() => document.getElementById("invoice-file-input")?.click()}
+            >
               <FileUp className="h-8 w-8 text-primary/40 group-hover:text-primary/60 mx-auto mb-2 transition-colors" />
               <p className="text-sm font-medium text-foreground">Arraste arquivos aqui ou clique para selecionar</p>
               <p className="text-xs text-muted-foreground mt-1">PDF, CSV, Excel (.xlsx, .xls)</p>
-              <input id="invoice-file-input" type="file" multiple accept=".pdf,.csv,.xlsx,.xls" onChange={e => handleFileSelect(e.target.files)} className="hidden" />
+              <input
+                id="invoice-file-input"
+                type="file" multiple
+                accept=".pdf,.csv,.xlsx,.xls"
+                onChange={e => handleFileSelect(e.target.files)}
+                className="hidden"
+              />
             </div>
 
-            {/* File List */}
             {invoiceFiles.length > 0 && (
               <div className="space-y-2">
                 {invoiceFiles.map(file => (
@@ -447,37 +496,43 @@ export default function Contas() {
                       <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <Progress value={uploadProgress[file.name] || 0} className="h-1.5 flex-1" />
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">{Math.round(uploadProgress[file.name] || 0)}%</span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          {Math.round(uploadProgress[file.name] || 0)}%
+                        </span>
                       </div>
                     </div>
-                    {uploadProgress[file.name] === 100 && <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />}
+                    {uploadProgress[file.name] === 100 && (
+                      <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                    )}
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Parsed Transactions */}
             {parsedTransactions.length > 0 && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <CheckCircle2 className="h-4 w-4 text-primary" />
-                  <p className="text-sm font-medium text-primary">{parsedTransactions.length} transações extraídas</p>
+                  <p className="text-sm font-medium text-primary">
+                    {parsedTransactions.length} transações extraídas
+                  </p>
                 </div>
                 <div className="space-y-1 max-h-32 overflow-y-auto">
-                  {parsedTransactions.slice(0, 5).map((tx, i) => (
+                  {parsedTransactions.slice(0, 5).map(tx => (
                     <div key={tx.id} className="text-xs flex justify-between text-muted-foreground">
                       <span>{tx.descricao}</span>
                       <span className="text-foreground font-medium">R$ {tx.valor.toFixed(2)}</span>
                     </div>
                   ))}
                   {parsedTransactions.length > 5 && (
-                    <p className="text-xs text-muted-foreground text-center pt-1">+ {parsedTransactions.length - 5} mais</p>
+                    <p className="text-xs text-muted-foreground text-center pt-1">
+                      + {parsedTransactions.length - 5} mais
+                    </p>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Info Cards */}
             <div className="grid grid-cols-1 gap-2 text-xs">
               <div className="flex gap-2 p-2 rounded-lg bg-blue-500/10 border border-blue-200/20">
                 <AlertCircle className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />

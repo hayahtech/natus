@@ -41,6 +41,10 @@ const DoacoesExercicio = lazy(() => import("@/pages/relatorios/DoacoesExercicio"
 const GastosPorPessoa = lazy(() => import("@/pages/relatorios/GastosPorPessoa"));
 const IRPF = lazy(() => import("@/pages/relatorios/IRPF"));
 
+// LGPD & Conta — lazy
+const Privacidade = lazy(() => import("@/pages/Privacidade"));
+const MinhaConta = lazy(() => import("@/pages/MinhaConta"));
+
 const queryClient = createQueryClient();
 
 function PageFallback() {
@@ -90,9 +94,13 @@ const App = () => (
                         <Route path="/relatorios/doacoes" element={<DoacoesExercicio />} />
                         <Route path="/relatorios/gastos-por-pessoa" element={<GastosPorPessoa />} />
                         <Route path="/relatorios/irpf" element={<IRPF />} />
+
+                        {/* Conta & LGPD */}
+                        <Route path="/minha-conta" element={<MinhaConta />} />
                       </Route>
 
                       <Route path="/login" element={<Login />} />
+                      <Route path="/privacidade" element={<Privacidade />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </Suspense>

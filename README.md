@@ -156,8 +156,30 @@ const { online, operacoesPendentes, enfileirar } = useOfflineSync({
 ## Scripts
 
 ```bash
-npm run dev      # Servidor de desenvolvimento
-npm run build    # Build para produção
-npm run lint     # ESLint
-npm run preview  # Preview do build
+# Desenvolvimento
+npm run dev            # Servidor em http://localhost:8080
+npm run preview        # Preview do build de producao
+
+# Qualidade
+npm run build          # TypeScript check + Vite build
+npm run typecheck      # Apenas verificacao de tipos (tsc --noEmit)
+npm run lint           # ESLint
+npm run format         # Prettier (formatar)
+npm run format:check   # Prettier (verificar sem alterar)
+
+# Testes
+npm test               # Vitest (unitarios, run once)
+npm run test:watch     # Vitest (watch mode)
+npm run test:coverage  # Vitest + coverage report
+npm run test:e2e       # Playwright (E2E headless)
+npm run test:e2e:ui    # Playwright (E2E com UI interativa)
 ```
+
+## Documentacao
+
+| Arquivo | Conteudo |
+|---------|----------|
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Diagrama de fluxo, camadas, decisoes arquiteturais |
+| [TYPESCRIPT_STRICT.md](./TYPESCRIPT_STRICT.md) | Status do strict mode e proximas flags |
+| [CHANGELOG.md](./CHANGELOG.md) | Historico de mudancas por versao |
+| [supabase/README.md](./supabase/README.md) | Migrations, RLS audit, RPCs, verificacao pos-deploy |

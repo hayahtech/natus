@@ -1,6 +1,11 @@
 import { fmt } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { useContas } from "@/hooks/useContas";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { useMetas } from "@/hooks/useMetas";
+import { useRecorrentes } from "@/hooks/useRecorrentes";
+import { useRegrasCategoria } from "@/hooks/useRegrasCategoria";
+import { OnboardingChecklist, ONBOARDING_STEPS, type OnboardingStep } from "@/components/OnboardingChecklist";
 import {
   Wallet, Target, ShoppingCart, TrendingUp, TrendingDown, PiggyBank,
   HeartPulse, Users, ShieldCheck, BarChart3, ArrowRight,
@@ -177,7 +182,7 @@ const tooltipStyle = {
   fontSize: "12px",
   color: "hsl(var(--foreground))",
   boxShadow: "0 8px 24px rgb(0 0 0 / 0.12)",
-  fontFamily: "'Plus Jakarta Sans', sans-serif",
+  fontFamily: "'Niramit', sans-serif",
 };
 
 interface KpiProps {
@@ -257,8 +262,21 @@ function PrimeiroAcesso() {
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { data: contas = [], isLoading: loadingContas } = useContas();
+  const { data: transacoes = [] } = useTransacoes();
+  const { data: metasData = [] } = useMetas();
+  const { regras: recorrentes } = useRecorrentes();
+  const { regras: regrasCategoria } = useRegrasCategoria();
+
   const totalDividas = dividasExistentes.reduce((s, d) => s + d.totalDevido, 0);
   const totalRendimentos = rendimentos.reduce((s, r) => s + r.acumuladoAno, 0);
+
+  const onboardingSteps: OnboardingStep[] = [
+    { ...ONBOARDING_STEPS.contas, completed: contas.length > 0 },
+    { ...ONBOARDING_STEPS.transacoes, completed: transacoes.length > 0 },
+    { ...ONBOARDING_STEPS.metas, completed: metasData.length > 0 },
+    { ...ONBOARDING_STEPS.recorrentes, completed: recorrentes.length > 0 },
+    { ...ONBOARDING_STEPS.regras, completed: regrasCategoria.length > 0 },
+  ];
 
   if (!loadingContas && contas.length === 0) {
     return <PrimeiroAcesso />;
@@ -266,6 +284,9 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
+
+      {/* ── Onboarding ─────────────────────────────────────────────────────── */}
+      <OnboardingChecklist steps={onboardingSteps} />
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-4 animate-fade-in-down">
@@ -347,8 +368,8 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.6} />
-                <XAxis dataKey="mes" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontFamily: "'Plus Jakarta Sans', sans-serif" }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'Plus Jakarta Sans', sans-serif" }} tickLine={false} axisLine={false} />
+                <XAxis dataKey="mes" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontFamily: "'Niramit', sans-serif" }} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'Niramit', sans-serif" }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [fmt(v), ""]} />
                 <Area type="monotone" dataKey="receitas" name="Receitas" stroke="hsl(239,84%,62%)" strokeWidth={2.5} fill="url(#gRec)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
                 <Area type="monotone" dataKey="despesas" name="Despesas" stroke="hsl(0,84%,60%)" strokeWidth={2.5} fill="url(#gDesp)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />

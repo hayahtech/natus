@@ -40,9 +40,11 @@ export function useCreateConta() {
   return useMutation({
     mutationFn: async (dados: Omit<Conta, "id">) => {
       checkRateLimit("api:write");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
       const { data, error } = await supabase
         .from("natus_contas")
-        .insert([contaToRow(dados)])
+        .insert([{ ...contaToRow(dados), user_id: user.id }])
         .select()
         .single();
       if (error) throw new Error(error.message);

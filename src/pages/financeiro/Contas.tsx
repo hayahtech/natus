@@ -161,7 +161,7 @@ export default function Contas() {
       saldo:       form.saldo,
       cor:         cl.cor,
       letra:       cl.letra,
-      ultimaSync:  "agora",
+      ultimaSync:  new Date().toISOString(),
       ativa:       form.ativa,
     };
     try {
@@ -171,8 +171,9 @@ export default function Contas() {
         await createMutation.mutateAsync(dados);
       }
       setDialogAberto(false);
-    } catch {
-      toast.error("Erro ao salvar conta. Tente novamente.");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast.error(`Erro ao salvar conta: ${msg}`);
     }
   }
 
@@ -325,7 +326,7 @@ export default function Contas() {
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                   <RefreshCw className="h-2.5 w-2.5" />
-                  {conta.ultimaSync}
+                  {new Date(conta.ultimaSync).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </span>
                 <div className="flex gap-1 flex-wrap justify-end">
                   <button

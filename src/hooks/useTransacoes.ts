@@ -51,9 +51,11 @@ export function useCreateTransacao() {
   return useMutation({
     mutationFn: async (dados: Omit<Transacao, "id">) => {
       checkRateLimit("api:write");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
       const { data, error } = await supabase
         .from("natus_transacoes")
-        .insert([transacaoToRow(dados)])
+        .insert([{ ...transacaoToRow(dados), user_id: user.id }])
         .select()
         .single();
       if (error) throw new Error(error.message);

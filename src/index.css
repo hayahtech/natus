@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* ── Natus — Design System Elevado ─────────────────────────────────────────
-   Paleta: Índigo profundo + Âmbar dourado + Violeta suave
-   Tipografia: Plus Jakarta Sans (corpo) + Syne (display) + Space Mono (números)
+   Paleta: AWS Blue (#0073BB) + Âmbar dourado + Steel escuro
+   Tipografia: Niramit (corpo + display) + Space Mono (números)
    Filosofia: Luxo refinado — profundidade, gradientes sofisticados, modo escuro robusto
 */
 
@@ -21,13 +21,13 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 22% 8%;
 
-    /* ── Primária: Índigo rico ────────────────────────────────────────────── */
-    --primary: 239 84% 57%;
+    /* ── Primária: AWS Blue ──────────────────────────────────────────────── */
+    --primary: 203 100% 37%;
     --primary-foreground: 0 0% 100%;
 
     /* ── Secundária: Slate frio ───────────────────────────────────────────── */
     --secondary: 220 18% 86%;
-    --secondary-foreground: 239 50% 28%;
+    --secondary-foreground: 203 50% 28%;
 
     /* ── Muted ────────────────────────────────────────────────────────────── */
     --muted: 220 16% 88%;
@@ -44,7 +44,7 @@
     /* ── Bordas ───────────────────────────────────────────────────────────── */
     --border: 220 14% 80%;
     --input: 220 14% 80%;
-    --ring: 239 84% 57%;
+    --ring: 203 100% 37%;
 
     /* ── Radius ───────────────────────────────────────────────────────────── */
     --radius: 0.875rem;
@@ -52,15 +52,15 @@
     /* ── Sidebar: mais escura que o body, cria hierarquia ────────────────── */
     --sidebar-background: 220 20% 85%;
     --sidebar-foreground: 240 22% 16%;
-    --sidebar-primary: 239 84% 57%;
+    --sidebar-primary: 203 100% 37%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 20% 80%;
     --sidebar-accent-foreground: 240 22% 16%;
     --sidebar-border: 220 16% 75%;
-    --sidebar-ring: 239 84% 57%;
+    --sidebar-ring: 203 100% 37%;
 
     /* ── Charts: saturados para contraste no claro ────────────────────────── */
-    --chart-1: 239 78% 50%;
+    --chart-1: 203 100% 37%;
     --chart-2: 262 72% 52%;
     --chart-3: 38 96% 46%;
     --chart-4: 168 72% 34%;
@@ -70,26 +70,26 @@
   /* ── Modo Escuro: Profundidade Luxuosa ────────────────────────────────────── */
   .dark {
     /* Superfícies com profundidade real — camadas visíveis */
-    --background: 239 38% 5%;
+    --background: 215 38% 5%;
     --foreground: 240 28% 95%;
 
     /* Cards com elevação real sobre o fundo */
-    --card: 239 26% 16%;
+    --card: 215 26% 16%;
     --card-foreground: 240 28% 95%;
 
-    --popover: 239 34% 12%;
+    --popover: 215 34% 12%;
     --popover-foreground: 240 28% 95%;
 
-    /* Primária: Índigo moderado — visível sem neon */
-    --primary: 239 62% 62%;
-    --primary-foreground: 239 60% 8%;
+    /* Primária: AWS Blue moderado — visível sem neon */
+    --primary: 203 80% 52%;
+    --primary-foreground: 203 60% 8%;
 
-    /* Secundária: Índigo muted */
-    --secondary: 239 28% 16%;
+    /* Secundária: Steel muted */
+    --secondary: 215 28% 16%;
     --secondary-foreground: 240 22% 72%;
 
     /* Muted */
-    --muted: 239 22% 14%;
+    --muted: 215 22% 14%;
     --muted-foreground: 240 16% 58%;
 
     /* Accent: Âmbar quente e profundo */
@@ -101,18 +101,18 @@
     --destructive-foreground: 0 0% 98%;
 
     /* Bordas com contraste suficiente */
-    --border: 239 28% 22%;
-    --input: 239 28% 22%;
-    --ring: 239 62% 62%;
+    --border: 215 28% 22%;
+    --input: 215 28% 22%;
+    --ring: 203 80% 52%;
 
     /* Sidebar escuro profundo — diferenciado do body */
-    --sidebar-background: 239 40% 4%;
+    --sidebar-background: 215 40% 4%;
     --sidebar-foreground: 240 22% 88%;
     --sidebar-primary: 38 65% 44%;
     --sidebar-primary-foreground: 30 100% 6%;
-    --sidebar-accent: 239 32% 11%;
+    --sidebar-accent: 215 32% 11%;
     --sidebar-accent-foreground: 240 22% 88%;
-    --sidebar-border: 239 28% 14%;
+    --sidebar-border: 215 28% 14%;
     --sidebar-ring: 38 65% 44%;
   }
 }
@@ -131,9 +131,8 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Niramit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 15px;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     line-height: 1.6;
     letter-spacing: -0.005em;
   }
@@ -141,7 +140,7 @@
 
 /* ── Tipografia Premium ───────────────────────────────────────────────────── */
 .font-display {
-  font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Niramit', sans-serif;
   letter-spacing: -0.02em;
   font-weight: 700;
 }
@@ -153,7 +152,7 @@
 }
 
 .text-display-xl {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Niramit', sans-serif;
   font-size: 2.5rem;
   line-height: 1.15;
   font-weight: 700;
@@ -161,7 +160,7 @@
 }
 
 .text-display-lg {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Niramit', sans-serif;
   font-size: 2rem;
   line-height: 1.25;
   font-weight: 700;
@@ -169,7 +168,7 @@
 }
 
 .text-display-md {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Niramit', sans-serif;
   font-size: 1.5rem;
   line-height: 1.35;
   font-weight: 700;

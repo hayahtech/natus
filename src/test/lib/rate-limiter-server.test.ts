@@ -47,7 +47,7 @@ describe("checkRateLimitServer", () => {
   it("normaliza email para lowercase no chave", async () => {
     (supabase.rpc as any).mockResolvedValue({ data: null, error: null });
     await checkRateLimitServer("auth:login", "USER@EMAIL.COM");
-    expect(supabase.rpc).toHaveBeenCalledWith("natus_check_rate_limit", expect.objectContaining({
+    expect(supabase.rpc).toHaveBeenCalledWith("natus_check_auth_rate_limit", expect.objectContaining({
       p_chave: "auth:login:user@email.com",
     }));
   });

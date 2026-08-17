@@ -1,8 +1,26 @@
 -- ============================================================================
--- Natus — Rate Limiting Server-side
+-- Natus — Rate Limiting de autenticação (pré-login)
 -- ============================================================================
 -- Tabela com janelas de contagem. Uma linha por (chave, janela_inicio).
 -- A função RPC é SECURITY DEFINER mas valida a chave para evitar abuso.
+--
+-- ⚠️ ATENÇÃO — LEIA ANTES DE MEXER (incidente 17/08/2026):
+-- Existe no banco uma OUTRA função chamada `natus_check_rate_limit(text,int,int)`,
+-- que NÃO está versionada aqui e NÃO deve ser tocada:
+--
+--   | | natus_check_rate_limit (banco) | natus_check_auth_rate_limit (aqui) |
+--   | retorno    | boolean              | void                               |
+--   | identifica | auth.uid() pós-login | p_chave (e-mail) pré-login         |
+--   | tabela     | natus_rate_limits    | natus_rate_limit                   |
+--   | quem chama | 3 triggers BEFORE    | src/lib/rate-limiter.ts            |
+--
+-- Os 3 triggers (trg_natus_contas_rate_limit, trg_natus_metas_rate_limit,
+-- trg_natus_transacoes_rate_limit) fazem `IF NOT natus_check_rate_limit(...)`
+-- e também setam NEW.user_id := auth.uid(). Se esta função for renomeada de
+-- volta e sobrescrever a do banco, o retorno `void` quebra o `IF NOT` e TODA
+-- inserção de conta, meta e transação passa a falhar em produção.
+--
+-- Por isso a função de auth vive com nome próprio: natus_check_auth_rate_limit.
 -- ============================================================================
 
 create table if not exists public.natus_rate_limit (
@@ -20,9 +38,9 @@ create index if not exists idx_natus_rate_limit_janela
 revoke all on public.natus_rate_limit from public, authenticated, anon;
 
 -- ============================================================================
--- Função: natus_check_rate_limit
+-- Função: natus_check_auth_rate_limit
 -- ============================================================================
-create or replace function public.natus_check_rate_limit(
+create or replace function public.natus_check_auth_rate_limit(
   p_chave       text,
   p_max         int,
   p_janela_segs int
@@ -65,5 +83,5 @@ begin
 end;
 $$;
 
-revoke all on function public.natus_check_rate_limit(text, int, int) from public;
-grant execute on function public.natus_check_rate_limit(text, int, int) to anon, authenticated;
+revoke all on function public.natus_check_auth_rate_limit(text, int, int) from public;
+grant execute on function public.natus_check_auth_rate_limit(text, int, int) to anon, authenticated;

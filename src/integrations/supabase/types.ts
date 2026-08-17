@@ -9,6 +9,39 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      natus_audit_log: {
+        Row: {
+          criado_em: string
+          dados_antes: Json | null
+          dados_depois: Json | null
+          id: number
+          operacao: string
+          registro_id: string | null
+          tabela: string
+          user_id: string
+        }
+        Insert: {
+          criado_em?: string
+          dados_antes?: Json | null
+          dados_depois?: Json | null
+          id?: number
+          operacao: string
+          registro_id?: string | null
+          tabela: string
+          user_id: string
+        }
+        Update: {
+          criado_em?: string
+          dados_antes?: Json | null
+          dados_depois?: Json | null
+          id?: number
+          operacao?: string
+          registro_id?: string | null
+          tabela?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       natus_contas: {
         Row: {
           id: string
@@ -202,6 +235,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      natus_check_auth_rate_limit: {
+        Args: { p_chave: string; p_janela_segs: number; p_max: number }
+        Returns: undefined
+      }
+      natus_check_rate_limit: {
+        Args: {
+          p_action: string
+          p_max_requests?: number
+          p_window_seconds?: number
+        }
+        Returns: boolean
+      }
       natus_incrementar_valor_meta: {
         Args: {
           p_meta_id: string

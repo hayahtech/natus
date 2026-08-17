@@ -74,7 +74,7 @@ export async function checkRateLimitServer(bucket: string, identifier: string): 
 
   const chave = `${bucket}:${identifier.toLowerCase().trim()}`;
 
-  const { error } = await supabase.rpc("natus_check_rate_limit", {
+  const { error } = await supabase.rpc("natus_check_auth_rate_limit", {
     p_chave: chave,
     p_max: cfg.max,
     p_janela_segs: cfg.windowSecs,

@@ -11,7 +11,7 @@ supabase/
     ├── 20260524000001_initial_schema.sql   # tabelas + indices + triggers
     ├── 20260524000002_enable_rls.sql       # RLS + policies por user_id
     ├── 20260524000003_functions.sql        # RPCs com SECURITY DEFINER
-    ├── 20260524000004_rate_limit.sql       # rate limit server-side (tabela + RPC)
+    ├── 20260524000004_rate_limit.sql       # rate limit de AUTH, pre-login (tabela + RPC)
     └── 20260524000005_audit_log.sql        # audit log + triggers automaticos (LGPD)
 ```
 
@@ -34,17 +34,23 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 
 | Funcao | Tipo | Quem chama | Descricao |
 |--------|------|------------|-----------|
-| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Incrementa contador e lanca erro se limite excedido |
+| `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar |
+| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`. Retorna `boolean`. ⚠️ **nao versionada aqui — nao sobrescrever** |
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
-| `natus_purgar_audit_log()` | SECURITY DEFINER | authenticated | Remove registros > 5 anos (LGPD Art. 16) |
+| `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 5 anos (LGPD Art. 16) |
 
 ## Triggers
 
-| Trigger | Tabela | Evento | Acao |
-|---------|--------|--------|------|
-| `trg_audit_natus_transacoes` | natus_transacoes | INSERT/UPDATE/DELETE | Registra em natus_audit_log |
-| `trg_audit_natus_contas` | natus_contas | INSERT/UPDATE/DELETE | Registra em natus_audit_log |
-| `trg_audit_natus_metas` | natus_metas_financeiras | INSERT/UPDATE/DELETE | Registra em natus_audit_log |
+| Trigger | Tabela | Evento | Acao | Versionado |
+|---------|--------|--------|------|------------|
+| `trg_audit_natus_transacoes` | natus_transacoes | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
+| `trg_audit_natus_contas` | natus_contas | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
+| `trg_audit_natus_metas` | natus_metas_financeiras | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
+| `trg_natus_contas_rate_limit` | natus_contas | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
+| `trg_natus_metas_rate_limit` | natus_metas_financeiras | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
+| `trg_natus_transacoes_rate_limit` | natus_transacoes | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
+
+⚠️ As tres ultimas linhas (e a tabela `natus_rate_limits`, plural) existem **apenas no banco**, criadas pelo painel. Nao ha migration para elas. Em ambiente novo o app quebra sem esses triggers, porque sao eles que preenchem `user_id`.
 
 ## Como aplicar
 
@@ -57,20 +63,26 @@ supabase db push
 
 ### Em producao ja existente
 
-Se as tabelas ja foram criadas via dashboard, registre as migrations sem reaplicar:
+⚠️ **Nunca rodar `migration repair --status applied` em bloco.** Foi o que causou o incidente de 17/08/2026: as migrations 004 e 005 foram marcadas como aplicadas sem nunca terem rodado. Resultado — `natus_audit_log` nao existia, o build quebrou em `tsc` e o deploy de producao ficou parado de 18/06 a 17/08.
 
-```bash
-supabase migration repair --status applied 20260524000001
-supabase migration repair --status applied 20260524000002
-supabase migration repair --status applied 20260524000003
-supabase migration repair --status applied 20260524000004
-supabase migration repair --status applied 20260524000005
+Antes de marcar qualquer migration como aplicada, **verifique o efeito no banco**:
+
+```sql
+-- O que realmente existe (compare contra os arquivos de migration)
+select 'table' as kind, table_name as name
+  from information_schema.tables
+  where table_schema='public' and table_name like 'natus_%'
+union all
+select 'function', routine_name
+  from information_schema.routines
+  where routine_schema='public' and routine_name like 'natus_%'
+order by kind, name;
 ```
 
-Depois rode apenas a migration de RLS (idempotente):
+Marque como aplicada **uma por uma**, so as que a consulta acima confirmar:
 
 ```bash
-psql "$DATABASE_URL" -f supabase/migrations/20260524000002_enable_rls.sql
+supabase migration repair --status applied <timestamp>
 ```
 
 ## Verificacao pos-deploy
@@ -99,8 +111,16 @@ from pg_policies
 where schemaname = 'public' and tablename like 'natus_%'
 order by tablename, cmd;
 
--- Verificar rate limit funciona (deve retornar erro na 6a chamada)
-select natus_check_rate_limit('test:manual', 5, 60);
+-- Verificar rate limit de auth funciona (deve lancar P0001 na 6a chamada)
+select natus_check_auth_rate_limit('test:manual', 5, 60);
+delete from natus_rate_limit where chave = 'test:manual';
+
+-- Auditoria: os 3 triggers de audit devem existir
+select c.relname as tabela, t.tgname
+from pg_trigger t
+join pg_class c on c.oid = t.tgrelid
+join pg_proc p on p.oid = t.tgfoid
+where p.proname = 'natus_audit_trigger' and not t.tgisinternal;
 ```
 
 ## Proximos passos

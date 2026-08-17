@@ -33,13 +33,13 @@ describe("useAuth + rate limit server-side", () => {
     (supabase.rpc as any).mockResolvedValue({ data: null, error: null });
   });
 
-  it("chama natus_check_rate_limit antes do signInWithPassword", async () => {
+  it("chama natus_check_auth_rate_limit antes do signInWithPassword", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await result.current.signInWithEmail("a@b.com", "senha123");
     });
     expect(supabase.rpc).toHaveBeenCalledWith(
-      "natus_check_rate_limit",
+      "natus_check_auth_rate_limit",
       expect.objectContaining({ p_chave: "auth:login:a@b.com" })
     );
     expect(supabase.auth.signInWithPassword).toHaveBeenCalled();
@@ -60,24 +60,24 @@ describe("useAuth + rate limit server-side", () => {
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
-  it("chama natus_check_rate_limit para signup", async () => {
+  it("chama natus_check_auth_rate_limit para signup", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await result.current.signUpWithEmail("novo@b.com", "senha123");
     });
     expect(supabase.rpc).toHaveBeenCalledWith(
-      "natus_check_rate_limit",
+      "natus_check_auth_rate_limit",
       expect.objectContaining({ p_chave: "auth:signup:novo@b.com" })
     );
   });
 
-  it("chama natus_check_rate_limit para magic link", async () => {
+  it("chama natus_check_auth_rate_limit para magic link", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await result.current.signInWithMagicLink("magic@b.com");
     });
     expect(supabase.rpc).toHaveBeenCalledWith(
-      "natus_check_rate_limit",
+      "natus_check_auth_rate_limit",
       expect.objectContaining({ p_chave: "auth:magiclink:magic@b.com" })
     );
   });

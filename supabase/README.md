@@ -12,7 +12,8 @@ supabase/
     ├── 20260524000002_enable_rls.sql       # RLS + policies por user_id
     ├── 20260524000003_functions.sql        # RPCs com SECURITY DEFINER
     ├── 20260524000004_rate_limit.sql       # rate limit de AUTH, pre-login (tabela + RPC)
-    └── 20260524000005_audit_log.sql        # audit log + triggers automaticos (LGPD)
+    ├── 20260524000005_audit_log.sql        # audit log + triggers automaticos (LGPD)
+    └── 20260914190000_renomeia_rate_limit_para_auth_rate_limit.sql  # desfaz quase-colisao de nome com natus_rate_limits (plural)
 ```
 
 ## Auditoria de RLS
@@ -26,7 +27,7 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | `natus_metas_financeiras` | ✅ | ✅ | dono | dono | dono | dono | — |
 | `natus_aportes_meta` | ✅ | ✅ | dono | dono* | dono | dono | INSERT valida dono da meta |
 | `natus_audit_log` | ✅ | ✅ | dono | trigger | — | — | Somente leitura pelo usuario |
-| `natus_rate_limit` | — | — | — | — | — | — | Sem grant para roles (acesso via RPC) |
+| `natus_auth_rate_limit` | — | — | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
 
 `FORCE ROW LEVEL SECURITY` impede bypass por roles privilegiadas.
 
@@ -35,7 +36,7 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | Funcao | Tipo | Quem chama | Descricao |
 |--------|------|------------|-----------|
 | `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar |
-| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`. Retorna `boolean`. ⚠️ **nao versionada aqui — nao sobrescrever** |
+| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. ⚠️ **nao versionada aqui — nao sobrescrever** |
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
 | `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 5 anos (LGPD Art. 16) |
 
@@ -113,7 +114,7 @@ order by tablename, cmd;
 
 -- Verificar rate limit de auth funciona (deve lancar P0001 na 6a chamada)
 select natus_check_auth_rate_limit('test:manual', 5, 60);
-delete from natus_rate_limit where chave = 'test:manual';
+delete from natus_auth_rate_limit where chave = 'test:manual';
 
 -- Auditoria: os 3 triggers de audit devem existir
 select c.relname as tabela, t.tgname

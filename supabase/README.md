@@ -13,7 +13,8 @@ supabase/
     ├── 20260524000003_functions.sql        # RPCs com SECURITY DEFINER
     ├── 20260524000004_rate_limit.sql       # rate limit de AUTH, pre-login (tabela + RPC)
     ├── 20260524000005_audit_log.sql        # audit log + triggers automaticos (LGPD)
-    └── 20260914190000_renomeia_rate_limit_para_auth_rate_limit.sql  # desfaz quase-colisao de nome com natus_rate_limits (plural)
+    ├── 20260914190000_renomeia_rate_limit_para_auth_rate_limit.sql  # desfaz quase-colisao de nome com natus_rate_limits (plural)
+    └── 20260921131500_fix_policy_roles_public_to_authenticated.sql # policies estavam em roles:{public}, corrigido para {authenticated}
 ```
 
 ## Auditoria de RLS

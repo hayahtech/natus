@@ -76,6 +76,18 @@ function fmtData(d: string) {
   return `${day}/${m}/${y}`;
 }
 
+type ChaveOrdem = "data" | "descricao" | "categoria" | "conta" | "tipo" | "status" | "valor";
+const COLUNAS: { key: string; label: string; sortable: boolean; align?: "right" }[] = [
+  { key: "data", label: "Data", sortable: true },
+  { key: "descricao", label: "Descrição", sortable: true },
+  { key: "categoria", label: "Categoria", sortable: true },
+  { key: "conta", label: "Conta", sortable: true },
+  { key: "tipo", label: "Tipo", sortable: true },
+  { key: "status", label: "Status", sortable: true },
+  { key: "valor", label: "Valor", sortable: true, align: "right" },
+  { key: "acoes", label: "", sortable: false },
+];
+
 const CATEGORIAS = ["Salário","Freelance","Investimentos","Alimentação","Moradia","Transporte","Saúde","Lazer","Educação","Assinaturas","Roupas","Outros","Transferência"];
 const CONTAS_LIST = ["Nubank CC","Itaú CC","Inter","Bradesco CC"];
 
@@ -90,6 +102,7 @@ export default function Movimentacoes() {
   const [editando, setEditando] = useState<Transacao | null>(null);
   const [form, setForm] = useState(FORM_TX_VAZIO);
   const [deletandoId, setDeletandoId] = useState<string | null>(null);
+  const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: "asc" | "desc" }>({ chave: "data", dir: "desc" });
 
   const receitas  = txs.filter(t => t.tipo === "receita").reduce((s, t) => s + t.valor, 0);
   const despesas  = txs.filter(t => t.tipo === "despesa").reduce((s, t) => s + t.valor, 0);
@@ -101,12 +114,17 @@ export default function Movimentacoes() {
     return matchTipo && matchBusca;
   });
 
-  const grouped: Record<string, Transacao[]> = {};
-  filtradas.forEach(t => {
-    if (!grouped[t.data]) grouped[t.data] = [];
-    grouped[t.data].push(t);
+  const ordenadas = [...filtradas].sort((a, b) => {
+    const k = ordem.chave;
+    const cmp = k === "valor" ? a.valor - b.valor : String(a[k]).localeCompare(String(b[k]), "pt-BR");
+    return ordem.dir === "asc" ? cmp : -cmp;
   });
-  const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+  const saldoFiltrado = ordenadas.reduce(
+    (s, t) => s + (t.tipo === "receita" ? t.valor : t.tipo === "despesa" ? -t.valor : 0), 0);
+
+  function alternarOrdem(chave: ChaveOrdem) {
+    setOrdem(o => o.chave === chave ? { chave, dir: o.dir === "asc" ? "desc" : "asc" } : { chave, dir: chave === "valor" || chave === "data" ? "desc" : "asc" });
+  }
 
   function abrirNova() {
     setEditando(null);
@@ -209,81 +227,99 @@ export default function Movimentacoes() {
         </div>
       </div>
 
-      {/* Lista agrupada por data */}
-      <div className="space-y-4">
-        {dates.length === 0 && (
-          <div className="neon-card rounded-xl p-10 text-center text-muted-foreground text-sm">
-            Nenhuma transação encontrada.
-          </div>
-        )}
-        {dates.map(date => (
-          <div key={date} className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
-              {fmtData(date)}
-            </p>
-            <div className="space-y-1.5">
-              {grouped[date].map(tx => (
-                <div
+      {/* Tabela estilo planilha */}
+      <div className="neon-card rounded-xl overflow-hidden">
+        <div className="overflow-auto max-h-[60vh]">
+          <table className="w-full border-collapse text-sm tabular-nums">
+            <thead className="sticky top-0 z-10 bg-muted">
+              <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                {COLUNAS.map(c => (
+                  <th
+                    key={c.key}
+                    onClick={() => c.sortable && alternarOrdem(c.key as ChaveOrdem)}
+                    className={`px-3 py-2.5 font-semibold border-b border-r border-border last:border-r-0 whitespace-nowrap select-none ${
+                      c.align === "right" ? "text-right" : "text-left"
+                    } ${c.sortable ? "cursor-pointer hover:text-foreground" : ""}`}
+                  >
+                    {c.label}
+                    {ordem.chave === c.key && <span className="ml-1">{ordem.dir === "asc" ? "▲" : "▼"}</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ordenadas.length === 0 && (
+                <tr>
+                  <td colSpan={COLUNAS.length} className="p-10 text-center text-muted-foreground">
+                    Nenhuma transação encontrada.
+                  </td>
+                </tr>
+              )}
+              {ordenadas.map((tx, i) => (
+                <tr
                   key={tx.id}
-                  className="neon-card rounded-xl px-4 py-3 flex items-center gap-3 group hover:cursor-pointer"
-                  style={{
-                    borderLeftWidth: '4px',
-                    borderLeftColor: tx.tipo === "receita" ? 'rgb(16 185 129)' : tx.tipo === "despesa" ? 'rgb(239 68 68)' : 'hsl(var(--primary))'
-                  }}
+                  className={`group border-b border-border/70 hover:bg-primary/5 transition-colors ${
+                    i % 2 === 1 ? "bg-muted/30" : ""
+                  }`}
                 >
-                  {/* Ícone tipo */}
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm ${
-                    tx.tipo === "receita"       ? "bg-emerald-500/15 text-emerald-500" :
-                    tx.tipo === "despesa"       ? "bg-red-500/15 text-red-500" :
-                    "bg-primary/15 text-primary"
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{fmtData(tx.data)}</td>
+                  <td className="px-3 py-2 border-r border-border/70 font-medium text-foreground max-w-[280px] truncate">{tx.descricao}</td>
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
+                    <span className="mr-1.5">{categoriaEmoji[tx.categoria] ?? "📦"}</span>{tx.categoria}
+                  </td>
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{tx.conta}</td>
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
+                    <span className={`inline-flex items-center gap-1 text-xs font-medium ${
+                      tx.tipo === "receita" ? "text-emerald-600 dark:text-emerald-400" :
+                      tx.tipo === "despesa" ? "text-red-500 dark:text-red-400" : "text-primary"
+                    }`}>
+                      {tx.tipo === "receita" ? <ArrowUpRight className="h-3.5 w-3.5" /> :
+                       tx.tipo === "despesa" ? <ArrowDownLeft className="h-3.5 w-3.5" /> :
+                       <ArrowLeftRight className="h-3.5 w-3.5" />}
+                      {tx.tipo === "receita" ? "Receita" : tx.tipo === "despesa" ? "Despesa" : "Transferência"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
+                    <Badge variant="outline" className="text-[10px] font-normal">
+                      {tx.status === "pendente" ? "Pendente" : "Confirmada"}
+                    </Badge>
+                  </td>
+                  <td className={`px-3 py-2 border-r border-border/70 text-right whitespace-nowrap font-semibold ${
+                    tx.tipo === "receita" ? "text-emerald-600 dark:text-emerald-400" :
+                    tx.tipo === "despesa" ? "text-red-500 dark:text-red-400" : "text-foreground"
                   }`}>
-                    {tx.tipo === "receita"        ? <ArrowUpRight className="h-4 w-4" />  :
-                     tx.tipo === "despesa"        ? <ArrowDownLeft className="h-4 w-4" />  :
-                     <ArrowLeftRight className="h-4 w-4" />}
-                  </div>
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium text-foreground truncate">{tx.descricao}</p>
-                      {tx.status === "pendente" && (
-                        <Badge variant="outline" className="text-[9px] shrink-0">pendente</Badge>
-                      )}
+                    {tx.tipo === "receita" ? "+" : tx.tipo === "despesa" ? "−" : ""}R$ {fmtVal(tx.valor)}
+                  </td>
+                  <td className="px-2 py-2 w-[72px]">
+                    <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex gap-1 justify-end">
+                      <button onClick={() => abrirEditar(tx)} title="Editar"
+                        className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10">
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button onClick={() => setDeletandoId(tx.id)} title="Excluir"
+                        className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-muted-foreground">
-                        {categoriaEmoji[tx.categoria] ?? "📦"} {tx.categoria}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground/60">·</span>
-                      <span className="text-xs text-muted-foreground">{tx.conta}</span>
-                    </div>
-                  </div>
-
-                  {/* Valor */}
-                  <p className={`text-sm font-bold shrink-0 ${
-                    tx.tipo === "receita"       ? "text-emerald-600 dark:text-emerald-400" :
-                    tx.tipo === "despesa"       ? "text-red-500 dark:text-red-400" :
-                    "text-foreground"
-                  }`}>
-                    {tx.tipo === "receita" ? "+" : tx.tipo === "despesa" ? "−" : ""}
-                    R$ {fmtVal(tx.valor)}
-                  </p>
-
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 shrink-0">
-                    <button onClick={() => abrirEditar(tx)} title="Editar"
-                      className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-all">
-                      <Pencil className="h-3 w-3" />
-                    </button>
-                    <button onClick={() => setDeletandoId(tx.id)} title="Excluir"
-                      className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all">
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
+                  </td>
+                </tr>
               ))}
-            </div>
-          </div>
-        ))}
+            </tbody>
+            {ordenadas.length > 0 && (
+              <tfoot className="sticky bottom-0 bg-muted text-xs font-semibold">
+                <tr>
+                  <td colSpan={6} className="px-3 py-2.5 border-t border-border text-right text-muted-foreground uppercase tracking-wider">
+                    Saldo ({ordenadas.length} linhas)
+                  </td>
+                  <td className="px-3 py-2.5 border-t border-border text-right whitespace-nowrap">
+                    R$ {fmtVal(saldoFiltrado)}
+                  </td>
+                  <td className="border-t border-border" />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
       </div>
 
       {/* Dialog Nova/Editar Movimentação */}

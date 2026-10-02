@@ -987,3 +987,16 @@
   border-color: hsl(262 38% 46% / 0.25);
   color: hsl(262 58% 66%);
 }
+
+/* Fundo das janelas (Dialog) de adicionar/editar — imagem de marca */
+.modal-bg {
+  background-color: hsl(var(--background));
+  background-image: url("./assets/modal-bg.jpg");
+  background-size: cover;
+  background-position: center;
+}
+.dark .modal-bg {
+  background-image:
+    linear-gradient(hsl(var(--background) / 0.82), hsl(var(--background) / 0.82)),
+    url("./assets/modal-bg.jpg");
+}

@@ -65,7 +65,8 @@ function montarGastos(txs: Transacao[], hoje: Date) {
 const groupColors: Record<string, string> = { necessidades: "149 62% 26%", desejos: "213 78% 37%", poupanca: "37 100% 50%" };
 const catColors = ["149 62% 30%", "213 78% 40%", "37 100% 50%", "270 60% 50%", "330 70% 50%", "180 60% 35%", "0 72% 50%", "45 90% 50%", "200 70% 40%", "160 50% 40%", "280 50% 60%", "20 80% 50%", "100 50% 40%", "240 60% 50%", "350 60% 50%", "60 70% 40%", "120 40% 35%", "300 50% 45%"];
 
-function CustomTreemapContent(props: any) {
+// eslint-disable-next-line react-refresh/only-export-components -- exportado só para o teste de regressão
+export function CustomTreemapContent(props: any) {
   const { x, y, width, height, name, depth } = props;
   // O Recharts também chama o content para o nó raiz (depth 0), que não tem `size`
   // nem cor própria — desenhá-lo derrubava a página. `value` é o total calculado pelo gráfico.

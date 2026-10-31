@@ -5,7 +5,7 @@
  */
 export type BlocoGasto = "necessidades" | "desejos" | "poupanca";
 
-const DESEJOS = /lazer|restaur|delivery|stream|assinat|roupa|viag|presente|bar/i;
+const DESEJOS = /lazer|restaur|delivery|stream|assinat|roupa|viag|presente|\bbar(es)?\b/i;
 const POUPANCA = /invest|meta|reserva|poupan|aporte/i;
 const ASSINATURA = /assinat|stream/i;
 

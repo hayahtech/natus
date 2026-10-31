@@ -1,7 +1,7 @@
 import type { Transacao } from "@/stores/transacaoStore";
 import type { Conta } from "@/stores/contaStore";
 import type { MetaFinanceira } from "@/stores/metaStore";
-import { anoMes, mediaMensal, ultimosMeses } from "@/lib/painel";
+import { hojeLocal, mediaMensal, ultimosMeses } from "@/lib/painel";
 
 /**
  * Score de saúde financeira: 6 áreas, cada uma de 1 a 100, calculadas só com dado real.
@@ -113,7 +113,7 @@ function planejamento(e: EntradaSaude): Area {
 
 /** Proteção: saúde 40 + vida 30 + bens (veículo/residencial) 20 + nenhuma apólice vencida 10. */
 function protecao(e: EntradaSaude): Area {
-  const hoje = anoMes(e.hoje) + "-" + String(e.hoje.getDate()).padStart(2, "0");
+  const hoje = hojeLocal(e.hoje);
   const vigentes = e.seguros.filter((s) => s.endDate >= hoje);
   if (e.seguros.length === 0) return { key: "protecao", score: 1, base: "Nenhum seguro registrado" };
   const tem = (t: string[]) => vigentes.some((s) => t.includes(s.type));

@@ -7,6 +7,10 @@ describe("blocoDe", () => {
     expect(blocoDe("Restaurantes")).toBe("desejos");
     expect(blocoDe("Investimentos")).toBe("poupanca");
   });
+  it("'bar' só como palavra inteira", () => {
+    expect(blocoDe("Bar e restaurante")).toBe("desejos");
+    expect(blocoDe("Barbearia")).toBe("necessidades");
+  });
   it("poupança vence desejo quando a categoria tem os dois", () => {
     expect(blocoDe("Aporte viagem")).toBe("poupanca");
   });

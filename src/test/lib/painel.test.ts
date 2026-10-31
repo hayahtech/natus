@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { anoMes, evolucaoMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
+import { anoMes, evolucaoMensal, mediaMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
 import type { Transacao } from "@/stores/transacaoStore";
 
 let seq = 0;
@@ -75,5 +75,24 @@ describe("datas no fuso local", () => {
     const noite = new Date(2026, 9, 31, 22, 30);
     expect(anoMes(noite)).toBe("2026-10");
     expect(hojeLocal(noite)).toBe("2026-10-31");
+  });
+});
+
+describe("mediaMensal", () => {
+  it("ignora o mês corrente, que está pela metade", () => {
+    const t = [tx("2026-08-05", "receita", 9000), tx("2026-09-05", "receita", 9000), tx("2026-09-06", "despesa", 4000),
+      tx("2026-10-01", "despesa", 100)];
+    expect(mediaMensal(t, HOJE)).toMatchObject({ receitas: 9000, despesas: 2000, temDado: true });
+  });
+  it("só divide pelos meses fechados que têm lançamento", () => {
+    const t = [tx("2026-09-05", "receita", 6000), tx("2026-09-10", "despesa", 3000)];
+    expect(mediaMensal(t, HOJE)).toMatchObject({ receitas: 6000, despesas: 3000 });
+  });
+  it("sem mês fechado com dado, usa o mês corrente", () => {
+    const t = [tx("2026-10-05", "receita", 5000)];
+    expect(mediaMensal(t, HOJE)).toMatchObject({ receitas: 5000, despesas: 0, temDado: true });
+  });
+  it("sem lançamento nenhum, zera e marca sem dado", () => {
+    expect(mediaMensal([], HOJE)).toEqual({ receitas: 0, despesas: 0, temDado: false });
   });
 });

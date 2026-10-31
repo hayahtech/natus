@@ -1,4 +1,8 @@
 import { fmt } from "@/lib/format";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { blocoDe, ehAssinatura, ICONE_BLOCO } from "@/lib/categorias";
+import { anoMes, ultimosMeses } from "@/lib/painel";
+import type { Transacao } from "@/stores/transacaoStore";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,7 +19,6 @@ import { HeroCard } from "@/components/HeroCard";
 import { Treemap, ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 
 
-// ─── Mock spending data ───
 interface SpendingCategory {
   name: string;
   group: "necessidades" | "desejos" | "poupanca";
@@ -23,38 +26,44 @@ interface SpendingCategory {
   months: Record<string, number>; // "2026-03": 1500
 }
 
-const spendingData: SpendingCategory[] = [
-  { name: "Moradia", group: "necessidades", icon: "🏠", months: { "2025-10": 2500, "2025-11": 2500, "2025-12": 2500, "2026-01": 2500, "2026-02": 2500, "2026-03": 2500 } },
-  { name: "Mercado", group: "necessidades", icon: "🛒", months: { "2025-10": 1200, "2025-11": 1350, "2025-12": 1680, "2026-01": 1100, "2026-02": 1250, "2026-03": 1180 } },
-  { name: "Restaurante", group: "desejos", icon: "🍽️", months: { "2025-10": 650, "2025-11": 720, "2025-12": 1100, "2026-01": 580, "2026-02": 640, "2026-03": 920 } },
-  { name: "Delivery", group: "desejos", icon: "🛵", months: { "2025-10": 380, "2025-11": 420, "2025-12": 510, "2026-01": 350, "2026-02": 400, "2026-03": 470 } },
-  { name: "Combustível", group: "necessidades", icon: "⛽", months: { "2025-10": 680, "2025-11": 720, "2025-12": 580, "2026-01": 650, "2026-02": 600, "2026-03": 540 } },
-  { name: "Uber/99", group: "necessidades", icon: "🚗", months: { "2025-10": 180, "2025-11": 200, "2025-12": 310, "2026-01": 150, "2026-02": 190, "2026-03": 220 } },
-  { name: "Manutenção Veículo", group: "necessidades", icon: "🔧", months: { "2025-10": 0, "2025-11": 450, "2025-12": 0, "2026-01": 0, "2026-02": 0, "2026-03": 320 } },
-  { name: "Saúde", group: "necessidades", icon: "💊", months: { "2025-10": 280, "2025-11": 150, "2025-12": 200, "2026-01": 350, "2026-02": 180, "2026-03": 420 } },
-  { name: "Contas (água/luz/tel)", group: "necessidades", icon: "📱", months: { "2025-10": 680, "2025-11": 700, "2025-12": 720, "2026-01": 710, "2026-02": 690, "2026-03": 720 } },
-  { name: "Streaming", group: "desejos", icon: "📺", months: { "2025-10": 189, "2025-11": 189, "2025-12": 189, "2026-01": 189, "2026-02": 189, "2026-03": 189 } },
-  { name: "Spotify/Música", group: "desejos", icon: "🎵", months: { "2025-10": 34, "2025-11": 34, "2025-12": 34, "2026-01": 34, "2026-02": 34, "2026-03": 34 } },
-  { name: "iCloud/Armazenamento", group: "desejos", icon: "☁️", months: { "2025-10": 15, "2025-11": 15, "2025-12": 15, "2026-01": 15, "2026-02": 15, "2026-03": 15 } },
-  { name: "Academia", group: "necessidades", icon: "💪", months: { "2025-10": 150, "2025-11": 150, "2025-12": 150, "2026-01": 150, "2026-02": 150, "2026-03": 150 } },
-  { name: "Roupas", group: "desejos", icon: "👕", months: { "2025-10": 0, "2025-11": 350, "2025-12": 580, "2026-01": 120, "2026-02": 200, "2026-03": 0 } },
-  { name: "Lazer", group: "desejos", icon: "🎬", months: { "2025-10": 350, "2025-11": 280, "2025-12": 650, "2026-01": 200, "2026-02": 300, "2026-03": 380 } },
-  { name: "Educação", group: "necessidades", icon: "📚", months: { "2025-10": 400, "2025-11": 400, "2025-12": 400, "2026-01": 400, "2026-02": 400, "2026-03": 400 } },
-  { name: "Investimentos", group: "poupanca", icon: "📈", months: { "2025-10": 2300, "2025-11": 2300, "2025-12": 2300, "2026-01": 2300, "2026-02": 2300, "2026-03": 2300 } },
-  { name: "Metas", group: "poupanca", icon: "🎯", months: { "2025-10": 1500, "2025-11": 1500, "2025-12": 1500, "2026-01": 1500, "2026-02": 1500, "2026-03": 1500 } },
-];
+/** Padrões de nome para os cartões temáticos (categorias são nomeadas pelo usuário). */
+const CAT = {
+  mercado: /mercado|feira|hortifr|padaria|açougue|acougue/i,
+  restaurante: /restaur|lanchonete|bar\b/i,
+  delivery: /delivery|ifood|rappi/i,
+  combustivel: /combust|gasolina|etanol|posto/i,
+  app: /uber|\b99\b|t[aá]xi|transporte/i,
+  manutencao: /manuten|oficina|mec[aâ]nic/i,
+  lazer: /lazer|entreten|cinema|show/i,
+};
 
-const allMonths = ["2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03"];
-const monthLabels: Record<string, string> = { "2025-10": "Out/25", "2025-11": "Nov/25", "2025-12": "Dez/25", "2026-01": "Jan/26", "2026-02": "Fev/26", "2026-03": "Mar/26" };
+/** Despesas reais dos últimos 6 meses agrupadas por categoria. */
+function montarGastos(txs: Transacao[], hoje: Date) {
+  const allMonths = ultimosMeses(hoje, 6);
+  const monthLabels: Record<string, string> = Object.fromEntries(allMonths.map((m) => {
+    const [y, mm] = m.split("-").map(Number);
+    const r = new Date(y, mm - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+    return [m, `${r.charAt(0).toUpperCase()}${r.slice(1)}/${String(y).slice(2)}`];
+  }));
+  const mapa = new Map<string, SpendingCategory>();
+  const subs = new Map<string, number>();
+  const ultimo = allMonths[allMonths.length - 1];
+  for (const t of txs) {
+    if (t.tipo !== "despesa") continue;
+    const mes = t.data.slice(0, 7);
+    if (!allMonths.includes(mes)) continue;
+    const group = blocoDe(t.categoria);
+    const c = mapa.get(t.categoria) ?? { name: t.categoria, group, icon: ICONE_BLOCO[group], months: {} };
+    c.months[mes] = (c.months[mes] ?? 0) + t.valor;
+    mapa.set(t.categoria, c);
+    if (mes === ultimo && ehAssinatura(t.categoria)) subs.set(t.descricao, (subs.get(t.descricao) ?? 0) + t.valor);
+  }
+  const subscriptions = [...subs.entries()].map(([name, value]) => ({ name, value }));
+  return { spendingData: [...mapa.values()], allMonths, monthLabels, subscriptions };
+}
 
 const groupColors: Record<string, string> = { necessidades: "149 62% 26%", desejos: "213 78% 37%", poupanca: "37 100% 50%" };
 const catColors = ["149 62% 30%", "213 78% 40%", "37 100% 50%", "270 60% 50%", "330 70% 50%", "180 60% 35%", "0 72% 50%", "45 90% 50%", "200 70% 40%", "160 50% 40%", "280 50% 60%", "20 80% 50%", "100 50% 40%", "240 60% 50%", "350 60% 50%", "60 70% 40%", "120 40% 35%", "300 50% 45%"];
-
-const subscriptions = [
-  { name: "Netflix", value: 55.90 }, { name: "Disney+", value: 33.90 }, { name: "HBO Max", value: 34.90 },
-  { name: "Amazon Prime", value: 19.90 }, { name: "Spotify Family", value: 34.99 },
-  { name: "iCloud 200GB", value: 14.90 }, { name: "Strava", value: 44.99 }, { name: "Academia SmartFit", value: 149.90 },
-];
 
 function CustomTreemapContent(props: any) {
   const { x, y, width, height, name, size } = props;
@@ -74,9 +83,11 @@ function CustomTreemapContent(props: any) {
 
 export default function AnaliseGastos() {
   const { isEmpresarial } = useProfile();
-  const [period, setPeriod] = useState("2026-03");
-  const [compareWith, setCompareWith] = useState("2026-02");
-  const [savingsCategory, setSavingsCategory] = useState("Delivery");
+  const { data: txs = [] } = useTransacoes();
+  const { spendingData, allMonths, monthLabels, subscriptions } = useMemo(() => montarGastos(txs, new Date()), [txs]);
+  const [period, setPeriod] = useState(() => anoMes(new Date()));
+  const [compareWith, setCompareWith] = useState(() => { const d = new Date(); return anoMes(new Date(d.getFullYear(), d.getMonth() - 1, 1)); });
+  const [savingsEscolhida, setSavingsCategory] = useState<string | null>(null);
   const [savingsAmount, setSavingsAmount] = useState([200]);
 
   if (isEmpresarial) {
@@ -107,19 +118,26 @@ export default function AnaliseGastos() {
     return { month: monthLabels[m], total, media: Math.round(avg), aboveAvg: total > avg };
   });
 
+  // Soma das categorias cujo nome casa com o padrão: o usuário nomeia as próprias categorias,
+  // então "Mercado", "Supermercado" e "Mercado/Feira" contam todas no mesmo bloco.
+  const somaCat = (padrao: RegExp, mes: string) =>
+    spendingData.filter(c => padrao.test(c.name)).reduce((s, c) => s + (c.months[mes] || 0), 0);
+  const mediaCat = (padrao: RegExp, meses: string[]) =>
+    meses.length ? meses.reduce((s, m) => s + somaCat(padrao, m), 0) / meses.length : 0;
+
   // Food breakdown
   const foodData = [
-    { name: "Mercado", value: spendingData.find(c => c.name === "Mercado")?.months[period] || 0 },
-    { name: "Restaurante", value: spendingData.find(c => c.name === "Restaurante")?.months[period] || 0 },
-    { name: "Delivery", value: spendingData.find(c => c.name === "Delivery")?.months[period] || 0 },
+    { name: "Mercado", value: somaCat(CAT.mercado, period) },
+    { name: "Restaurante", value: somaCat(CAT.restaurante, period) },
+    { name: "Delivery", value: somaCat(CAT.delivery, period) },
   ];
   const deliveryMeals = Math.round((foodData[2].value || 0) / 35);
 
   // Transport
   const transportData = [
-    { name: "Combustível", value: spendingData.find(c => c.name === "Combustível")?.months[period] || 0 },
-    { name: "Uber/99", value: spendingData.find(c => c.name === "Uber/99")?.months[period] || 0 },
-    { name: "Manutenção", value: spendingData.find(c => c.name === "Manutenção Veículo")?.months[period] || 0 },
+    { name: "Combustível", value: somaCat(CAT.combustivel, period) },
+    { name: "Uber/99", value: somaCat(CAT.app, period) },
+    { name: "Manutenção", value: somaCat(CAT.manutencao, period) },
   ];
 
   // Comparison
@@ -144,13 +162,17 @@ export default function AnaliseGastos() {
   // Subscriptions
   const totalSubs = subscriptions.reduce((s, sub) => s + sub.value, 0);
 
-  // Savings simulator
+  // Savings simulator — sem escolha, parte da maior despesa (fora poupança) do mês
+  const elegiveis = spendingData.filter(c => c.group !== "poupanca" && (c.months[period] || 0) > 0)
+    .sort((a, b) => (b.months[period] || 0) - (a.months[period] || 0));
+  const savingsCategory = savingsEscolhida && elegiveis.some(c => c.name === savingsEscolhida)
+    ? savingsEscolhida : elegiveis[0]?.name ?? "";
   const savingsMonthly = savingsAmount[0];
   const savingsYearly = savingsMonthly * 12;
   const savings5yr = (() => { let b = 0; const r = Math.pow(1.10, 1/12) - 1; for (let i = 0; i < 60; i++) b = b * (1 + r) + savingsMonthly; return b; })();
 
   // Delivery avg last 3
-  const deliveryAvg3 = (["2026-01", "2026-02", "2026-03"].reduce((s, m) => s + (spendingData.find(c => c.name === "Delivery")?.months[m] || 0), 0)) / 3;
+  const deliveryAvg3 = mediaCat(CAT.delivery, allMonths.slice(-3));
 
   return (
     <div className="space-y-6">
@@ -265,11 +287,11 @@ export default function AnaliseGastos() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm">🎬 Lazer</CardTitle></CardHeader>
           <CardContent>
-            <p className="text-lg font-bold text-foreground">{fmt(spendingData.find(c => c.name === "Lazer")?.months[period] || 0)}</p>
+            <p className="text-lg font-bold text-foreground">{fmt(somaCat(CAT.lazer, period))}</p>
             <p className="text-xs text-muted-foreground mb-2">Entretenimento e cultura</p>
             {(() => {
-              const current = spendingData.find(c => c.name === "Lazer")?.months[period] || 0;
-              const avg = allMonths.reduce((s, m) => s + (spendingData.find(c => c.name === "Lazer")?.months[m] || 0), 0) / allMonths.length;
+              const current = somaCat(CAT.lazer, period);
+              const avg = mediaCat(CAT.lazer, allMonths);
               const pct = avg > 0 ? ((current - avg) / avg) * 100 : 0;
               return <Badge variant={pct > 0 ? "destructive" : "default"} className="text-xs">{pct > 0 ? "+" : ""}{pct.toFixed(0)}% vs média</Badge>;
             })()}
@@ -333,8 +355,8 @@ export default function AnaliseGastos() {
             <p className="text-sm text-foreground">Você gasta em média <span className="font-semibold">{fmt(deliveryAvg3)}/mês</span> em delivery (~{Math.round(deliveryAvg3 / 35)} refeições). Reduzindo para 2x por semana, economizaria ~<span className="font-semibold text-primary">{fmt(deliveryAvg3 * 0.4)}/mês</span></p>
           </div>
           {(() => {
-            const lazerCurrent = spendingData.find(c => c.name === "Lazer")?.months[period] || 0;
-            const lazerAvg = allMonths.reduce((s, m) => s + (spendingData.find(c => c.name === "Lazer")?.months[m] || 0), 0) / allMonths.length;
+            const lazerCurrent = somaCat(CAT.lazer, period);
+            const lazerAvg = mediaCat(CAT.lazer, allMonths);
             if (lazerCurrent > lazerAvg * 1.3) return (
               <div className="p-3 rounded-lg bg-muted/50">
                 <p className="text-sm text-foreground">Seus gastos com lazer estão <span className="font-semibold text-destructive">{(((lazerCurrent - lazerAvg) / lazerAvg) * 100).toFixed(0)}% acima</span> da média dos últimos 6 meses</p>
@@ -354,7 +376,7 @@ export default function AnaliseGastos() {
               <Label>Categoria</Label>
               <Select value={savingsCategory} onValueChange={setSavingsCategory}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>{spendingData.filter(c => c.group !== "poupanca" && (c.months[period] || 0) > 0).map(c => <SelectItem key={c.name} value={c.name}>{c.icon} {c.name}</SelectItem>)}</SelectContent>
+                <SelectContent>{elegiveis.map(c => <SelectItem key={c.name} value={c.name}>{c.icon} {c.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>

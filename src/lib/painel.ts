@@ -83,3 +83,21 @@ export function serieMensal(txs: Transacao[], hoje: Date, tipo: "receita" | "des
 export function hojeLocal(d: Date = new Date()): string {
   return `${anoMes(d)}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/**
+ * Renda e despesa médias dos últimos 3 meses FECHADOS que têm algum lançamento.
+ * O mês corrente fica fora (está pela metade e subestimaria a despesa); sem nenhum mês
+ * fechado com dado, usa o mês corrente.
+ */
+export function mediaMensal(txs: Transacao[], hoje: Date) {
+  const fechados = ultimosMeses(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), 3)
+    .filter((m) => txs.some((t) => t.data.startsWith(m)));
+  const meses = fechados.length > 0 ? fechados : [anoMes(hoje)];
+  const r = meses.map((m) => resumoDoMes(txs, m));
+  const n = meses.length;
+  return {
+    receitas: r.reduce((s, x) => s + x.receitas, 0) / n,
+    despesas: r.reduce((s, x) => s + x.despesas, 0) / n,
+    temDado: txs.some((t) => meses.some((m) => t.data.startsWith(m))),
+  };
+}

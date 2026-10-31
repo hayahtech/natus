@@ -16,7 +16,8 @@ supabase/
     ├── 20260914190000_renomeia_rate_limit_para_auth_rate_limit.sql  # desfaz quase-colisao de nome com natus_rate_limits (plural)
     ├── 20260921131500_fix_policy_roles_public_to_authenticated.sql # policies estavam em roles:{public}, corrigido para {authenticated}
     ├── 20261031120000_natus_registros.sql   # investimentos, consorcios e familia (JSON por item)
-    └── 20261031150000_natus_pessoa_dono.sql # pessoa_id (dono) em transacoes/contas/metas + trigger de validacao
+    ├── 20261031150000_natus_pessoa_dono.sql # pessoa_id (dono) em transacoes/contas/metas + trigger de validacao
+    └── 20261031160000_natus_registros_mais_tipos.sql # tipos divida, compra_planejada, garantia, seguro, documento
 ```
 
 ## Auditoria de RLS
@@ -29,7 +30,7 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | `natus_transacoes` | ✅ | ✅ | dono | dono | dono | dono | — |
 | `natus_metas_financeiras` | ✅ | ✅ | dono | dono | dono | dono | — |
 | `natus_aportes_meta` | ✅ | ✅ | dono | dono* | dono | dono | INSERT valida dono da meta |
-| `natus_registros` | ✅ | ✅ | dono | dono | dono | dono | Itens em `dados jsonb`, separados por `tipo`; `user_id` default `auth.uid()` |
+| `natus_registros` | ✅ | ✅ | dono | dono | dono | dono | Itens em `dados jsonb`, separados por `tipo` (investimento, consorcio, familia_*, divida, compra_planejada, garantia, seguro, documento); `user_id` default `auth.uid()` |
 | `natus_audit_log` | ✅ | ✅ | dono | trigger | — | — | Somente leitura pelo usuario |
 | `natus_auth_rate_limit` | — | — | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
 

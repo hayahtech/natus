@@ -1,3 +1,4 @@
+import { useRegistros } from "@/hooks/useRegistros";
 import { fmt } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -58,34 +59,6 @@ interface ImportantDocument {
   expiryDate?: string;
   notes: string;
 }
-
-// ─── Mock Data ───
-const mockWarranties: WarrantyProduct[] = [
-  { id: "w1", name: "Notebook Dell XPS 15", category: "eletronico", purchaseDate: "2025-08-15", price: 8500, store: "Dell Online", legalWarrantyDays: 90, manufacturerWarrantyMonths: 12, extendedWarrantyMonths: 24, serialNumber: "DXP15-2025-78493", notes: "Assistência: 0800-728-3355" },
-  { id: "w2", name: "Geladeira Brastemp Frost Free", category: "eletrodomestico", purchaseDate: "2024-03-10", price: 4200, store: "Magazine Luiza", legalWarrantyDays: 90, manufacturerWarrantyMonths: 12, extendedWarrantyMonths: 0, serialNumber: "BFR-442918", notes: "" },
-  { id: "w3", name: "iPhone 15 Pro", category: "eletronico", purchaseDate: "2025-11-20", price: 7800, store: "Apple Store", legalWarrantyDays: 90, manufacturerWarrantyMonths: 12, extendedWarrantyMonths: 12, serialNumber: "IMEI 356938102847561", notes: "AppleCare+ contratado" },
-  { id: "w4", name: "Furadeira Bosch GSB 13", category: "ferramenta", purchaseDate: "2025-01-05", price: 380, store: "Leroy Merlin", legalWarrantyDays: 90, manufacturerWarrantyMonths: 24, extendedWarrantyMonths: 0, serialNumber: "BSH-90182", notes: "" },
-  { id: "w5", name: "TV Samsung 55\" QLED", category: "eletronico", purchaseDate: "2023-11-25", price: 3200, store: "Amazon", legalWarrantyDays: 90, manufacturerWarrantyMonths: 12, extendedWarrantyMonths: 0, serialNumber: "SM-QN55-882", notes: "Garantia expirada" },
-];
-
-const mockInsurance: InsurancePolicy[] = [
-  { id: "s1", type: "saude", insurer: "Unimed", policyNumber: "UNI-2024-558291", beneficiary: "Família toda", coverageAmount: 0, premiumAmount: 1800, premiumFrequency: "mensal", startDate: "2024-01-01", endDate: "2027-01-01", claimsPhone: "0800-722-4000", coverages: ["Consultas", "Exames", "Internação", "Urgência", "Cirurgia"], exclusions: "Procedimentos estéticos" },
-  { id: "s2", type: "vida", insurer: "Porto Seguro", policyNumber: "PS-VD-2025-3847", beneficiary: "Ana (Cônjuge)", coverageAmount: 500000, premiumAmount: 180, premiumFrequency: "mensal", startDate: "2025-03-01", endDate: "2026-03-01", claimsPhone: "0800-727-2766", coverages: ["Morte natural", "Morte acidental", "Invalidez permanente", "Doenças graves"], exclusions: "Suicídio nos 2 primeiros anos" },
-  { id: "s3", type: "veiculo", insurer: "Tokio Marine", policyNumber: "TM-AU-887421", beneficiary: "Você", coverageAmount: 85000, premiumAmount: 4200, premiumFrequency: "anual", startDate: "2025-10-15", endDate: "2026-10-15", claimsPhone: "0800-723-9696", coverages: ["Colisão", "Roubo/Furto", "Terceiros R$100k", "Guincho 300km", "Carro reserva 15d"], exclusions: "Uso para transporte comercial" },
-  { id: "s4", type: "residencial", insurer: "Bradesco Seguros", policyNumber: "BS-RES-2025-1129", beneficiary: "Você", coverageAmount: 350000, premiumAmount: 85, premiumFrequency: "mensal", startDate: "2025-06-01", endDate: "2026-06-01", claimsPhone: "0800-727-9966", coverages: ["Incêndio", "Raio", "Explosão", "Vendaval", "Responsabilidade civil"], exclusions: "" },
-];
-
-const mockDocuments: ImportantDocument[] = [
-  { id: "d1", name: "CNH - Você", category: "pessoal", familyMember: "Você", documentDate: "2021-05-10", expiryDate: "2026-05-10", notes: "Categoria B" },
-  { id: "d2", name: "Passaporte - Você", category: "pessoal", familyMember: "Você", documentDate: "2022-08-20", expiryDate: "2032-08-20", notes: "" },
-  { id: "d3", name: "Passaporte - Ana", category: "pessoal", familyMember: "Ana", documentDate: "2023-02-15", expiryDate: "2033-02-15", notes: "" },
-  { id: "d4", name: "Escritura do imóvel", category: "imovel", familyMember: "Você", documentDate: "2020-03-12", notes: "Matrícula 45.891 - 3º CRI" },
-  { id: "d5", name: "CRLV Hilux 2024", category: "veiculo", familyMember: "Você", documentDate: "2025-01-15", expiryDate: "2026-01-15", notes: "Placa ABC1D23" },
-  { id: "d6", name: "Declaração IRPF 2025", category: "financeiro", familyMember: "Você", documentDate: "2025-04-28", notes: "Restituição: 2º lote" },
-  { id: "d7", name: "Carteirinha Unimed", category: "saude", familyMember: "Família", documentDate: "2024-01-01", expiryDate: "2027-01-01", notes: "Plano familiar" },
-  { id: "d8", name: "Certidão de nascimento - Pedro", category: "pessoal", familyMember: "Pedro", documentDate: "2012-09-12", notes: "" },
-];
-
 
 const WARRANTY_CATEGORY_LABELS: Record<string, string> = { eletronico: "Eletrônico", eletrodomestico: "Eletrodoméstico", veiculo: "Veículo", ferramenta: "Ferramenta", outro: "Outro" };
 const WARRANTY_CATEGORY_ICONS: Record<string, string> = { eletronico: "📱", eletrodomestico: "🏠", veiculo: "🚗", ferramenta: "🔧", outro: "📦" };
@@ -241,12 +214,15 @@ function DocumentRow({ d }: { d: ImportantDocument }) {
   );
 }
 
+const falhouAoSalvar = (e: Error) =>
+  toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" });
+
 // ─── Main ───
 export default function ProtecaoGarantias() {
   const { isEmpresarial } = useProfile();
-  const [warranties] = useState(mockWarranties);
-  const [insurance] = useState(mockInsurance);
-  const [documents] = useState(mockDocuments);
+  const { itens: warranties, criar: criarGarantia } = useRegistros<WarrantyProduct>("garantia");
+  const { itens: insurance, criar: criarSeguro } = useRegistros<InsurancePolicy>("seguro");
+  const { itens: documents, criar: criarDocumento } = useRegistros<ImportantDocument>("documento");
   const [warrantyFilter, setWarrantyFilter] = useState("all");
   const [docFilter, setDocFilter] = useState("all");
   const [showAddWarranty, setShowAddWarranty] = useState(false);
@@ -560,7 +536,21 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddWarranty(false)}>Cancelar</Button>
-            <Button onClick={() => { setShowAddWarranty(false); toast({ title: "Garantia cadastrada", description: wName }); setWName(""); }}>Cadastrar</Button>
+            <Button disabled={criarGarantia.isPending} onClick={() => {
+              if (!wName.trim() || !wDate) { toast({ title: "Informe nome e data da compra", variant: "destructive" }); return; }
+              criarGarantia.mutate({
+                name: wName.trim(), category: wCategory as WarrantyProduct["category"], purchaseDate: wDate,
+                price: parseFloat(wPrice) || 0, store: wStore, legalWarrantyDays: 90,
+                manufacturerWarrantyMonths: parseInt(wManufacturer) || 0, extendedWarrantyMonths: parseInt(wExtended) || 0,
+                serialNumber: wSerial, notes: wNotes,
+              }, {
+                onSuccess: () => {
+                  setShowAddWarranty(false); toast({ title: "Garantia cadastrada", description: wName });
+                  setWName(""); setWDate(""); setWPrice(""); setWStore(""); setWSerial(""); setWNotes("");
+                },
+                onError: falhouAoSalvar,
+              });
+            }}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -615,7 +605,21 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddInsurance(false)}>Cancelar</Button>
-            <Button onClick={() => { setShowAddInsurance(false); toast({ title: "Apólice cadastrada" }); setIInsurer(""); }}>Cadastrar</Button>
+            <Button disabled={criarSeguro.isPending} onClick={() => {
+              if (!iInsurer.trim() || !iStart || !iEnd) { toast({ title: "Informe seguradora e vigência", variant: "destructive" }); return; }
+              criarSeguro.mutate({
+                type: iType as InsurancePolicy["type"], insurer: iInsurer.trim(), policyNumber: iPolicy, beneficiary: iBeneficiary,
+                coverageAmount: parseFloat(iCoverage) || 0, premiumAmount: parseFloat(iPremium) || 0,
+                premiumFrequency: iFrequency as InsurancePolicy["premiumFrequency"], startDate: iStart, endDate: iEnd,
+                claimsPhone: iPhone, coverages: [], exclusions: "",
+              }, {
+                onSuccess: () => {
+                  setShowAddInsurance(false); toast({ title: "Apólice cadastrada" });
+                  setIInsurer(""); setIPolicy(""); setIBeneficiary(""); setICoverage(""); setIPremium(""); setIPhone("");
+                },
+                onError: falhouAoSalvar,
+              });
+            }}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -651,7 +655,19 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddDocument(false)}>Cancelar</Button>
-            <Button onClick={() => { setShowAddDocument(false); toast({ title: "Documento adicionado" }); setDName(""); }}>Adicionar</Button>
+            <Button disabled={criarDocumento.isPending} onClick={() => {
+              if (!dName.trim() || !dDate) { toast({ title: "Informe nome e data do documento", variant: "destructive" }); return; }
+              criarDocumento.mutate({
+                name: dName.trim(), category: dCategory as ImportantDocument["category"], familyMember: dMember,
+                documentDate: dDate, expiryDate: dExpiry || undefined, notes: dNotes,
+              }, {
+                onSuccess: () => {
+                  setShowAddDocument(false); toast({ title: "Documento adicionado" });
+                  setDName(""); setDDate(""); setDExpiry(""); setDNotes("");
+                },
+                onError: falhouAoSalvar,
+              });
+            }}>Adicionar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

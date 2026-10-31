@@ -387,9 +387,9 @@ td.text-right {
 .dark .kpi-amber,
 .dark .kpi-teal,
 .dark .kpi-blue {
-  --foreground: 30 22% 10%;
-  --muted-foreground: 30 16% 24%;
-  --border: 36 12% 52%;
+  --foreground: 215 12% 12%;
+  --muted-foreground: 215 8% 30%;
+  --border: 210 5% 62%;
   --primary: 196 34% 24%;
 }
 

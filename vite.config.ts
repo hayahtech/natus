@@ -32,7 +32,7 @@ export default defineConfig({
       injectRegister: "auto",
       // Manifest no modo dev só no E2E; no dev normal o service worker atrapalha o HMR
       devOptions: { enabled: process.env.NATUS_E2E === "1" },
-      includeAssets: ["natus-icon.svg", "apple-touch-icon.svg"],
+      includeAssets: ["favicon.png", "apple-touch-icon.png", "natus-mark.png"],
       workbox: {
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
@@ -68,18 +68,9 @@ export default defineConfig({
         scope: "/",
         lang: "pt-BR",
         icons: [
-          {
-            src: "/natus-icon.svg",
-            sizes: "192x192 512x512",
-            type: "image/svg+xml",
-            purpose: "any",
-          },
-          {
-            src: "/natus-icon.svg",
-            sizes: "192x192 512x512",
-            type: "image/svg+xml",
-            purpose: "maskable",
-          },
+          { src: "/natus-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/natus-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/natus-icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
         categories: ["finance", "productivity"],
       },

@@ -52,9 +52,9 @@ test.describe("PWA — offline e sync", () => {
     expect(isOnline).toBe(true);
   });
 
-  test("ícone PWA SVG está acessível", async ({ page }) => {
-    const response = await page.request.get("/natus-icon.svg");
+  test("ícone PWA está acessível", async ({ page }) => {
+    const response = await page.request.get("/natus-icon-512.png");
     expect(response.ok()).toBe(true);
-    expect(response.headers()["content-type"]).toMatch(/svg/);
+    expect(response.headers()["content-type"]).toMatch(/png/);
   });
 });

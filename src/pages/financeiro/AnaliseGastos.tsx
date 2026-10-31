@@ -65,9 +65,13 @@ function montarGastos(txs: Transacao[], hoje: Date) {
 const groupColors: Record<string, string> = { necessidades: "149 62% 26%", desejos: "213 78% 37%", poupanca: "37 100% 50%" };
 const catColors = ["149 62% 30%", "213 78% 40%", "37 100% 50%", "270 60% 50%", "330 70% 50%", "180 60% 35%", "0 72% 50%", "45 90% 50%", "200 70% 40%", "160 50% 40%", "280 50% 60%", "20 80% 50%", "100 50% 40%", "240 60% 50%", "350 60% 50%", "60 70% 40%", "120 40% 35%", "300 50% 45%"];
 
-function CustomTreemapContent(props: any) {
-  const { x, y, width, height, name, size } = props;
-  if (!width || !height || width < 40 || height < 30) return null;
+// eslint-disable-next-line react-refresh/only-export-components -- exportado só para o teste de regressão
+export function CustomTreemapContent(props: any) {
+  const { x, y, width, height, name, depth } = props;
+  // O Recharts também chama o content para o nó raiz (depth 0), que não tem `size`
+  // nem cor própria — desenhá-lo derrubava a página. `value` é o total calculado pelo gráfico.
+  const size: number = props.value ?? props.size ?? 0;
+  if (depth === 0 || !width || !height || width < 40 || height < 30) return null;
   return (
     <g>
       <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={4} stroke="hsl(var(--background))" strokeWidth={2} />
@@ -203,9 +207,15 @@ export default function AnaliseGastos() {
         <Card>
           <CardHeader><CardTitle className="text-base">Mapa de Gastos</CardTitle><CardDescription>Blocos proporcionais ao valor gasto</CardDescription></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={380}>
-              <Treemap data={treemapData} dataKey="size" aspectRatio={4/3} content={<CustomTreemapContent />} />
-            </ResponsiveContainer>
+            {treemapData.length === 0 ? (
+              <div className="h-[380px] flex items-center justify-center text-sm text-muted-foreground text-center px-6">
+                Nenhuma despesa lançada em {monthLabels[period]}.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={380}>
+                <Treemap data={treemapData} dataKey="size" aspectRatio={4/3} content={<CustomTreemapContent />} />
+              </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -217,8 +227,8 @@ export default function AnaliseGastos() {
                 <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip formatter={(v: number) => fmt(v)} />
-                <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={({ cx, cy, payload }: any) => (
-                  <circle cx={cx} cy={cy} r={5} fill={payload.aboveAvg ? "hsl(var(--destructive))" : "hsl(var(--primary))"} stroke="hsl(var(--background))" strokeWidth={2} />
+                <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={({ cx, cy, payload, index }: any) => (
+                  <circle key={index} cx={cx} cy={cy} r={5} fill={payload.aboveAvg ? "hsl(var(--destructive))" : "hsl(var(--primary))"} stroke="hsl(var(--background))" strokeWidth={2} />
                 )} name="Total" />
                 <Line type="monotone" dataKey="media" stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" strokeWidth={1.5} dot={false} name="Média" />
               </LineChart>

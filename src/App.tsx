@@ -4,7 +4,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/query-client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProfileProvider } from "@/contexts/ProfileContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -97,6 +97,8 @@ const App = () => (
 
                         {/* Conta & LGPD */}
                         <Route path="/minha-conta" element={<MinhaConta />} />
+                        {/* Link antigo do menu: nunca houve página de configurações */}
+                        <Route path="/configuracoes" element={<Navigate to="/minha-conta" replace />} />
                       </Route>
 
                       <Route path="/login" element={<Login />} />

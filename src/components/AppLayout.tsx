@@ -30,7 +30,6 @@ const breadcrumbMap: Record<string, { parent?: { label: string; href: string }; 
   "/contas": { label: "Contas Bancárias" },
   "/importar-extrato": { parent: { label: "Financeiro", href: "#" }, label: "Importar Extrato" },
   "/dividas": { parent: { label: "Financeiro", href: "#" }, label: "Dívidas" },
-  "/configuracoes": { label: "Configuracoes" },
   "/minha-conta": { label: "Minha Conta" },
 };
 

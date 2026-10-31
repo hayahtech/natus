@@ -4,7 +4,8 @@ test.describe("Auth — fluxo de login", () => {
   test("tela de login renderiza com campos email/senha", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("textbox", { name: /e-?mail/i })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Natus Finanças/i).first()).toBeVisible();
+    // a marca agora vem na arte (painel no desktop, faixa no celular)
+    await expect(page.locator('img[alt^="Natus"]:visible').first()).toBeVisible();
   });
 
   test("erro: tentar entrar sem e-mail mostra mensagem", async ({ page }) => {

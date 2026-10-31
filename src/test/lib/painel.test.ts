@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { evolucaoMensal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
+import { anoMes, evolucaoMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
 import type { Transacao } from "@/stores/transacaoStore";
 
 let seq = 0;
@@ -67,5 +67,13 @@ describe("painel", () => {
     expect(serieMensal(txs, HOJE, "despesa", 2)).toEqual([3000, 2500]);
     expect(variacaoPct(2500, 3000)).toBeCloseTo(-16.67, 1);
     expect(variacaoPct(10, 0)).toBeNull();
+  });
+});
+
+describe("datas no fuso local", () => {
+  it("31/10 às 22h continua sendo outubro (toISOString daria novembro em UTC-3)", () => {
+    const noite = new Date(2026, 9, 31, 22, 30);
+    expect(anoMes(noite)).toBe("2026-10");
+    expect(hojeLocal(noite)).toBe("2026-10-31");
   });
 });

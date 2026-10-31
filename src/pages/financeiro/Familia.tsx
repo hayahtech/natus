@@ -14,6 +14,7 @@ import { useSplitCalculation } from "./familia/hooks/useSplitCalculation";
 import { useRegistros } from "@/hooks/useRegistros";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { despesasPorCategoriaDoCasal } from "@/lib/pessoa";
+import { anoMes } from "@/lib/painel";
 import {
   DEFAULT_SPLIT_RULES,
   type AllowanceConfig,
@@ -33,7 +34,7 @@ export default function Familia() {
   const gastosMesada = useRegistros<AllowanceExpense>("familia_gasto_mesada");
   const eventos = useRegistros<FamilyEvent>("familia_evento");
   const { data: transacoes = [] } = useTransacoes();
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const mesAtual = anoMes(new Date());
   // Gasto do mês de cada membro vem dos lançamentos marcados com "De quem"
   const members = useMemo(
     () => membros.itens.map((m) => ({

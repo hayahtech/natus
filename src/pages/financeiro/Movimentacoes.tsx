@@ -27,6 +27,7 @@ import { useContas } from "@/hooks/useContas";
 import { useFiltroPessoa, usePessoas } from "@/hooks/usePessoas";
 import { CampoPessoa } from "@/components/Pessoa";
 import { filtrarPorPessoa } from "@/lib/pessoa";
+import { anoMes, hojeLocal } from "@/lib/painel";
 import type { Transacao, TipoTx } from "@/stores/transacaoStore";
 
 const categoriaEmoji: Record<string, string> = {
@@ -70,11 +71,10 @@ const CATEGORIAS = ["Salário","Freelance","Investimentos","Alimentação","Mora
 type FormTx = Omit<Transacao, "id">;
 
 function formVazio(conta: string, pessoaId: string | null): FormTx {
-  return { descricao: "", categoria: "Alimentação", conta, tipo: "despesa", valor: 0, data: new Date().toISOString().split("T")[0], status: "confirmada", pessoaId };
+  return { descricao: "", categoria: "Alimentação", conta, tipo: "despesa", valor: 0, data: hojeLocal(), status: "confirmada", pessoaId };
 }
 
-const MES_ATUAL = new Date().toISOString().slice(0, 7);
-const NOME_MES = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
 
 export default function Movimentacoes() {
   const navigate = useNavigate();
@@ -89,6 +89,9 @@ export default function Movimentacoes() {
   // Pessoa selecionada no topo vira o dono padrão do lançamento novo
   const donoPadrao = filtroPessoa === "todos" || filtroPessoa === "casal" ? null : filtroPessoa;
   const txs = filtrarPorPessoa(todas, filtroPessoa);
+  const agora = new Date();
+  const MES_ATUAL = anoMes(agora);
+  const NOME_MES = agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const [filtroTipo, setFiltroTipo] = useState<TipoTx | "todas">("todas");
   const [busca, setBusca] = useState("");
   const [dialogAberto, setDialogAberto] = useState(false);

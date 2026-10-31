@@ -26,6 +26,7 @@ import {
   consorcioStatusLabels, consorcioStatusColors,
 } from "@/data/consorcio-tipos";
 import { useRegistros } from "@/hooks/useRegistros";
+import { hojeLocal } from "@/lib/painel";
 import { toast } from "@/hooks/use-toast";
 
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-"); return `${day}/${m}/${y}`; };
@@ -127,7 +128,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
   const [taxa, setTaxa] = useState("");
   const [taxaTipo, setTaxaTipo] = useState<"mensal" | "total">("total");
   const [parcela, setParcela] = useState("");
-  const [dataInicio, setDataInicio] = useState(new Date().toISOString().slice(0, 10));
+  const [dataInicio, setDataInicio] = useState(hojeLocal);
   const [contemplado, setContemplado] = useState(false);
   const [forma, setForma] = useState<FormaContemplacao>("sorteio");
   const [dataContemplacao, setDataContemplacao] = useState("");

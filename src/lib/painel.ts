@@ -78,3 +78,8 @@ export function receitasPorCategoria(txs: Transacao[], hoje: Date) {
 export function serieMensal(txs: Transacao[], hoje: Date, tipo: "receita" | "despesa", n = 8): number[] {
   return ultimosMeses(hoje, n).map((mes) => soma(txs.filter((t) => t.tipo === tipo && ehDoMes(t, mes))));
 }
+
+/** "AAAA-MM-DD" no fuso do aparelho. Evita toISOString(), que usa UTC e no Brasil vira o dia seguinte depois das 21h. */
+export function hojeLocal(d: Date = new Date()): string {
+  return `${anoMes(d)}-${String(d.getDate()).padStart(2, "0")}`;
+}

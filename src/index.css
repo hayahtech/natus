@@ -557,6 +557,147 @@ html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue,
   box-shadow: inset 0 0 32px hsl(var(--primary) / 0.08);
 }
 
+/* ── Login ─────────────────────────────────────────────────────────────────
+   Verde da marca (medido na arte: hsl 173 100% 30%) só nesta tela.
+   O teal do botão é mais fundo que o da arte para o texto branco passar AA. */
+.login-tela {
+  --primary: 175 100% 24%;
+  --primary-foreground: 170 40% 98%;
+  --ring: 173 100% 30%;
+  --background: 168 16% 90%;
+  --foreground: 192 30% 9%;
+  --muted-foreground: 190 14% 30%;
+  --border: 170 12% 79%;
+  background: hsl(var(--background));
+}
+
+/* Painel da arte */
+.login-painel {
+  isolation: isolate;
+}
+.login-arte {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  animation: fade-in 0.9s var(--ease-out) both, login-respira 22s ease-in-out 1s infinite alternate;
+  transform-origin: 50% 45%;
+}
+@keyframes login-respira {
+  from { transform: scale(1); }
+  to   { transform: scale(1.035); }
+}
+/* aresta do painel: luz verde fina, não borda chapada */
+@media (min-width: 1024px) {
+  .login-painel::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, hsl(173 100% 40% / 0.45) 50%, transparent);
+    box-shadow: 0 0 24px 2px hsl(173 100% 40% / 0.18);
+  }
+}
+@media (max-width: 1023px) {
+  .login-painel { padding-bottom: 2.5rem; }
+  .login-arte {
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+  }
+}
+
+/* Lado do formulário: papel mentolado com névoa vinda da arte + grão */
+.login-lado {
+  isolation: isolate;
+  background:
+    radial-gradient(700px 520px at 0% 50%, hsl(173 70% 42% / 0.16), transparent 65%),
+    radial-gradient(600px 420px at 100% 0%, hsl(190 60% 70% / 0.22), transparent 60%),
+    radial-gradient(500px 400px at 90% 100%, hsl(40 60% 85% / 0.35), transparent 60%),
+    hsl(var(--background));
+}
+.login-lado::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: 0.05;
+}
+
+/* Cartão de vidro */
+.login-cartao {
+  background:
+    linear-gradient(180deg, hsl(168 30% 98% / 0.92), hsl(168 22% 95% / 0.82));
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+          backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid hsl(168 30% 99% / 0.7);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.9),
+    0 1px 2px hsl(190 40% 12% / 0.06),
+    0 12px 28px -12px hsl(190 40% 12% / 0.16),
+    0 40px 80px -36px hsl(178 60% 18% / 0.32);
+  animation: fade-in-up 0.7s var(--ease-out) 0.1s both;
+}
+
+/* Campos */
+.login-campo {
+  background: hsl(168 18% 93%);
+  border: 1px solid hsl(var(--border));
+  box-shadow: inset 0 1px 2px hsl(190 30% 12% / 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.25s var(--ease-out), background-color 0.2s ease;
+}
+.login-campo:hover:not(:disabled) { border-color: hsl(175 20% 62%); }
+.login-campo:focus {
+  background: hsl(168 30% 98%);
+  border-color: hsl(var(--ring));
+  box-shadow:
+    inset 0 1px 2px hsl(190 30% 12% / 0.04),
+    0 0 0 4px hsl(var(--ring) / 0.16);
+}
+.login-campo:focus + .login-icone { color: hsl(var(--primary)); }
+.login-icone { transition: color 0.2s ease; }
+
+/* Botão principal: relevo + brilho que atravessa no hover */
+.login-entrar {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, hsl(172 90% 30%), hsl(177 100% 21%));
+  box-shadow:
+    inset 0 1px 0 hsl(170 80% 80% / 0.35),
+    inset 0 -1px 0 hsl(180 100% 10% / 0.4),
+    0 1px 2px hsl(180 60% 10% / 0.25),
+    0 10px 24px -10px hsl(175 100% 24% / 0.7);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.3s var(--ease-out), filter 0.2s ease;
+}
+.login-entrar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, hsl(170 90% 85% / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.9s var(--ease-out);
+}
+.login-entrar:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 hsl(170 80% 80% / 0.4),
+    inset 0 -1px 0 hsl(180 100% 10% / 0.4),
+    0 2px 4px hsl(180 60% 10% / 0.25),
+    0 16px 32px -12px hsl(175 100% 24% / 0.8);
+}
+.login-entrar:hover:not(:disabled)::after { transform: translateX(120%); }
+.login-entrar:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.login-entrar:focus-visible { outline: none; box-shadow: 0 0 0 4px hsl(var(--ring) / 0.3); }
+
+/* Avisos */
+.login-aviso-erro {
+  color: hsl(0 70% 38%);
+  background: hsl(0 80% 55% / 0.08);
+  border: 1px solid hsl(0 70% 50% / 0.22);
+}
+
 /* ── Movimento: respeita quem pediu menos animação ─────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

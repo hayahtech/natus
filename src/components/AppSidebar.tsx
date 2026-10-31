@@ -106,11 +106,11 @@ export function AppSidebar() {
             aria-pressed={theme === "dark"}
             className="shrink-0 rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
-            <img src="/natus-mark.png" alt="Natus" width={28} height={28} className="w-7 h-7 rounded-lg shadow-sm" />
+            <img src="/natus-mark.png" alt="Natus" width={36} height={36} className="w-9 h-9 rounded-[10px] shadow-sm transition-all group-data-[collapsible=icon]:w-7 group-data-[collapsible=icon]:h-7 group-data-[collapsible=icon]:rounded-lg" />
           </button>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="font-display font-bold text-sidebar-foreground text-sm leading-none">Natus</p>
+              <p className="font-display font-bold text-sidebar-foreground text-[15px] leading-none">Natus</p>
               <p className="text-[10px] text-sidebar-foreground/65 mt-0.5">Gestão Pessoal</p>
             </div>
           )}

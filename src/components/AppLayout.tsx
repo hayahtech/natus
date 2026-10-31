@@ -69,9 +69,7 @@ export function AppLayout() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background natus-gradient">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
-            <span className="text-white font-black text-lg">N</span>
-          </div>
+          <img src="/natus-mark.png" alt="Natus" width={40} height={40} className="w-10 h-10 rounded-xl shadow-lg" />
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-muted-foreground">Carregando Natus...</p>
         </div>

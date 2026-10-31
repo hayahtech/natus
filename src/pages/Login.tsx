@@ -91,9 +91,7 @@ export default function Login() {
         {/* Logo e tagline */}
         <div className="relative z-10 p-10 pt-14">
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-11 h-11 rounded-xl bg-primary-foreground/20 flex items-center justify-center font-bold text-primary-foreground text-base border border-primary-foreground/30">
-              N
-            </div>
+            <img src="/natus-mark.png" alt="" width={44} height={44} className="w-11 h-11 rounded-xl border border-primary-foreground/30" />
             <span className="text-lg font-bold tracking-wide text-primary-foreground">Natus Finanças</span>
           </div>
           <h1 className="text-3xl font-bold leading-snug text-primary-foreground mb-3">
@@ -129,9 +127,7 @@ export default function Login() {
           {/* Cabeçalho */}
           <div className="mb-8 text-center">
             <div className="lg:hidden flex items-center justify-center gap-2 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <BarChart3 className="h-5 w-5 text-primary" />
-              </div>
+              <img src="/natus-mark.png" alt="" width={40} height={40} className="w-10 h-10 rounded-xl" />
               <span className="font-bold text-base text-foreground">Natus Finanças</span>
             </div>
 

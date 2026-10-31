@@ -98,9 +98,7 @@ export function AppSidebar() {
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <SidebarHeader className="p-0">
         <div className="flex items-center gap-3 px-3 py-3 border-b border-sidebar-border">
-          <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shrink-0 shadow-sm">
-            <span className="text-white font-black text-xs">N</span>
-          </div>
+          <img src="/natus-mark.png" alt="Natus" width={28} height={28} className="w-7 h-7 rounded-lg shrink-0 shadow-sm" />
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">

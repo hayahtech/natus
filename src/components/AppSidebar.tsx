@@ -157,12 +157,12 @@ export function AppSidebar() {
                           to={item.to}
                           className={
                             isLime && !active
-                              ? "text-lime-600 dark:text-lime-400 hover:text-lime-700 dark:hover:text-lime-300 hover:bg-lime-500/10 transition-colors"
+                              ? "text-lime-600 hover:text-lime-700 hover:bg-lime-500/10 transition-colors"
                               : "hover:text-sidebar-primary hover:bg-sidebar-primary/10 transition-colors"
                           }
                         >
                           <item.icon
-                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600 dark:text-lime-400" : ""}`}
+                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600" : ""}`}
                           />
                           {!collapsed && (
                             <span className={isLime && !active ? "font-bold tracking-wide" : ""}>

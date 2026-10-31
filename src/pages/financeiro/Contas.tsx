@@ -546,11 +546,11 @@ export default function Contas() {
             <div className="grid grid-cols-1 gap-2 text-xs">
               <div className="flex gap-2 p-2 rounded-lg bg-blue-500/10 border border-blue-200/20">
                 <AlertCircle className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-blue-700 dark:text-blue-300">PDF: OCR para extrair dados automaticamente</p>
+                <p className="text-blue-700">PDF: OCR para extrair dados automaticamente</p>
               </div>
               <div className="flex gap-2 p-2 rounded-lg bg-green-500/10 border border-green-200/20">
                 <AlertCircle className="h-4 w-4 text-green-600 shrink-0 mt-0.5" />
-                <p className="text-green-700 dark:text-green-300">CSV/Excel: Mapeie as colunas data, descrição e valor</p>
+                <p className="text-green-700">CSV/Excel: Mapeie as colunas data, descrição e valor</p>
               </div>
             </div>
           </div>

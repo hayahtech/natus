@@ -223,8 +223,8 @@ export default function MinhaConta() {
                   <span
                     className={[
                       "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium",
-                      entry.operacao === "INSERT" && "bg-green-500/10 text-green-600 dark:text-green-400",
-                      entry.operacao === "UPDATE" && "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+                      entry.operacao === "INSERT" && "bg-green-500/10 text-green-600",
+                      entry.operacao === "UPDATE" && "bg-blue-500/10 text-blue-600",
                       entry.operacao === "DELETE" && "bg-destructive/10 text-destructive",
                     ]
                       .filter(Boolean)

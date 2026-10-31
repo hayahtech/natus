@@ -1,3 +1,4 @@
+import type React from "react";
 import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -19,22 +20,23 @@ export type HeroVariant =
   | "orange-amber"     // DoacoesExercicio
   | "fuchsia-purple";  // GastosPorPessoa
 
-const GRADIENT: Record<HeroVariant, string> = {
-  "purple-pink":   "bg-gradient-to-br from-purple-600 via-pink-500 to-rose-500",
-  "emerald-teal":  "bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600",
-  "amber-orange":  "bg-gradient-to-br from-amber-500 via-orange-500 to-red-400",
-  "green-emerald": "bg-gradient-to-br from-green-600 via-emerald-500 to-teal-500",
-  "indigo-blue":   "bg-gradient-to-br from-indigo-600 via-blue-500 to-cyan-500",
-  "rose-fuchsia":  "bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600",
-  "violet-purple": "bg-gradient-to-br from-violet-600 via-purple-500 to-indigo-500",
-  "red-rose":      "bg-gradient-to-br from-red-600 via-rose-500 to-orange-500",
-  "blue-violet":   "bg-gradient-to-br from-blue-600 via-indigo-500 to-violet-500",
-  "teal-cyan":     "bg-gradient-to-br from-teal-600 via-cyan-500 to-blue-500",
-  "amber-lime":    "bg-gradient-to-br from-amber-500 via-yellow-500 to-lime-500",
-  "cyan-sky":      "bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-500",
-  "slate-zinc":    "bg-gradient-to-br from-slate-600 via-slate-500 to-zinc-500",
-  "orange-amber":  "bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400",
-  "fuchsia-purple":"bg-gradient-to-br from-fuchsia-600 via-pink-500 to-purple-500",
+// Matiz de partida, matiz de chegada e saturação — o CSS (.hero-surface) monta a malha
+const TOM: Record<HeroVariant, [number, number, string]> = {
+  "purple-pink":    [278, 336, "62%"],
+  "emerald-teal":   [158, 190, "66%"],
+  "amber-orange":   [36,  14,  "82%"],
+  "green-emerald":  [140, 166, "58%"],
+  "indigo-blue":    [234, 200, "64%"],
+  "rose-fuchsia":   [346, 302, "64%"],
+  "violet-purple":  [258, 286, "56%"],
+  "red-rose":       [2,   340, "68%"],
+  "blue-violet":    [212, 258, "66%"],
+  "teal-cyan":      [176, 198, "70%"],
+  "amber-lime":     [40,  78,  "70%"],
+  "cyan-sky":       [188, 206, "72%"],
+  "slate-zinc":     [214, 232, "18%"],
+  "orange-amber":   [24,  42,  "84%"],
+  "fuchsia-purple": [300, 270, "56%"],
 };
 
 interface HeroCardProps {
@@ -59,14 +61,11 @@ export function HeroCard({
   return (
     <div
       className={cn(
-        GRADIENT[variant],
-        "rounded-2xl p-6 shadow-xl border-none relative overflow-hidden animate-fade-in-up",
+        "hero-surface rounded-2xl p-6 animate-fade-in-up",
         className
       )}
+      style={{ "--h1": TOM[variant][0], "--h2": TOM[variant][1], "--s": TOM[variant][2] } as React.CSSProperties}
     >
-      {/* Brilho decorativo no canto */}
-      <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-white/10 -translate-y-16 translate-x-16 blur-2xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-black/10 translate-y-10 -translate-x-8 blur-xl pointer-events-none" />
 
       <div className="relative z-10">
         {/* Header */}
@@ -82,7 +81,7 @@ export function HeroCard({
         </div>
 
         {/* Valor principal */}
-        <div className="font-mono-numbers text-3xl font-black text-white mb-4 leading-tight drop-shadow-sm">
+        <div className="font-mono-numbers text-3xl font-medium tracking-tight text-white mb-4 leading-tight [text-shadow:0_1px_12px_rgb(0_0_0/0.18)]">
           {value}
         </div>
 
@@ -92,7 +91,7 @@ export function HeroCard({
             {badges.map((badge, i) => (
               <span
                 key={i}
-                className="text-xs bg-white/20 backdrop-blur-sm text-white px-3 py-1 rounded-full font-medium border border-white/10"
+                className="text-xs bg-white/15 backdrop-blur-md text-white px-3 py-1 rounded-full font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_0_0_1px_rgb(255_255_255/0.12)]"
               >
                 {badge}
               </span>

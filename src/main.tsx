@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./index.css";
 import App from "./App";
 import { registerSW } from "virtual:pwa-register";
+import { ligarHolofote } from "./lib/holofote";
 
 // App instalável: quando um deploy novo termina de baixar, recarrega sozinho.
 // Sem isso a primeira visita depois do deploy ainda mostrava a versão antiga do cache.
@@ -19,5 +20,7 @@ registerSW({
     if (registro) setInterval(() => registro.update(), UMA_HORA);
   },
 });
+
+ligarHolofote();
 
 createRoot(document.getElementById("root")!).render(<App />);

@@ -71,7 +71,7 @@ const tooltipStyle = {
   fontSize: "12px",
   color: "hsl(var(--foreground))",
   boxShadow: "0 8px 24px rgb(0 0 0 / 0.12)",
-  fontFamily: "'Niramit', sans-serif",
+  fontFamily: "'Switzer', sans-serif",
 };
 
 interface KpiProps {
@@ -266,8 +266,8 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.6} />
-                <XAxis dataKey="mes" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontFamily: "'Niramit', sans-serif" }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'Niramit', sans-serif" }} tickLine={false} axisLine={false} />
+                <XAxis dataKey="mes" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontFamily: "'Switzer', sans-serif" }} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'IBM Plex Mono Variable', 'IBM Plex Mono', monospace" }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [fmt(v), ""]} />
                 <Area type="monotone" dataKey="receitas" name="Receitas" stroke="hsl(239,84%,62%)" strokeWidth={2.5} fill="url(#gRec)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
                 <Area type="monotone" dataKey="despesas" name="Despesas" stroke="hsl(0,84%,60%)" strokeWidth={2.5} fill="url(#gDesp)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />

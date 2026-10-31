@@ -86,7 +86,7 @@ export function AppLayout() {
       <div className="min-h-screen flex w-full natus-gradient">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center border-b border-border px-4 bg-card/80 backdrop-blur-sm shrink-0">
+          <header className="h-14 flex items-center border-b border-border/70 px-4 bg-background/55 backdrop-blur-xl backdrop-saturate-150 shrink-0 sticky top-0 z-30">
             <SidebarTrigger className="mr-3" aria-label="Alternar sidebar" />
             <div className="flex-1 min-w-0">
               {crumb ? (

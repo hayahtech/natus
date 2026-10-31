@@ -15,3 +15,10 @@ Regras gerais do Natus estão na linha `natus/` do `on/CLAUDE.md` (workspace). A
 - `font-bold`/`extrabold`/`black` estão mapeados para **600** no `tailwind.config.ts` (nenhuma das quatro fontes passa disso no padrão). Dentro de `.font-relatorio`, negrito de texto cai para 500.
 - Página nova de relatório ou extrato: pôr `font-relatorio` no contêiner raiz. Controles (botão, campo, select) continuam em Switzer automaticamente.
 - Valor monetário fora de tabela: usar `.font-mono-numbers` ou `font-mono tabular-nums`.
+
+## Modos e superfícies (31/10/2026)
+
+- Dois modos: **Linho** (claro, `:root`) e **Grafite** (classe `.dark`: pedra quente em tom médio-baixo, texto escuro). Nunca modo escuro. O `prefers-color-scheme: dark` abre no Grafite. Troca pelo logo da sidebar.
+- A sidebar usa a mesma família de cor do modo (`--sidebar-background`). Os componentes `SidebarHeader`/`SidebarContent`/`SidebarFooter` não podem pintar fundo próprio.
+- ⛔ **Nada de borda/faixa lateral colorida em card.** Cor semântica = luz tingida no canto (`--tone` em `.neon-card-*`, `--k*` em `.kpi-*`).
+- Efeitos centralizados no `src/index.css`: holofote que segue o cursor (`src/lib/holofote.ts` → `--mx/--my`), sombra tingida em 3 camadas, grão global, hero com malha de cor (`.hero-surface`, matizes em `HeroCard.tsx`), botão com relevo (`.btn-relevo`). `prefers-reduced-motion` desliga o movimento.

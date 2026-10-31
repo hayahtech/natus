@@ -20,7 +20,7 @@ interface NavItem {
   to: string;
   label: string;
   icon: React.ElementType;
-  highlight?: "primary" | "lime";  // estilo especial
+  destaque?: boolean;  // item em evidência na cor primária
 }
 
 interface NavGroup {
@@ -37,7 +37,7 @@ const NAV: NavGroup[] = [
       { to: "/contas",            label: "Contas Bancárias",  icon: Building2      },
       { to: "/recorrentes",       label: "Recorrentes",       icon: Repeat         },
       { to: "/regras-categoria",  label: "Auto-categorização",icon: Tag            },
-      { to: "/importar-extrato",  label: "Importar Extrato",  icon: FileUp, highlight: "lime" },
+      { to: "/importar-extrato",  label: "Importar Extrato",  icon: FileUp, destaque: true },
     ],
   },
   {
@@ -101,8 +101,8 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={toggleTheme}
-            title={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
-            aria-label={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
+            title={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Grafite"}
+            aria-label={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Grafite"}
             aria-pressed={theme === "dark"}
             className="shrink-0 rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
@@ -111,7 +111,7 @@ export function AppSidebar() {
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="font-display font-bold text-sidebar-foreground text-sm leading-none">Natus</p>
-              <p className="text-[10px] text-sidebar-foreground/45 mt-0.5">Gestão Pessoal</p>
+              <p className="text-[10px] text-sidebar-foreground/65 mt-0.5">Gestão Pessoal</p>
             </div>
           )}
         </div>
@@ -148,7 +148,7 @@ export function AppSidebar() {
               <SidebarMenu>
                 {group.items.map(item => {
                   const active = isActive(item.to);
-                  const isLime = item.highlight === "lime";
+                  const emDestaque = item.destaque && !active;
 
                   return (
                     <SidebarMenuItem key={item.to}>
@@ -156,16 +156,16 @@ export function AppSidebar() {
                         <NavLink
                           to={item.to}
                           className={
-                            isLime && !active
-                              ? "text-lime-600 hover:text-lime-700 hover:bg-lime-500/10 transition-colors"
-                              : "hover:text-sidebar-primary hover:bg-sidebar-primary/10 transition-colors"
+                            emDestaque
+                              ? "text-sidebar-primary font-semibold"
+                              : ""
                           }
                         >
                           <item.icon
-                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600" : ""}`}
+                            className="h-4 w-4"
                           />
                           {!collapsed && (
-                            <span className={isLime && !active ? "font-bold tracking-wide" : ""}>
+                            <span>
                               {item.label}
                             </span>
                           )}

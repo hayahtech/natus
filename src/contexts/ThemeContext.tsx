@@ -12,7 +12,9 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem("natus-theme");
-    return (stored === "dark" || stored === "light") ? stored : "light";
+    if (stored === "dark" || stored === "light") return stored;
+    // sistema em modo escuro → abre no Grafite (tom intermediário, nunca escuro)
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
 
   useEffect(() => {

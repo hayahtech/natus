@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import {
-  mockConsorcios, Consorcio, ConsorcioStatus,
+  type Consorcio, type ConsorcioStatus,
   consorcioStatusLabels, consorcioStatusColors,
-} from "@/data/patrimonio-mock";
+} from "@/data/consorcio-tipos";
+import { useRegistros } from "@/hooks/useRegistros";
+import { toast } from "@/hooks/use-toast";
 
 const fmtDate = (d: string) => { const [y, m, day] = d.split("-"); return `${day}/${m}/${y}`; };
 
@@ -104,8 +106,54 @@ function SimuladorLance({ consorcio }: { consorcio?: Consorcio }) {
 }
 
 // ── Form ──
-function NovoConsorcioForm({ onClose }: { onClose: () => void }) {
+type BemTipo = Consorcio["tipoBem"];
+type FormaContemplacao = NonNullable<Consorcio["contemplacao"]>["forma"];
+
+function NovoConsorcioForm({ onClose, onSave, salvando }: {
+  onClose: () => void;
+  onSave: (c: Omit<Consorcio, "id">) => void;
+  salvando: boolean;
+}) {
+  const [administradora, setAdministradora] = useState("");
+  const [grupo, setGrupo] = useState("");
+  const [cota, setCota] = useState("");
+  const [bem, setBem] = useState<BemTipo>("veiculo");
+  const [credito, setCredito] = useState("");
+  const [prazo, setPrazo] = useState("72");
+  const [parcelasPagas, setParcelasPagas] = useState("0");
+  const [taxa, setTaxa] = useState("");
+  const [taxaTipo, setTaxaTipo] = useState<"mensal" | "total">("total");
+  const [parcela, setParcela] = useState("");
+  const [dataInicio, setDataInicio] = useState(new Date().toISOString().slice(0, 10));
   const [contemplado, setContemplado] = useState(false);
+  const [forma, setForma] = useState<FormaContemplacao>("sorteio");
+  const [dataContemplacao, setDataContemplacao] = useState("");
+  const [valorLance, setValorLance] = useState("");
+  const [obs, setObs] = useState("");
+
+  const salvar = () => {
+    const valorCredito = parseFloat(credito) || 0;
+    const valorParcela = parseFloat(parcela) || 0;
+    const prazoMeses = parseInt(prazo) || 0;
+    if (!administradora || valorCredito <= 0 || valorParcela <= 0 || prazoMeses <= 0) {
+      toast({ title: "Preencha administradora, crédito, prazo e parcela", variant: "destructive" });
+      return;
+    }
+    const pagas = Math.min(parseInt(parcelasPagas) || 0, prazoMeses);
+    const lance = parseFloat(valorLance) || undefined;
+    onSave({
+      nome: `Consórcio ${bemLabels[bem]}${grupo ? ` — grupo ${grupo}` : ""}`,
+      administradora, tipoBem: bem, bemPretendido: bem, grupo, cota,
+      valorCredito, valorParcela, parcelaAtual: valorParcela,
+      prazoMeses, totalParcelas: prazoMeses, parcelasPagas: pagas,
+      taxaAdministracao: parseFloat(taxa) || 0, taxaTipo, dataInicio,
+      status: pagas >= prazoMeses ? "encerrado" : contemplado ? "contemplado" : "aguardando",
+      contemplado,
+      contemplacao: contemplado ? { forma, data: dataContemplacao || dataInicio, valorLance: lance } : undefined,
+      lance: contemplado ? lance : undefined,
+      observacoes: obs || undefined,
+    });
+  };
 
   return (
     <ScrollArea className="max-h-[70vh]">
@@ -113,38 +161,27 @@ function NovoConsorcioForm({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Administradora</Label>
-            <Input placeholder="Ex: Porto Seguro Consórcios" />
+            <Input value={administradora} onChange={e => setAdministradora(e.target.value)} placeholder="Ex: Porto Seguro Consórcios" />
           </div>
-          <div className="space-y-1.5">
-            <Label>Grupo</Label>
-            <Input placeholder="G-XXXX" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Cota</Label>
-            <Input placeholder="C-XXXX" />
-          </div>
+          <div className="space-y-1.5"><Label>Grupo</Label><Input value={grupo} onChange={e => setGrupo(e.target.value)} placeholder="G-XXXX" /></div>
+          <div className="space-y-1.5"><Label>Cota</Label><Input value={cota} onChange={e => setCota(e.target.value)} placeholder="C-XXXX" /></div>
           <div className="space-y-1.5">
             <Label>Bem pretendido</Label>
-            <Select defaultValue="veiculo">
+            <Select value={bem} onValueChange={v => setBem(v as BemTipo)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(bemLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label>Valor do crédito</Label>
-            <Input type="number" placeholder="0,00" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Prazo (meses)</Label>
-            <Input type="number" defaultValue={72} />
-          </div>
+          <div className="space-y-1.5"><Label>Valor do crédito</Label><Input type="number" value={credito} onChange={e => setCredito(e.target.value)} placeholder="0,00" /></div>
+          <div className="space-y-1.5"><Label>Prazo (meses)</Label><Input type="number" value={prazo} onChange={e => setPrazo(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label>Parcelas já pagas</Label><Input type="number" value={parcelasPagas} onChange={e => setParcelasPagas(e.target.value)} /></div>
           <div className="space-y-1.5">
             <Label>Taxa de administração (%)</Label>
             <div className="flex gap-2">
-              <Input type="number" step="0.1" className="flex-1" />
-              <Select defaultValue="total">
+              <Input type="number" step="0.1" className="flex-1" value={taxa} onChange={e => setTaxa(e.target.value)} />
+              <Select value={taxaTipo} onValueChange={v => setTaxaTipo(v as "mensal" | "total")}>
                 <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="total">% total</SelectItem>
@@ -153,14 +190,8 @@ function NovoConsorcioForm({ onClose }: { onClose: () => void }) {
               </Select>
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label>Fundo de reserva (%)</Label>
-            <Input type="number" step="0.1" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Parcela atual</Label>
-            <Input type="number" placeholder="0,00" />
-          </div>
+          <div className="space-y-1.5"><Label>Parcela atual</Label><Input type="number" value={parcela} onChange={e => setParcela(e.target.value)} placeholder="0,00" /></div>
+          <div className="space-y-1.5"><Label>Data de início</Label><Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} /></div>
         </div>
 
         <Separator />
@@ -172,30 +203,28 @@ function NovoConsorcioForm({ onClose }: { onClose: () => void }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Forma</Label>
-              <Select defaultValue="sorteio">
+              <Select value={forma} onValueChange={v => setForma(v as FormaContemplacao)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sorteio">Sorteio</SelectItem>
                   <SelectItem value="lance_livre">Lance livre</SelectItem>
                   <SelectItem value="lance_fixo">Lance fixo</SelectItem>
-                  <SelectItem value="lance_embutido">Lance embutido</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5"><Label>Data da contemplação</Label><Input type="date" /></div>
-            <div className="space-y-1.5"><Label>Valor do lance</Label><Input type="number" /></div>
-            <div className="space-y-1.5"><Label>Data de aquisição do bem</Label><Input type="date" /></div>
+            <div className="space-y-1.5"><Label>Data da contemplação</Label><Input type="date" value={dataContemplacao} onChange={e => setDataContemplacao(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Valor do lance</Label><Input type="number" value={valorLance} onChange={e => setValorLance(e.target.value)} /></div>
           </div>
         )}
 
         <div className="space-y-1.5">
           <Label>Observações</Label>
-          <Textarea rows={2} />
+          <Textarea rows={2} value={obs} onChange={e => setObs(e.target.value)} />
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t">
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={onClose} className="gap-1"><Layers className="h-4 w-4" /> Salvar Consórcio</Button>
+          <Button onClick={salvar} disabled={salvando} className="gap-1"><Layers className="h-4 w-4" /> Salvar Consórcio</Button>
         </div>
       </div>
     </ScrollArea>
@@ -204,10 +233,18 @@ function NovoConsorcioForm({ onClose }: { onClose: () => void }) {
 
 // ── Main ──
 export default function Consorcios() {
-  const [items] = useState(mockConsorcios);
+  const { itens: items, criar } = useRegistros<Consorcio>("consorcio");
   const [showForm, setShowForm] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
-  const [selectedSim, setSelectedSim] = useState<Consorcio | undefined>(items.find(c => c.status === "aguardando"));
+  const [selectedSimId, setSelectedSimId] = useState<string | undefined>();
+  const selectedSim = items.find(c => c.id === selectedSimId) ?? items.find(c => c.status === "aguardando");
+  const setSelectedSim = (c: Consorcio | undefined) => setSelectedSimId(c?.id);
+
+  const salvarConsorcio = (c: Omit<Consorcio, "id">) =>
+    criar.mutate(c, {
+      onSuccess: () => { setShowForm(false); toast({ title: "Consórcio salvo" }); },
+      onError: (e) => toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" }),
+    });
 
   const filtered = useMemo(() => {
     if (filterStatus === "todos") return items;
@@ -229,7 +266,7 @@ export default function Consorcios() {
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader><DialogTitle>Cadastrar Consórcio</DialogTitle></DialogHeader>
-            <NovoConsorcioForm onClose={() => setShowForm(false)} />
+            <NovoConsorcioForm onClose={() => setShowForm(false)} onSave={salvarConsorcio} salvando={criar.isPending} />
           </DialogContent>
         </Dialog>
       </div>

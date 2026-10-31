@@ -105,14 +105,18 @@ export function useAddAporte() {
   return useMutation({
     mutationFn: async ({ metaId, aporte }: { metaId: string; aporte: Omit<AporteMeta, "id"> }) => {
       checkRateLimit("api:write");
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Usuário não autenticado");
+      // user_id é NOT NULL e a tabela não tem trigger que preencha (diferente de metas/contas)
       const { data, error } = await supabase
         .from("natus_aportes_meta")
-        .insert([{ ...aporte, meta_id: metaId }])
+        .insert([{ ...aporte, observacao: aporte.observacao ?? null, meta_id: metaId, user_id: user.id }])
         .select()
         .single();
       if (error) throw new Error(error.message);
 
-      await supabase.rpc("natus_incrementar_valor_meta", { p_meta_id: metaId, p_valor: aporte.valor });
+      const { error: rpcError } = await supabase.rpc("natus_incrementar_valor_meta", { p_meta_id: metaId, p_valor: aporte.valor });
+      if (rpcError) throw new Error(rpcError.message);
       return { metaId, aporte: data as AporteMeta };
     },
     onSuccess: ({ metaId, aporte }) => {

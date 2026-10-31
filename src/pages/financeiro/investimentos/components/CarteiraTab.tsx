@@ -18,7 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { benchmarkData } from "../data/mock";
 import type { CompositionEntry } from "../hooks/useInvestmentMetrics";
 import { CLASSES, classColors, fmtPct, type Investment } from "../types";
 
@@ -69,27 +68,6 @@ export function CarteiraTab({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Evolução vs Benchmarks</CardTitle>
-            <CardDescription>Base 100</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={320}>
-              <LineChart data={benchmarkData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
-                <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" domain={[98, "auto"]} />
-                <Tooltip />
-                <Legend />
-                <Line type="monotone" dataKey="carteira" stroke="hsl(var(--primary))" strokeWidth={2.5} name="Carteira" dot={false} />
-                <Line type="monotone" dataKey="cdi" stroke="hsl(var(--info))" strokeWidth={1.5} strokeDasharray="5 5" name="CDI" dot={false} />
-                <Line type="monotone" dataKey="ipca" stroke="hsl(var(--warning))" strokeWidth={1.5} strokeDasharray="5 5" name="IPCA" dot={false} />
-                <Line type="monotone" dataKey="ibov" stroke="hsl(var(--destructive))" strokeWidth={1.5} strokeDasharray="5 5" name="IBOV" dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
       </div>
 
       <Card>

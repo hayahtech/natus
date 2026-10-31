@@ -52,6 +52,11 @@ export interface ActualSpending {
 
 export type SplitMethod = "50/50" | "proporcional" | "personalizado";
 
+// Ponto de partida do método "personalizado" (50/50 por categoria)
+export const DEFAULT_SPLIT_RULES: ExpenseSplitRule[] = [
+  "Moradia", "Alimentação", "Transporte", "Saúde", "Educação filhos", "Lazer",
+].map((category) => ({ category, member1Pct: 50, member2Pct: 50 }));
+
 export const CHILD_CATEGORIES = ["Lanche", "Brinquedo", "Jogo", "Escola", "Transporte", "Outro"] as const;
 
 export const RELATION_LABELS: Record<string, string> = {

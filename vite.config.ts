@@ -10,6 +10,11 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: [path.resolve(__dirname, "./src/test/setup.ts")],
+    // Testes nunca falam com o Supabase real; valores fictícios só para o client carregar (CI não tem .env)
+    env: {
+      VITE_SUPABASE_URL: "https://placeholder.supabase.co",
+      VITE_SUPABASE_ANON_KEY: "placeholder-key",
+    },
     exclude: ["**/node_modules/**", "**/dist/**", "**/e2e/**"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -25,6 +30,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
+      // Manifest no modo dev só no E2E; no dev normal o service worker atrapalha o HMR
+      devOptions: { enabled: process.env.NATUS_E2E === "1" },
       includeAssets: ["natus-icon.svg", "apple-touch-icon.svg"],
       workbox: {
         navigateFallback: "/index.html",

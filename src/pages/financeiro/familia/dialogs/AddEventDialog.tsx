@@ -5,23 +5,39 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
+import type { FamilyEvent } from "../types";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSave: (event: Omit<FamilyEvent, "id">) => Promise<void>;
 }
 
-export function AddEventDialog({ open, onOpenChange }: Props) {
+export function AddEventDialog({ open, onOpenChange, onSave }: Props) {
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<string>("aniversario");
   const [date, setDate] = useState("");
   const [budget, setBudget] = useState("");
 
-  const submit = () => {
-    onOpenChange(false);
-    toast({ title: "Evento criado", description: `${name} adicionado ao planejamento.` });
-    setName("");
-    setBudget("");
+  const submit = async () => {
+    const orcamento = parseFloat(budget) || 0;
+    if (!name.trim() || !date || orcamento <= 0) {
+      toast({ title: "Preencha nome, data e orçamento", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({ name: name.trim(), type: type as FamilyEvent["type"], date, budget: orcamento, spent: 0, items: [] });
+      onOpenChange(false);
+      toast({ title: "Evento criado", description: `${name} adicionado ao planejamento.` });
+      setName("");
+      setBudget("");
+    } catch (e) {
+      toast({ title: "Não foi possível salvar", description: (e as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -69,7 +85,7 @@ export function AddEventDialog({ open, onOpenChange }: Props) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={submit}>Criar</Button>
+          <Button onClick={submit} disabled={saving}>Criar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

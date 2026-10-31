@@ -24,6 +24,8 @@ export default defineConfig({
     command: `npm run dev -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
+    // Liga o manifest/PWA no modo dev só durante o E2E (ver vite.config.ts)
+    env: { NATUS_E2E: "1" },
     timeout: 120_000,
     stdout: "pipe",
     stderr: "pipe",

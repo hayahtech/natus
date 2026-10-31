@@ -9,6 +9,8 @@ test.describe("LGPD — privacidade e exclusão de conta", () => {
 
   test("política contém informações sobre direitos do titular (Art. 18)", async ({ page }) => {
     await page.goto("/privacidade");
+    // A página é carregada sob demanda: espera o título antes de ler o texto
+    await expect(page.getByText(/Política de Privacidade/i).first()).toBeVisible({ timeout: 15_000 });
     // Direitos mínimos da LGPD devem estar mencionados
     const body = page.locator("main, article, body").first();
     const text = await body.innerText();

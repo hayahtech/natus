@@ -1,5 +1,7 @@
 import { BarChart3, Plus } from "lucide-react";
 import { useState } from "react";
+import { toast } from "@/hooks/use-toast";
+import { useRegistros } from "@/hooks/useRegistros";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { HeroCard } from "@/components/HeroCard";
@@ -9,7 +11,6 @@ import { CarteiraTab } from "./investimentos/components/CarteiraTab";
 import { DiversificacaoTab } from "./investimentos/components/DiversificacaoTab";
 import { LiquidezTab } from "./investimentos/components/LiquidezTab";
 import { RentabilidadeTab } from "./investimentos/components/RentabilidadeTab";
-import { mockInvestments } from "./investimentos/data/mock";
 import { InvestmentDetailDialog } from "./investimentos/dialogs/InvestmentDetailDialog";
 import { NewInvestmentDialog } from "./investimentos/dialogs/NewInvestmentDialog";
 import { useInvestmentMetrics } from "./investimentos/hooks/useInvestmentMetrics";
@@ -17,7 +18,7 @@ import { DEFAULT_TARGET_ALLOCATION, fmtPct, type Investment } from "./investimen
 
 export default function Investimentos() {
   const { isEmpresarial } = useProfile();
-  const [investments, setInvestments] = useState<Investment[]>(mockInvestments);
+  const { itens: investments, criar, isLoading } = useRegistros<Investment>("investimento");
   const [showForm, setShowForm] = useState(false);
   const [selectedInv, setSelectedInv] = useState<Investment | null>(null);
   const [filterClass, setFilterClass] = useState("all");
@@ -52,11 +53,16 @@ export default function Investimentos() {
         label="Patrimônio investido"
         value={fmt(metrics.totalCurrent)}
         badges={[
-          `Rentabilidade no mês: ${fmt(metrics.monthReturn)} (${fmtPct(1.2)})`,
-          `Rentabilidade no ano: ${fmt(metrics.yearReturn)} (${fmtPct(6.9)})`,
+          `${investments.length} investimento${investments.length !== 1 ? "s" : ""}`,
+          `Total aplicado: ${fmt(metrics.totalApplied)}`,
           `Retorno total: ${fmt(metrics.totalReturn)} (${fmtPct(metrics.totalReturnPct)})`,
         ]}
       />
+
+      {isLoading && <p className="text-sm text-muted-foreground">Carregando investimentos…</p>}
+      {!isLoading && investments.length === 0 && (
+        <p className="text-sm text-muted-foreground">Nenhum investimento cadastrado. Clique em "Novo Investimento" para começar.</p>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
@@ -106,7 +112,11 @@ export default function Investimentos() {
       <NewInvestmentDialog
         open={showForm}
         onOpenChange={setShowForm}
-        onCreate={(inv) => setInvestments((prev) => [...prev, inv])}
+        onCreate={(inv) =>
+          criar.mutate(inv, {
+            onError: (e) => toast({ title: "Não foi possível salvar o investimento", description: e.message, variant: "destructive" }),
+          })
+        }
       />
     </div>
   );

@@ -58,7 +58,7 @@ export function parseCSV(csv: string, corretora: string): ParseResult {
   const linhas = csv.trim().split("\n");
   const operacoes: OperacaoBolsaForm[] = [];
   const erros: string[] = [];
-  let data = extrairDataNota(csv);
+  const data = extrairDataNota(csv);
 
   // Ignorar cabeçalho (primeira linha)
   const comecaEm = linhas[0]?.toLowerCase().includes("ativo") ? 1 : 0;
@@ -111,7 +111,7 @@ export function parseCSV(csv: string, corretora: string): ParseResult {
 export function parseHTML(html: string, corretora: string): ParseResult {
   const operacoes: OperacaoBolsaForm[] = [];
   const erros: string[] = [];
-  let data = extrairDataNota(html);
+  const data = extrairDataNota(html);
 
   // Remove espaços extras e quebras de linha
   const texto = html.replace(/\s+/g, " ");

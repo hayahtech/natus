@@ -33,8 +33,9 @@ export function useInvestmentMetrics(investments: Investment[]): InvestmentMetri
     const totalCurrent = investments.reduce((s, i) => s + i.current_value, 0);
     const totalReturn = totalCurrent - totalApplied;
     const totalReturnPct = totalApplied > 0 ? (totalReturn / totalApplied) * 100 : 0;
-    const monthReturn = totalCurrent * 0.012;
-    const yearReturn = totalCurrent * 0.069;
+    // Sem histórico de cotas não dá para separar o retorno do mês/ano: fica 0 até existir esse dado
+    const monthReturn = 0;
+    const yearReturn = 0;
 
     const compositionData: CompositionEntry[] = Object.keys(CLASSES)
       .map((cls) => {

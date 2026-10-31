@@ -23,13 +23,48 @@ import { ptBR } from "date-fns/locale";
 import { CalendarIcon, Plus, Target, TrendingUp, CheckCircle2, Wallet, ArrowLeft, Share2, PiggyBank, AlertTriangle, CheckCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Area, AreaChart } from "recharts";
-import { mockMetas, metaEmojis, metaCategories, metaColors, averageMonthlyExpenses, type MetaFinanceira } from "@/data/metas-mock";
-import { paymentInstruments } from "@/data/financeiro-mock";
+import { metaEmojis, metaCategories, metaColors, type MetaFinanceira } from "@/data/metas-config";
+import { useMetas, useCreateMeta, useAddAporte, useUpdateMeta } from "@/hooks/useMetas";
+import { useContas } from "@/hooks/useContas";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import type { MetaFinanceira as MetaDb } from "@/stores/metaStore";
+
+// Converte a meta do banco para o formato que a tela usa
+function toView(m: MetaDb): MetaFinanceira {
+  const aportes = [...m.aportes]
+    .sort((a, b) => a.data.localeCompare(b.data))
+    .map(a => ({ id: a.id, meta_id: m.id, date: a.data, amount: a.valor, instrument_id: a.instrumento, observation: a.observacao ?? "" }));
+  const concluida = m.status === "concluida";
+  return {
+    id: m.id, name: m.nome, emoji: m.emoji, category: m.categoria,
+    target_amount: m.valorAlvo, current_amount: m.valorAtual, instrument_id: m.instrumento,
+    target_date: m.dataAlvo, priority: m.prioridade, color: m.cor, observations: m.observacao ?? "",
+    created_at: aportes[0]?.date ?? format(new Date(), "yyyy-MM-dd"),
+    completed_at: concluida ? (aportes[aportes.length - 1]?.date ?? format(new Date(), "yyyy-MM-dd")) : null,
+    aportes,
+  };
+}
 
 
 export default function MetasFinanceiras() {
   const { isEmpresarial } = useProfile();
-  const [metas, setMetas] = useState<MetaFinanceira[]>(mockMetas);
+  const { data: metasDb = [], isLoading } = useMetas();
+  const metas = useMemo(() => metasDb.map(toView), [metasDb]);
+  const createMeta = useCreateMeta();
+  const addAporte = useAddAporte();
+  const updateMeta = useUpdateMeta();
+  const { data: contas = [] } = useContas();
+  const contasAtivas = contas.filter(c => c.ativa && c.tipo !== "cartao");
+  const { data: transacoes = [] } = useTransacoes();
+  // Média de despesas dos últimos 3 meses fechados (base da reserva de emergência)
+  const averageMonthlyExpenses = useMemo(() => {
+    const inicio = format(addMonths(new Date(), -3), "yyyy-MM-01");
+    const fim = format(new Date(), "yyyy-MM-01");
+    const total = transacoes
+      .filter(t => t.tipo === "despesa" && t.data >= inicio && t.data < fim)
+      .reduce((s, t) => s + Math.abs(t.valor), 0);
+    return total / 3;
+  }, [transacoes]);
   const [showForm, setShowForm] = useState(false);
   const [selectedMeta, setSelectedMeta] = useState<MetaFinanceira | null>(null);
   const [showAporteModal, setShowAporteModal] = useState(false);
@@ -72,50 +107,56 @@ export default function MetasFinanceiras() {
   const activeMetas = metas.filter(m => !m.completed_at);
   const completedMetas = metas.filter(m => m.completed_at);
   const totalToSave = activeMetas.reduce((s, m) => s + (m.target_amount - m.current_amount), 0);
-  const currentMonth = "2026-03";
+  const currentMonth = format(new Date(), "yyyy-MM");
   const savedThisMonth = metas.reduce((s, m) => s + m.aportes.filter(a => a.date.startsWith(currentMonth)).reduce((ss, a) => ss + a.amount, 0), 0);
 
   // Emergency reserve
   const emergencyMeta = metas.find(m => m.category === "Reserva de emergência" && !m.completed_at);
   const idealReserve = averageMonthlyExpenses * 6;
-  const reserveMonths = emergencyMeta ? Math.floor(emergencyMeta.current_amount / averageMonthlyExpenses) : 0;
+  const reserveMonths = emergencyMeta && averageMonthlyExpenses > 0 ? Math.floor(emergencyMeta.current_amount / averageMonthlyExpenses) : 0;
 
   const resetForm = () => {
     setFormName(""); setFormEmoji("🎯"); setFormCategory(""); setFormTarget(""); setFormInitial("");
     setFormInstrument(""); setFormDate(undefined); setFormPriority("media"); setFormColor(metaColors[0]); setFormObs("");
   };
 
-  const handleCreateMeta = () => {
+  const handleCreateMeta = async () => {
     const target = parseFloat(formTarget) || 0;
     const initial = parseFloat(formInitial) || 0;
     if (!formName || target <= 0) { toast({ title: "Preencha nome e valor da meta", variant: "destructive" }); return; }
-    const newMeta: MetaFinanceira = {
-      id: `meta-${Date.now()}`, name: formName, emoji: formEmoji, category: formCategory,
-      target_amount: target, current_amount: initial, instrument_id: formInstrument,
-      target_date: formDate ? format(formDate, "yyyy-MM-dd") : null,
-      priority: formPriority, color: formColor, observations: formObs,
-      created_at: format(new Date(), "yyyy-MM-dd"), completed_at: null,
-      aportes: initial > 0 ? [{ id: `ap-${Date.now()}`, meta_id: `meta-${Date.now()}`, date: format(new Date(), "yyyy-MM-dd"), amount: initial, instrument_id: formInstrument, observation: "Saldo inicial" }] : [],
-    };
-    setMetas(prev => [...prev, newMeta]);
-    setShowForm(false); resetForm();
-    toast({ title: "Meta criada com sucesso! 🎯" });
+    // data_alvo é obrigatória no banco: sem prazo informado, usa 12 meses à frente
+    const dataAlvo = format(formDate ?? addMonths(new Date(), 12), "yyyy-MM-dd");
+    try {
+      const meta = await createMeta.mutateAsync({
+        nome: formName, emoji: formEmoji, categoria: formCategory || "Outros",
+        valorAlvo: target, valorAtual: 0, dataAlvo, prioridade: formPriority, cor: formColor,
+        instrumento: formInstrument, observacao: formObs || undefined, status: "em_andamento",
+        aporteMensal: formMonthlySlider[0] || 0,
+      });
+      if (initial > 0) {
+        await addAporte.mutateAsync({ metaId: meta.id, aporte: { data: format(new Date(), "yyyy-MM-dd"), valor: initial, instrumento: formInstrument, observacao: "Saldo inicial" } });
+      }
+      setShowForm(false); resetForm();
+      toast({ title: "Meta criada com sucesso! 🎯" });
+    } catch (e) {
+      toast({ title: "Não foi possível criar a meta", description: (e as Error).message, variant: "destructive" });
+    }
   };
 
-  const handleAporte = () => {
+  const handleAporte = async () => {
     const amount = parseFloat(aporteAmount) || 0;
-    if (!aporteMetaId || amount <= 0) return;
-    setMetas(prev => prev.map(m => {
-      if (m.id !== aporteMetaId) return m;
-      const newAmount = m.current_amount + amount;
-      return {
-        ...m, current_amount: Math.min(newAmount, m.target_amount),
-        completed_at: newAmount >= m.target_amount ? format(new Date(), "yyyy-MM-dd") : null,
-        aportes: [...m.aportes, { id: `ap-${Date.now()}`, meta_id: m.id, date: format(aporteDate, "yyyy-MM-dd"), amount, instrument_id: aporteInstrument, observation: aporteObs }],
-      };
-    }));
-    setShowAporteModal(false); setAporteAmount(""); setAporteObs("");
-    toast({ title: `Aporte de ${fmt(amount)} registrado! ✅` });
+    const meta = metas.find(m => m.id === aporteMetaId);
+    if (!meta || amount <= 0) return;
+    try {
+      await addAporte.mutateAsync({ metaId: meta.id, aporte: { data: format(aporteDate, "yyyy-MM-dd"), valor: amount, instrumento: aporteInstrument, observacao: aporteObs || undefined } });
+      if (meta.current_amount + amount >= meta.target_amount) {
+        await updateMeta.mutateAsync({ id: meta.id, dados: { status: "concluida" } });
+      }
+      setShowAporteModal(false); setAporteAmount(""); setAporteObs("");
+      toast({ title: `Aporte de ${fmt(amount)} registrado! ✅` });
+    } catch (e) {
+      toast({ title: "Não foi possível registrar o aporte", description: (e as Error).message, variant: "destructive" });
+    }
   };
 
   const getMonthsRemaining = (meta: MetaFinanceira) => {
@@ -357,6 +398,10 @@ export default function MetasFinanceiras() {
       {/* Active goals */}
       <div>
         <h2 className="text-lg font-semibold text-foreground mb-3">Metas Ativas</h2>
+        {isLoading && <p className="text-sm text-muted-foreground">Carregando metas…</p>}
+        {!isLoading && activeMetas.length === 0 && (
+          <p className="text-sm text-muted-foreground">Nenhuma meta ainda. Clique em "Nova Meta" para criar a primeira.</p>
+        )}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {activeMetas.map(meta => {
             const pct = Math.round((meta.current_amount / meta.target_amount) * 100);
@@ -461,7 +506,7 @@ export default function MetasFinanceiras() {
             </div>
             <div><Label>Conta vinculada</Label>
               <Select value={formInstrument} onValueChange={setFormInstrument}><SelectTrigger className="mt-1"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>{paymentInstruments.filter(p => p.active && p.type !== "cartao_credito").map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+                <SelectContent>{contasAtivas.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent></Select>
             </div>
             <div>
               <Label>Data alvo (opcional)</Label>
@@ -507,7 +552,7 @@ export default function MetasFinanceiras() {
               </Card>
             )}
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={handleCreateMeta}>Criar Meta 🎯</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={handleCreateMeta} disabled={createMeta.isPending}>Criar Meta 🎯</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -526,11 +571,11 @@ export default function MetasFinanceiras() {
             <div><Label>Valor (R$)</Label><Input type="number" value={aporteAmount} onChange={e => setAporteAmount(e.target.value)} placeholder="0,00" className="mt-1" /></div>
             <div><Label>Conta de origem</Label>
               <Select value={aporteInstrument} onValueChange={setAporteInstrument}><SelectTrigger className="mt-1"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>{paymentInstruments.filter(p => p.active && p.type !== "cartao_credito").map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+                <SelectContent>{contasAtivas.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent></Select>
             </div>
             <div><Label>Observação</Label><Input value={aporteObs} onChange={e => setAporteObs(e.target.value)} className="mt-1" /></div>
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setShowAporteModal(false)}>Cancelar</Button><Button onClick={handleAporte}>Confirmar Aporte</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setShowAporteModal(false)}>Cancelar</Button><Button onClick={handleAporte} disabled={addAporte.isPending}>Confirmar Aporte</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

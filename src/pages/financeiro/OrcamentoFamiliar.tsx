@@ -1,5 +1,6 @@
 import { fmt } from "@/lib/format";
 import { useTransacoes } from "@/hooks/useTransacoes";
+import { blocoDe, ICONE_BLOCO } from "@/lib/categorias";
 import { anoMes, mediaMensal, resumoDoMes, ultimosMeses } from "@/lib/painel";
 import type { Transacao } from "@/stores/transacaoStore";
 import { useState, useMemo } from "react";
@@ -39,16 +40,6 @@ interface BudgetCategory {
 
 type BudgetMethod = "50-30-20" | "base-zero" | "personalizado";
 
-const DESEJOS = /lazer|restaur|delivery|stream|assinat|roupa|viag|presente|bar/i;
-const POUPANCA = /invest|meta|reserva|poupan|aporte/i;
-const ICONE: Record<BudgetCategory["block"], string> = { necessidades: "🏠", desejos: "🎉", poupanca: "💰" };
-
-function blocoDe(categoria: string): BudgetCategory["block"] {
-  if (POUPANCA.test(categoria)) return "poupanca";
-  if (DESEJOS.test(categoria)) return "desejos";
-  return "necessidades";
-}
-
 /** Gasto por categoria no mês; o "orçado" de referência é a média dos 3 meses anteriores. */
 function categoriasDoMes(txs: Transacao[], hoje: Date): BudgetCategory[] {
   const mes = anoMes(hoje);
@@ -63,7 +54,7 @@ function categoriasDoMes(txs: Transacao[], hoje: Date): BudgetCategory[] {
   const nomes = new Set([...gasto.keys(), ...ref.keys()]);
   return [...nomes].map((name) => {
     const block = blocoDe(name);
-    return { id: name, name, block, budgeted: Math.round((ref.get(name) ?? 0) * 100) / 100, spent: gasto.get(name) ?? 0, icon: ICONE[block] };
+    return { id: name, name, block, budgeted: Math.round((ref.get(name) ?? 0) * 100) / 100, spent: gasto.get(name) ?? 0, icon: ICONE_BLOCO[block] };
   }).sort((a, b) => b.spent - a.spent);
 }
 

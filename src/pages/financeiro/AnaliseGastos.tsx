@@ -1,5 +1,6 @@
 import { fmt } from "@/lib/format";
 import { useTransacoes } from "@/hooks/useTransacoes";
+import { blocoDe, ehAssinatura, ICONE_BLOCO } from "@/lib/categorias";
 import { anoMes, ultimosMeses } from "@/lib/painel";
 import type { Transacao } from "@/stores/transacaoStore";
 import { useState, useMemo } from "react";
@@ -25,11 +26,6 @@ interface SpendingCategory {
   months: Record<string, number>; // "2026-03": 1500
 }
 
-const DESEJOS = /lazer|restaur|delivery|stream|assinat|roupa|viag|presente|bar/i;
-const POUPANCA = /invest|meta|reserva|poupan|aporte/i;
-const ASSINATURA = /assinat|stream/i;
-const ICONE: Record<SpendingCategory["group"], string> = { necessidades: "🏠", desejos: "🎉", poupanca: "💰" };
-
 /** Despesas reais dos últimos 6 meses agrupadas por categoria. */
 function montarGastos(txs: Transacao[], hoje: Date) {
   const allMonths = ultimosMeses(hoje, 6);
@@ -45,11 +41,11 @@ function montarGastos(txs: Transacao[], hoje: Date) {
     if (t.tipo !== "despesa") continue;
     const mes = t.data.slice(0, 7);
     if (!allMonths.includes(mes)) continue;
-    const group: SpendingCategory["group"] = POUPANCA.test(t.categoria) ? "poupanca" : DESEJOS.test(t.categoria) ? "desejos" : "necessidades";
-    const c = mapa.get(t.categoria) ?? { name: t.categoria, group, icon: ICONE[group], months: {} };
+    const group = blocoDe(t.categoria);
+    const c = mapa.get(t.categoria) ?? { name: t.categoria, group, icon: ICONE_BLOCO[group], months: {} };
     c.months[mes] = (c.months[mes] ?? 0) + t.valor;
     mapa.set(t.categoria, c);
-    if (mes === ultimo && ASSINATURA.test(t.categoria)) subs.set(t.descricao, (subs.get(t.descricao) ?? 0) + t.valor);
+    if (mes === ultimo && ehAssinatura(t.categoria)) subs.set(t.descricao, (subs.get(t.descricao) ?? 0) + t.valor);
   }
   const subscriptions = [...subs.entries()].map(([name, value]) => ({ name, value }));
   return { spendingData: [...mapa.values()], allMonths, monthLabels, subscriptions };

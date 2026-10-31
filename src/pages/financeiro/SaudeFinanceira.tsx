@@ -1,23 +1,28 @@
 import { fmt } from "@/lib/format";
-import { useState } from "react";
+import { useMemo } from "react";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { useContas } from "@/hooks/useContas";
+import { useMetas } from "@/hooks/useMetas";
+import { useRegistros } from "@/hooks/useRegistros";
+import { calcularSaude, PESOS, type ChaveArea, type DividaSaude, type InvestimentoSaude, type SeguroSaude } from "@/lib/saude";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { Heart, ArrowRight, TrendingUp, Shield, PiggyBank, Wallet, BarChart3, Target } from "lucide-react";
+import { Heart, ArrowRight, Shield, PiggyBank, Wallet, BarChart3, Target } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
-import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from "recharts";
 
 
 interface Dimension {
-  key: string;
+  key: ChaveArea;
   label: string;
   shortLabel: string;
   weight: number;
-  score: number;
+  score: number | null;
+  base: string;
   icon: React.ReactNode;
   description: string;
   levels: string[];
@@ -31,20 +36,24 @@ interface ActionItem {
   buttonLabel: string;
 }
 
-// Sem histórico de score gravado ainda: a evolução só aparece quando houver medições reais.
-const scoreHistory: { month: string; score: number }[] = [];
+type ComId = { id: string };
 
 export default function SaudeFinanceira() {
   const { isEmpresarial } = useProfile();
   const navigate = useNavigate();
 
-  // Editable scores for each dimension
-  const [reservaScore, setReservaScore] = useState(63);
-  const [dividaScore, setDividaScore] = useState(75);
-  const [poupancaScore, setPoupancaScore] = useState(75);
-  const [investimentoScore, setInvestimentoScore] = useState(50);
-  const [planejamentoScore, setPlanejamentoScore] = useState(75);
-  const [protecaoScore, setProtecaoScore] = useState(50);
+  const { data: transacoes = [], isLoading: l1 } = useTransacoes();
+  const { data: contas = [], isLoading: l2 } = useContas();
+  const { data: metas = [], isLoading: l3 } = useMetas();
+  const { itens: dividas, isLoading: l4 } = useRegistros<DividaSaude & ComId>("divida");
+  const { itens: investimentos, isLoading: l5 } = useRegistros<InvestimentoSaude & ComId>("investimento");
+  const { itens: seguros, isLoading: l6 } = useRegistros<SeguroSaude & ComId>("seguro");
+  const carregando = l1 || l2 || l3 || l4 || l5 || l6;
+
+  const saude = useMemo(
+    () => calcularSaude({ hoje: new Date(), transacoes, contas, metas, dividas, investimentos, seguros }),
+    [transacoes, contas, metas, dividas, investimentos, seguros],
+  );
 
   if (isEmpresarial) {
     return (
@@ -56,28 +65,34 @@ export default function SaudeFinanceira() {
     );
   }
 
+  const areaDe = (k: ChaveArea) => {
+    const a = saude.areas.find((x) => x.key === k)!;
+    return { score: a.score, base: a.base };
+  };
+  const nivel = (score: number) => score >= 90 ? 4 : score >= 75 ? 3 : score >= 50 ? 2 : score >= 25 ? 1 : 0;
+
   const dimensions: Dimension[] = [
-    { key: "reserva", label: "Reserva de Emergência", shortLabel: "Reserva", weight: 20, score: reservaScore, icon: <Shield className="h-5 w-5" />,
+    { key: "reserva", label: "Reserva de Emergência", shortLabel: "Reserva", weight: PESOS.reserva, ...areaDe("reserva"), icon: <Shield className="h-5 w-5" />,
       description: "Meses de despesas guardados como colchão de segurança",
       levels: ["Sem reserva", "Menos de 1 mês", "1 a 3 meses", "3 a 6 meses", "6+ meses"] },
-    { key: "divida", label: "Controle de Dívidas", shortLabel: "Dívidas", weight: 20, score: dividaScore, icon: <Wallet className="h-5 w-5" />,
+    { key: "divida", label: "Controle de Dívidas", shortLabel: "Dívidas", weight: PESOS.divida, ...areaDe("divida"), icon: <Wallet className="h-5 w-5" />,
       description: "Percentual da renda comprometido com parcelas",
       levels: [">50% da renda", "30 a 50%", "15 a 30%", "Até 15%", "Sem dívidas"] },
-    { key: "poupanca", label: "Poupança Mensal", shortLabel: "Poupança", weight: 20, score: poupancaScore, icon: <PiggyBank className="h-5 w-5" />,
+    { key: "poupanca", label: "Poupança Mensal", shortLabel: "Poupança", weight: PESOS.poupanca, ...areaDe("poupanca"), icon: <PiggyBank className="h-5 w-5" />,
       description: "Percentual da renda que você poupa mensalmente",
       levels: ["Não poupa", "Menos de 5%", "5 a 10%", "10 a 20%", "20%+"] },
-    { key: "investimento", label: "Investimentos", shortLabel: "Investimentos", weight: 20, score: investimentoScore, icon: <BarChart3 className="h-5 w-5" />,
+    { key: "investimento", label: "Investimentos", shortLabel: "Investimentos", weight: PESOS.investimento, ...areaDe("investimento"), icon: <BarChart3 className="h-5 w-5" />,
       description: "Diversificação e regularidade dos investimentos",
       levels: ["Sem investimentos", "Começando", "Apenas poupança", "Sem diversificação", "Diversificado"] },
-    { key: "planejamento", label: "Planejamento", shortLabel: "Planejamento", weight: 10, score: planejamentoScore, icon: <Target className="h-5 w-5" />,
+    { key: "planejamento", label: "Planejamento", shortLabel: "Planejamento", weight: PESOS.planejamento, ...areaDe("planejamento"), icon: <Target className="h-5 w-5" />,
       description: "Orçamento, metas e plano de aposentadoria",
       levels: ["Sem planejamento", "Acompanha gastos", "Tem orçamento", "Orçamento + metas", "Completo"] },
-    { key: "protecao", label: "Proteção", shortLabel: "Proteção", weight: 10, score: protecaoScore, icon: <Shield className="h-5 w-5" />,
+    { key: "protecao", label: "Proteção", shortLabel: "Proteção", weight: PESOS.protecao, ...areaDe("protecao"), icon: <Shield className="h-5 w-5" />,
       description: "Seguros de vida, saúde e bens",
       levels: ["Sem proteção", "Parcial", "Apenas saúde", "Saúde + vida", "Completa"] },
   ];
 
-  const totalScore = Math.round(dimensions.reduce((s, d) => s + d.score * (d.weight / 100), 0));
+  const totalScore = saude.total ?? 0;
 
   const getScoreColor = (score: number) => {
     if (score >= 90) return "149 62% 20%";
@@ -99,23 +114,23 @@ export default function SaudeFinanceira() {
   const scoreColor = getScoreColor(totalScore);
 
   // Radar data
-  const radarData = dimensions.map(d => ({ subject: d.shortLabel, score: d.score, fullMark: 100 }));
+  const radarData = dimensions.map(d => ({ subject: d.shortLabel, score: d.score ?? 0, fullMark: 100 }));
 
   // Action items sorted by impact
+  // Ganho no total = pontos que faltam até 100 × peso da área.
   const actions: ActionItem[] = [];
-  if (reservaScore < 75) actions.push({ dimension: "Reserva", impact: Math.round((75 - reservaScore) * 0.2), description: "Crie uma meta de reserva de emergência para cobrir 6 meses de despesas", route: "/financeiro/metas", buttonLabel: "Criar meta" });
-  if (investimentoScore < 75) actions.push({ dimension: "Investimentos", impact: Math.round((75 - investimentoScore) * 0.2), description: "Registre seus investimentos no sistema e diversifique sua carteira", route: "/financeiro/investimentos-pessoal", buttonLabel: "Adicionar investimento" });
-  if (planejamentoScore < 100) actions.push({ dimension: "Planejamento", impact: Math.round((100 - planejamentoScore) * 0.1), description: "Configure um orçamento mensal para controlar seus gastos", route: "/financeiro/orcamento-familiar", buttonLabel: "Criar orçamento" });
-  if (poupancaScore < 100) actions.push({ dimension: "Poupança", impact: Math.round((100 - poupancaScore) * 0.2), description: "Aumente sua taxa de poupança para pelo menos 20% da renda", route: "/financeiro/metas", buttonLabel: "Definir meta" });
-  if (protecaoScore < 75) actions.push({ dimension: "Proteção", impact: Math.round((75 - protecaoScore) * 0.1), description: "Contrate seguros de vida e revise suas apólices atuais", route: "/financeiro/patrimonio", buttonLabel: "Ver patrimônio" });
-  if (dividaScore < 100) actions.push({ dimension: "Dívidas", impact: Math.round((100 - dividaScore) * 0.2), description: "Planeje a quitação antecipada dos financiamentos mais caros", route: "/financeiro/financiamentos", buttonLabel: "Ver financiamentos" });
-  if (planejamentoScore < 75) actions.push({ dimension: "Planejamento", impact: Math.round((75 - planejamentoScore) * 0.1), description: "Configure seu plano de aposentadoria", route: "/financeiro/aposentadoria", buttonLabel: "Planejar aposentadoria" });
+  const add = (k: ChaveArea, item: Omit<ActionItem, "impact">) => {
+    const sc = dimensions.find(d => d.key === k)!.score;
+    const impact = sc === null ? 0 : Math.round((100 - sc) * PESOS[k] / 100);
+    if (impact > 0) actions.push({ ...item, impact });
+  };
+  add("reserva", { dimension: "Reserva", description: "Junte o equivalente a 6 meses de despesas em conta corrente ou poupança", route: "/metas", buttonLabel: "Criar meta" });
+  add("divida", { dimension: "Dívidas", description: "Reduza as parcelas para menos de 15% da renda, começando pelas de juros mais altos", route: "/dividas", buttonLabel: "Ver dívidas" });
+  add("poupanca", { dimension: "Poupança", description: "Faça sobrar pelo menos 20% da renda todo mês", route: "/orcamento-familiar", buttonLabel: "Ver orçamento" });
+  add("investimento", { dimension: "Investimentos", description: "Registre seus investimentos, diversifique em 3+ classes e defina um aporte mensal", route: "/investimentos", buttonLabel: "Ver investimentos" });
+  add("planejamento", { dimension: "Planejamento", description: "Lance as movimentações todo mês e crie metas com aporte, incluindo a aposentadoria", route: "/metas", buttonLabel: "Ver metas" });
+  add("protecao", { dimension: "Proteção", description: "Cadastre seguros de saúde, vida e bens, e mantenha as apólices em dia", route: "/protecao-garantias", buttonLabel: "Ver proteção" });
   actions.sort((a, b) => b.impact - a.impact);
-
-  const previousScore = scoreHistory.length >= 2 ? scoreHistory[scoreHistory.length - 2].score : totalScore;
-  const scoreDiff = totalScore - previousScore;
-  const threeMonthsAgo = scoreHistory.length >= 4 ? scoreHistory[scoreHistory.length - 4].score : totalScore;
-  const threeMonthDiff = totalScore - threeMonthsAgo;
 
   // Gauge drawing
   const gaugeRadius = 120;
@@ -135,11 +150,10 @@ export default function SaudeFinanceira() {
       <HeroCard
         variant="rose-fuchsia"
         label="Score de saúde financeira"
-        value={`${totalScore} / 100`}
+        value={carregando ? "…" : saude.total === null ? "—" : `${totalScore} / 100`}
         badges={[
-          scoreInfo.label,
-          scoreDiff !== 0 ? `${scoreDiff > 0 ? "+" : ""}${scoreDiff} pts no último mês` : "Estável no último mês",
-          threeMonthDiff !== 0 ? `${threeMonthDiff > 0 ? "+" : ""}${threeMonthDiff} pts nos últimos 3 meses` : "Estável nos últimos 3 meses",
+          saude.total === null ? "Sem dados suficientes" : scoreInfo.label,
+          `${saude.areas.filter(a => a.score !== null).length} de 6 áreas avaliadas`,
         ]}
       />
 
@@ -176,11 +190,6 @@ export default function SaudeFinanceira() {
               {scoreInfo.label}
             </Badge>
             <p className="text-muted-foreground text-center mt-2 max-w-md">{scoreInfo.msg}</p>
-            {threeMonthDiff !== 0 && (
-              <p className="text-sm mt-2 font-medium" style={{ color: `hsl(${threeMonthDiff > 0 ? "149 62% 26%" : "0 72% 50%"})` }}>
-                {threeMonthDiff > 0 ? `Seu score subiu ${threeMonthDiff} pontos nos últimos 3 meses! 🎉` : `Seu score caiu ${Math.abs(threeMonthDiff)} pontos nos últimos 3 meses`}
-              </p>
-            )}
           </div>
         </CardContent>
       </Card>
@@ -202,11 +211,9 @@ export default function SaudeFinanceira() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Detalhamento por Dimensão</CardTitle><CardDescription>Ajuste os scores para simular melhorias</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Detalhamento por Dimensão</CardTitle><CardDescription>Cada área vai de 1 a 100, calculada a partir dos seus dados</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            {dimensions.map((dim, idx) => {
-              const setters = [setReservaScore, setDividaScore, setPoupancaScore, setInvestimentoScore, setPlanejamentoScore, setProtecaoScore];
-              const levelIdx = dim.score >= 90 ? 4 : dim.score >= 75 ? 3 : dim.score >= 50 ? 2 : dim.score >= 25 ? 1 : 0;
+            {dimensions.map((dim) => {
               return (
                 <div key={dim.key} className="space-y-1">
                   <div className="flex items-center justify-between">
@@ -215,10 +222,14 @@ export default function SaudeFinanceira() {
                       <span className="text-sm font-medium text-foreground">{dim.label}</span>
                       <Badge variant="outline" className="text-[10px]">Peso {dim.weight}%</Badge>
                     </div>
-                    <span className="text-sm font-bold" style={{ color: `hsl(${getScoreColor(dim.score)})` }}>{dim.score}</span>
+                    <span className="text-sm font-bold" style={{ color: dim.score === null ? undefined : `hsl(${getScoreColor(dim.score)})` }}>{dim.score ?? "—"}</span>
                   </div>
-                  <Slider min={0} max={100} step={1} value={[dim.score]} onValueChange={v => setters[idx](v[0])} />
-                  <p className="text-xs text-muted-foreground">{dim.levels[levelIdx]}</p>
+                  <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                    <div className="h-full rounded-full transition-all duration-700" style={{ width: `${dim.score ?? 0}%`, background: dim.score === null ? undefined : `hsl(${getScoreColor(dim.score)})` }} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {dim.score === null ? dim.base : `${dim.levels[nivel(dim.score)]} · ${dim.base}`}
+                  </p>
                 </div>
               );
             })}
@@ -254,33 +265,6 @@ export default function SaudeFinanceira() {
         </Card>
       )}
 
-      {/* Score History */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Evolução do Score</CardTitle>
-              <CardDescription>Últimos 6 meses</CardDescription>
-            </div>
-            {scoreDiff !== 0 && (
-              <Badge variant={scoreDiff > 0 ? "default" : "destructive"} className="gap-1">
-                <TrendingUp className="h-3 w-3" /> {scoreDiff > 0 ? "+" : ""}{scoreDiff} pts este mês
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={scoreHistory}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
-              <YAxis domain={[0, 100]} fontSize={11} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip />
-              <Line type="monotone" dataKey="score" stroke={`hsl(${scoreColor})`} strokeWidth={2.5} dot={{ fill: `hsl(${scoreColor})`, r: 4 }} name="Score" />
-            </LineChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
     </div>
   );
 }

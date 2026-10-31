@@ -13,7 +13,12 @@ export type TipoRegistro =
   | "familia_mesada"
   | "familia_gasto_mesada"
   | "familia_evento"
-  | "familia_regra_divisao";
+  | "familia_regra_divisao"
+  | "divida"
+  | "compra_planejada"
+  | "garantia"
+  | "seguro"
+  | "documento";
 
 type ComId = { id: string };
 

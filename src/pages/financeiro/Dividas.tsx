@@ -1,3 +1,4 @@
+import { useRegistros } from "@/hooks/useRegistros";
 import { useState } from "react";
 import {
   Plus, Pencil, Trash2, CheckCircle2, AlertCircle,
@@ -39,16 +40,6 @@ interface Divida {
   taxaJuros: number;       // % a.m.
   pago: boolean;
 }
-
-/* ─── Mock data ──────────────────────────────────────────────────────────── */
-const INICIAL: Divida[] = [
-  { id: "1", descricao: "Fatura Nubank",         banco: "Nubank",   tipo: "cartao",        parcela: 1240.50, parcelasTotal: 0,  parcelaAtual: 0,  diaVencimento: 10, taxaJuros: 0,    pago: false },
-  { id: "2", descricao: "Financiamento Veículo", banco: "Itaú",     tipo: "financiamento", parcela:  890.00, parcelasTotal: 48, parcelaAtual: 18, diaVencimento: 15, taxaJuros: 1.49, pago: false },
-  { id: "3", descricao: "Empréstimo Pessoal",    banco: "Bradesco", tipo: "emprestimo",    parcela:  430.00, parcelasTotal: 24, parcelaAtual: 6,  diaVencimento: 5,  taxaJuros: 2.1,  pago: false },
-  { id: "4", descricao: "Fatura Itaú",           banco: "Itaú",     tipo: "cartao",        parcela:  670.00, parcelasTotal: 0,  parcelaAtual: 0,  diaVencimento: 20, taxaJuros: 0,    pago: false },
-  { id: "5", descricao: "Celular Samsung",       banco: "Magazine", tipo: "financiamento", parcela:  189.90, parcelasTotal: 12, parcelaAtual: 3,  diaVencimento: 8,  taxaJuros: 0,    pago: false },
-  { id: "6", descricao: "Notebook Dell",         banco: "Amazon",   tipo: "financiamento", parcela:  312.00, parcelasTotal: 10, parcelaAtual: 10, diaVencimento: 1,  taxaJuros: 0,    pago: true  },
-];
 
 const TIPO_LABELS: Record<TipoDivida, string> = {
   cartao:        "Cartão",
@@ -101,7 +92,7 @@ const FORM_VAZIO: Omit<Divida, "id"> = {
 
 /* ─── Componente principal ───────────────────────────────────────────────── */
 export default function Dividas() {
-  const [dividas, setDividas] = useState<Divida[]>(INICIAL);
+  const { itens: dividas, criar, atualizar, remover } = useRegistros<Divida>("divida");
   const [filtro, setFiltro] = useState<"todas" | TipoDivida>("todas");
   const [mostrarPagas, setMostrarPagas] = useState(false);
 
@@ -141,20 +132,21 @@ export default function Dividas() {
   function salvar() {
     if (!form.descricao.trim()) return;
     if (editando) {
-      setDividas(prev => prev.map(d => d.id === editando.id ? { ...form, id: d.id } : d));
+      atualizar.mutate({ ...form, id: editando.id });
     } else {
-      setDividas(prev => [...prev, { ...form, id: Date.now().toString() }]);
+      criar.mutate(form);
     }
     setDialogAberto(false);
   }
 
   function confirmarDelete() {
-    if (deletandoId) setDividas(prev => prev.filter(d => d.id !== deletandoId));
+    if (deletandoId) remover.mutate(deletandoId);
     setDeletandoId(null);
   }
 
   function togglePago(id: string) {
-    setDividas(prev => prev.map(d => d.id === id ? { ...d, pago: !d.pago } : d));
+    const d = dividas.find(x => x.id === id);
+    if (d) atualizar.mutate({ ...d, pago: !d.pago });
   }
 
   function setF<K extends keyof typeof form>(k: K, v: typeof form[K]) {

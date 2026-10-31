@@ -1,4 +1,6 @@
 import { fmt } from "@/lib/format";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import type { Transacao } from "@/stores/transacaoStore";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -13,7 +15,6 @@ import { Heart, Download, FileText, CheckCircle2 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { format, parseISO } from "date-fns";
 
-// ─── Mock ───
 interface Donation {
   id: string;
   date: string;
@@ -26,30 +27,31 @@ interface Donation {
   category: string;
 }
 
-const mockDonations: Donation[] = [
-  { id: "dn1", date: "2026-01-15", beneficiary: "Igreja Batista Central", cnpj: "", type: "dizimo", amount: 850, deductible: false, hasReceipt: true, category: "Dízimo/Oferta" },
-  { id: "dn2", date: "2026-01-28", beneficiary: "Fundo Municipal da Criança", cnpj: "12.345.678/0001-90", type: "dinheiro", amount: 500, deductible: true, hasReceipt: true, category: "Doações" },
-  { id: "dn3", date: "2026-02-10", beneficiary: "Igreja Batista Central", cnpj: "", type: "dizimo", amount: 850, deductible: false, hasReceipt: true, category: "Dízimo/Oferta" },
-  { id: "dn4", date: "2026-02-20", beneficiary: "APAE - Associação de Pais e Amigos", cnpj: "23.456.789/0001-01", type: "dinheiro", amount: 300, deductible: true, hasReceipt: true, category: "Doações" },
-  { id: "dn5", date: "2026-03-05", beneficiary: "Igreja Batista Central", cnpj: "", type: "dizimo", amount: 850, deductible: false, hasReceipt: true, category: "Dízimo/Oferta" },
-  { id: "dn6", date: "2026-03-02", beneficiary: "Campanha do Agasalho", type: "bens", amount: 200, deductible: false, hasReceipt: false, category: "Doações" },
-  { id: "dn7", date: "2026-02-14", beneficiary: "Fundo Municipal do Idoso", cnpj: "34.567.890/0001-12", type: "dinheiro", amount: 400, deductible: true, hasReceipt: true, category: "Doações" },
-  { id: "dn8", date: "2026-01-20", beneficiary: "ONG Amigos do Bem", cnpj: "45.678.901/0001-23", type: "patrocinio", amount: 1000, deductible: false, hasReceipt: true, category: "Doações" },
-];
+const DOACAO = /doa[cç]|d[ií]zimo|oferta|caridade|patroc/i;
+
+/** Doações = despesas reais cuja categoria é de doação/dízimo/oferta. */
+function doacoesDe(txs: Transacao[]): Donation[] {
+  return txs.filter(t => t.tipo === "despesa" && DOACAO.test(t.categoria)).map(t => {
+    const type: Donation["type"] = /d[ií]zimo/i.test(t.categoria) ? "dizimo" : /oferta/i.test(t.categoria) ? "oferta" : /patroc/i.test(t.categoria) ? "patrocinio" : "dinheiro";
+    return { id: t.id, date: t.data, beneficiary: t.descricao, type, amount: t.valor, deductible: false, hasReceipt: false, category: t.categoria };
+  });
+}
 
 const TYPE_LABELS: Record<string, string> = { dinheiro: "Dinheiro", dizimo: "Dízimo", oferta: "Oferta", bens: "Bens", patrocinio: "Patrocínio", outro: "Outro" };
 const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)"];
 
 export default function DoacoesExercicio() {
   const { isEmpresarial } = useProfile();
-  const [year, setYear] = useState("2026");
+  const { data: txs = [] } = useTransacoes();
+  const donations = useMemo(() => doacoesDe(txs), [txs]);
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [filterType, setFilterType] = useState("all");
 
   const filtered = useMemo(() => {
-    let list = mockDonations.filter(d => d.date.startsWith(year));
+    let list = donations.filter(d => d.date.startsWith(year));
     if (filterType !== "all") list = list.filter(d => d.type === filterType);
     return list;
-  }, [year, filterType]);
+  }, [donations, year, filterType]);
 
   const totalDonated = filtered.reduce((s, d) => s + d.amount, 0);
   const totalDeductible = filtered.filter(d => d.deductible).reduce((s, d) => s + d.amount, 0);

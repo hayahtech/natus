@@ -83,3 +83,11 @@ export function serieMensal(txs: Transacao[], hoje: Date, tipo: "receita" | "des
 export function hojeLocal(d: Date = new Date()): string {
   return `${anoMes(d)}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** Média mensal de receitas e de despesas nos últimos `n` meses (inclui o corrente). */
+export function mediaMensal(txs: Transacao[], hoje: Date, n = 3) {
+  const meses = ultimosMeses(hoje, n);
+  const r = meses.map((m) => resumoDoMes(txs, m));
+  const med = (f: (x: ResumoMes) => number) => r.reduce((s, x) => s + f(x), 0) / n;
+  return { receitas: med((x) => x.receitas), despesas: med((x) => x.despesas) };
+}

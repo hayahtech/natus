@@ -31,14 +31,8 @@ interface ActionItem {
   buttonLabel: string;
 }
 
-const scoreHistory = [
-  { month: "Out/25", score: 58 },
-  { month: "Nov/25", score: 61 },
-  { month: "Dez/25", score: 63 },
-  { month: "Jan/26", score: 68 },
-  { month: "Fev/26", score: 72 },
-  { month: "Mar/26", score: 76 },
-];
+// Sem histórico de score gravado ainda: a evolução só aparece quando houver medições reais.
+const scoreHistory: { month: string; score: number }[] = [];
 
 export default function SaudeFinanceira() {
   const { isEmpresarial } = useProfile();

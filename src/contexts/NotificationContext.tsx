@@ -30,32 +30,6 @@ const defaultSettings: NotificationSettings = {
   emailFrequency: "diario",
 };
 
-// ── Mock notifications ─────────────────────────────────────
-const now = new Date();
-function hoursAgo(h: number) { return new Date(now.getTime() - h * 3600000).toISOString(); }
-function daysAgo(d: number) { return new Date(now.getTime() - d * 86400000).toISOString(); }
-
-const mockNotifications: AppNotification[] = [
-  // Urgente
-  { id: "n1", severity: "urgente", title: "Cartão de crédito vence amanhã", description: "Nubank — fatura R$ 3.240,00", icon: "credit-card", timestamp: hoursAgo(1), read: false, link: "/financeiro/contas", category: "financeiro" },
-  { id: "n2", severity: "urgente", title: "Categoria Restaurantes acima do orçamento", description: "+R$ 150 acima do limite de março", icon: "trending-up", timestamp: hoursAgo(4), read: false, link: "/financeiro/orcamento", category: "orcamento" },
-
-  // Atenção
-  { id: "n3", severity: "atencao", title: "Meta 'Reserva de Emergência' atrasada", description: "Progresso: 62% — prazo em 45 dias", icon: "target", timestamp: hoursAgo(2), read: false, link: "/financeiro/metas", category: "metas" },
-  { id: "n4", severity: "atencao", title: "Investimento com vencimento em 7 dias", description: "CDB Itaú — R$ 8.500,00", icon: "trending-up", timestamp: hoursAgo(6), read: false, link: "/financeiro/investimentos", category: "investimentos" },
-  { id: "n5", severity: "atencao", title: "Dívida: parcela vence em 3 dias", description: "Financiamento veículo — R$ 980,00", icon: "wallet", timestamp: hoursAgo(10), read: true, link: "/financeiro/dividas", category: "financeiro" },
-
-  // Informativo
-  { id: "n6", severity: "informativo", title: "Novo extrato disponível para importar", description: "Banco Itaú — período 01 a 15/04", icon: "file-down", timestamp: hoursAgo(3), read: false, link: "/financeiro/importar-extrato", category: "financeiro" },
-  { id: "n7", severity: "informativo", title: "Relatório mensal de gastos disponível", description: "Março 2026 — 47 transações registradas", icon: "bar-chart-2", timestamp: daysAgo(1), read: true, link: "/financeiro/analise-gastos", category: "relatorios" },
-  { id: "n8", severity: "informativo", title: "Score de saúde financeira atualizado", description: "Seu score subiu 4 pontos este mês", icon: "activity", timestamp: daysAgo(1), read: true, link: "/financeiro/saude-financeira", category: "saude" },
-
-  // Sucesso
-  { id: "n9", severity: "sucesso", title: "Aporte mensal registrado", description: "Meta 'Aposentadoria' — R$ 500,00 adicionados", icon: "check-circle", timestamp: hoursAgo(2), read: false, link: "/financeiro/metas", category: "metas" },
-  { id: "n10", severity: "sucesso", title: "Orçamento do mês dentro do limite", description: "Você usou 87% do orçado em março", icon: "check-circle", timestamp: daysAgo(2), read: true, link: "/financeiro/orcamento", category: "orcamento" },
-  { id: "n11", severity: "sucesso", title: "Compra planejada quitada", description: "MacBook Pro — pagamento confirmado", icon: "shopping-bag", timestamp: daysAgo(3), read: true, link: "/financeiro/compras-planejadas", category: "compras" },
-];
-
 // ── Context ────────────────────────────────────────────────
 interface NotificationContextType {
   notifications: AppNotification[];
@@ -69,7 +43,7 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
-  const [notifications, setNotifications] = useState<AppNotification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [settings, setSettings] = useState<NotificationSettings>(() => {
     try {
       const saved = localStorage.getItem("notification_settings");

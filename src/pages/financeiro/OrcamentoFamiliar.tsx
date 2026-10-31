@@ -1,4 +1,7 @@
 import { fmt } from "@/lib/format";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { anoMes, mediaMensal, resumoDoMes, ultimosMeses } from "@/lib/painel";
+import type { Transacao } from "@/stores/transacaoStore";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -36,73 +39,55 @@ interface BudgetCategory {
 
 type BudgetMethod = "50-30-20" | "base-zero" | "personalizado";
 
-const mockMembers: FamilyMember[] = [
-  { id: "m1", name: "Você", contribution: 8500, contributionPct: 65 },
-  { id: "m2", name: "Cônjuge", contribution: 4500, contributionPct: 35 },
-];
+const DESEJOS = /lazer|restaur|delivery|stream|assinat|roupa|viag|presente|bar/i;
+const POUPANCA = /invest|meta|reserva|poupan|aporte/i;
+const ICONE: Record<BudgetCategory["block"], string> = { necessidades: "🏠", desejos: "🎉", poupanca: "💰" };
 
-const mockCategories: BudgetCategory[] = [
-  { id: "bc1", name: "Moradia", block: "necessidades", budgeted: 2500, spent: 2500, icon: "🏠" },
-  { id: "bc2", name: "Alimentação", block: "necessidades", budgeted: 1800, spent: 1650, icon: "🛒" },
-  { id: "bc3", name: "Transporte", block: "necessidades", budgeted: 1200, spent: 980, icon: "🚗" },
-  { id: "bc4", name: "Saúde", block: "necessidades", budgeted: 800, spent: 350, icon: "💊" },
-  { id: "bc5", name: "Contas (água, luz, tel)", block: "necessidades", budgeted: 700, spent: 720, icon: "📱" },
-  { id: "bc6", name: "Lazer", block: "desejos", budgeted: 1000, spent: 780, icon: "🎬" },
-  { id: "bc7", name: "Restaurantes", block: "desejos", budgeted: 800, spent: 950, icon: "🍽️" },
-  { id: "bc8", name: "Streaming/Assinaturas", block: "desejos", budgeted: 200, spent: 189, icon: "📺" },
-  { id: "bc9", name: "Roupas", block: "desejos", budgeted: 500, spent: 320, icon: "👕" },
-  { id: "bc10", name: "Viagens", block: "desejos", budgeted: 400, spent: 0, icon: "✈️" },
-  { id: "bc11", name: "Metas financeiras", block: "poupanca", budgeted: 1500, spent: 1500, icon: "🎯" },
-  { id: "bc12", name: "Investimentos", block: "poupanca", budgeted: 800, spent: 800, icon: "📈" },
-  { id: "bc13", name: "Reserva de emergência", block: "poupanca", budgeted: 300, spent: 300, icon: "🛡️" },
-];
+function blocoDe(categoria: string): BudgetCategory["block"] {
+  if (POUPANCA.test(categoria)) return "poupanca";
+  if (DESEJOS.test(categoria)) return "desejos";
+  return "necessidades";
+}
 
-const mockHistory = [
-  { month: "Abr/23", orcado: 11000, gasto: 11200 },
-  { month: "Mai/23", orcado: 11000, gasto: 10800 },
-  { month: "Jun/23", orcado: 11500, gasto: 12300 },
-  { month: "Jul/23", orcado: 11500, gasto: 11100 },
-  { month: "Ago/23", orcado: 11500, gasto: 11900 },
-  { month: "Set/23", orcado: 12000, gasto: 12400 },
-  { month: "Out/23", orcado: 12000, gasto: 11700 },
-  { month: "Nov/23", orcado: 12000, gasto: 13100 },
-  { month: "Dez/23", orcado: 12500, gasto: 15200 },
-  { month: "Jan/24", orcado: 12000, gasto: 11800 },
-  { month: "Fev/24", orcado: 12000, gasto: 12100 },
-  { month: "Mar/24", orcado: 12000, gasto: 11900 },
-  { month: "Abr/24", orcado: 12200, gasto: 12400 },
-  { month: "Mai/24", orcado: 12200, gasto: 12000 },
-  { month: "Jun/24", orcado: 12500, gasto: 12800 },
-  { month: "Jul/24", orcado: 12500, gasto: 12200 },
-  { month: "Ago/24", orcado: 12500, gasto: 12900 },
-  { month: "Set/24", orcado: 12700, gasto: 12500 },
-  { month: "Out/24", orcado: 12700, gasto: 13100 },
-  { month: "Nov/24", orcado: 12700, gasto: 13400 },
-  { month: "Dez/24", orcado: 13000, gasto: 15800 },
-  { month: "Jan/25", orcado: 13000, gasto: 12500 },
-  { month: "Fev/25", orcado: 13000, gasto: 12800 },
-  { month: "Mar/25", orcado: 13000, gasto: 12900 },
-  { month: "Abr/25", orcado: 13200, gasto: 13100 },
-  { month: "Mai/25", orcado: 13200, gasto: 12700 },
-  { month: "Jun/25", orcado: 13200, gasto: 13400 },
-  { month: "Jul/25", orcado: 13000, gasto: 12800 },
-  { month: "Ago/25", orcado: 13000, gasto: 13200 },
-  { month: "Set/25", orcado: 13200, gasto: 13000 },
-  { month: "Out/25", orcado: 12500, gasto: 11800 },
-  { month: "Nov/25", orcado: 12500, gasto: 13200 },
-  { month: "Dez/25", orcado: 13000, gasto: 14500 },
-  { month: "Jan/26", orcado: 13000, gasto: 12100 },
-  { month: "Fev/26", orcado: 13000, gasto: 12800 },
-  { month: "Mar/26", orcado: 13000, gasto: 11039 },
-];
+/** Gasto por categoria no mês; o "orçado" de referência é a média dos 3 meses anteriores. */
+function categoriasDoMes(txs: Transacao[], hoje: Date): BudgetCategory[] {
+  const mes = anoMes(hoje);
+  const anteriores = ultimosMeses(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), 3);
+  const gasto = new Map<string, number>();
+  const ref = new Map<string, number>();
+  for (const t of txs) {
+    if (t.tipo !== "despesa") continue;
+    if (t.data.startsWith(mes)) gasto.set(t.categoria, (gasto.get(t.categoria) ?? 0) + t.valor);
+    else if (anteriores.some((m) => t.data.startsWith(m))) ref.set(t.categoria, (ref.get(t.categoria) ?? 0) + t.valor / 3);
+  }
+  const nomes = new Set([...gasto.keys(), ...ref.keys()]);
+  return [...nomes].map((name) => {
+    const block = blocoDe(name);
+    return { id: name, name, block, budgeted: Math.round((ref.get(name) ?? 0) * 100) / 100, spent: gasto.get(name) ?? 0, icon: ICONE[block] };
+  }).sort((a, b) => b.spent - a.spent);
+}
 
+/** Últimos 12 meses: gasto real e, como referência, a média dos 3 meses anteriores a cada um. */
+function historico(txs: Transacao[], hoje: Date) {
+  return ultimosMeses(hoje, 12).map((mes) => {
+    const [y, m] = mes.split("-").map(Number);
+    const ref = ultimosMeses(new Date(y, m - 2, 1), 3).reduce((s, x) => s + resumoDoMes(txs, x).despesas, 0) / 3;
+    const rotulo = new Date(y, m - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+    return { month: `${rotulo.charAt(0).toUpperCase()}${rotulo.slice(1)}/${String(y).slice(2)}`, orcado: Math.round(ref), gasto: resumoDoMes(txs, mes).despesas };
+  });
+}
 
 export default function OrcamentoFamiliar() {
   const { isEmpresarial } = useProfile();
-  const [income, setIncome] = useState(13000);
+  const { data: txs = [] } = useTransacoes();
+  const hoje = new Date();
+  const rendaMedia = mediaMensal(txs, hoje, 3).receitas;
+  const [incomeEditada, setIncome] = useState<number | null>(null);
+  const income = incomeEditada ?? rendaMedia;
   const [method, setMethod] = useState<BudgetMethod>("50-30-20");
-  const [categories, setCategories] = useState(mockCategories);
-  const [members] = useState(mockMembers);
+  const categories = useMemo(() => categoriasDoMes(txs, new Date()), [txs]);
+  const members: FamilyMember[] = [];
+  const historicoReal = useMemo(() => historico(txs, new Date()), [txs]);
   const [showByMember, setShowByMember] = useState(false);
   const [selectedMember, setSelectedMember] = useState<string>("all");
   const [editingIncome, setEditingIncome] = useState(false);
@@ -111,14 +96,14 @@ export default function OrcamentoFamiliar() {
 
   const getHistoryYear = (month: string) => parseInt("20" + month.split("/")[1]);
   const availableYears = useMemo(
-    () => Array.from(new Set(mockHistory.map(h => getHistoryYear(h.month)))).sort(),
-    []
+    () => Array.from(new Set(historicoReal.map(h => getHistoryYear(h.month)))).sort(),
+    [historicoReal]
   );
   const filteredHistory = useMemo(
     () => selectedYear === "Todos"
-      ? mockHistory
-      : mockHistory.filter(h => getHistoryYear(h.month) === parseInt(selectedYear)),
-    [selectedYear]
+      ? historicoReal
+      : historicoReal.filter(h => getHistoryYear(h.month) === parseInt(selectedYear)),
+    [selectedYear, historicoReal]
   );
 
   if (isEmpresarial) {
@@ -167,7 +152,7 @@ export default function OrcamentoFamiliar() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Orçamento Familiar</h1>
-          <p className="text-muted-foreground">Março 2026</p>
+          <p className="text-muted-foreground capitalize">{hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">

@@ -1,5 +1,8 @@
+import { useRegistros } from "@/hooks/useRegistros";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { mediaMensal } from "@/lib/painel";
 import { fmt } from "@/lib/format";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { HeroCard } from "@/components/HeroCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -35,20 +38,19 @@ interface PlannedPurchase {
 
 const purchaseCategories = ["Eletrônico", "Eletrodoméstico", "Móvel", "Veículo", "Roupa", "Viagem", "Educação", "Saúde", "Outro"];
 
-const mockPurchases: PlannedPurchase[] = [
-  { id: "cp1", name: "iPhone 16 Pro", category: "Eletrônico", value: 9500, priority: "desejado", target_date: "2026-06-01", payment_method: "parcelado", installments: 12, link: "", observations: "", status: "poupando", order: 1 },
-  { id: "cp2", name: "Sofá retrátil", category: "Móvel", value: 4200, priority: "necessario", target_date: "2026-04-15", payment_method: "parcelado", installments: 6, link: "", observations: "Modelo L 3 lugares", status: "planejada", order: 2 },
-  { id: "cp3", name: "Curso MBA", category: "Educação", value: 28000, priority: "necessario", target_date: "2027-01-01", payment_method: "parcelado", installments: 24, link: "", observations: "MBA em Gestão Financeira", status: "planejada", order: 3 },
-  { id: "cp4", name: "Drone DJI Mini 4", category: "Eletrônico", value: 5800, priority: "sonho", target_date: null, payment_method: "avista", installments: 1, link: "", observations: "", status: "planejada", order: 4 },
-  { id: "cp5", name: "Smart TV 65\"", category: "Eletrodoméstico", value: 3500, priority: "desejado", target_date: "2026-05-01", payment_method: "avista", installments: 1, link: "", observations: "", status: "comprada", order: 5 },
-];
-
-const MONTHLY_INCOME = 13000;
-const MONTHLY_SAVINGS_CAPACITY = 2600; // 20% of income
-
 export default function ComprasPlanejadas() {
   const { isEmpresarial } = useProfile();
-  const [purchases, setPurchases] = useState(mockPurchases);
+  const { itens: purchasesDb, criar, atualizar } = useRegistros<PlannedPurchase>("compra_planejada");
+  const [ordemLocal, setOrdemLocal] = useState<string[] | null>(null);
+  const purchases = useMemo(() => {
+    const base = [...purchasesDb].sort((a, b) => a.order - b.order);
+    if (!ordemLocal) return base;
+    const pos = new Map(ordemLocal.map((id, i) => [id, i]));
+    return base.sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
+  }, [purchasesDb, ordemLocal]);
+  const { data: txs = [] } = useTransacoes();
+  const { receitas: MONTHLY_INCOME, despesas: mediaDespesas } = mediaMensal(txs, new Date(), 3);
+  const MONTHLY_SAVINGS_CAPACITY = Math.max(0, MONTHLY_INCOME - mediaDespesas);
   const [showForm, setShowForm] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
@@ -95,14 +97,14 @@ export default function ComprasPlanejadas() {
   const handleCreate = () => {
     const value = parseFloat(fValue) || 0;
     if (!fName || value <= 0) { toast({ title: "Preencha nome e valor", variant: "destructive" }); return; }
-    const newPurchase: PlannedPurchase = {
-      id: `cp-${Date.now()}`, name: fName, category: fCategory || "Outro", value,
+    const newPurchase: Omit<PlannedPurchase, "id"> = {
+      name: fName, category: fCategory || "Outro", value,
       priority: fPriority, target_date: fDate ? format(fDate, "yyyy-MM-dd") : null,
       payment_method: fPayment, installments: parseInt(fInstallments) || 1,
       link: fLink, observations: fObs, status: "planejada",
       order: activePurchases.length + 1,
     };
-    setPurchases(prev => [...prev, newPurchase]);
+    criar.mutate(newPurchase);
     setShowForm(false);
     setFName(""); setFCategory(""); setFValue(""); setFPriority("desejado"); setFDate(undefined);
     setFPayment("avista"); setFInstallments("1"); setFLink(""); setFObs("");
@@ -110,7 +112,8 @@ export default function ComprasPlanejadas() {
   };
 
   const updateStatus = (id: string, status: PlannedPurchase["status"]) => {
-    setPurchases(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+    const p = purchases.find(x => x.id === id);
+    if (p) atualizar.mutate({ ...p, status });
     if (status === "comprada") toast({ title: "Compra registrada! ✅" });
   };
 
@@ -118,17 +121,23 @@ export default function ComprasPlanejadas() {
   const handleDragOver = (e: React.DragEvent, targetId: string) => {
     e.preventDefault();
     if (!draggedId || draggedId === targetId) return;
-    setPurchases(prev => {
-      const items = [...prev];
-      const dragIdx = items.findIndex(p => p.id === draggedId);
-      const targetIdx = items.findIndex(p => p.id === targetId);
-      if (dragIdx === -1 || targetIdx === -1) return prev;
-      const [removed] = items.splice(dragIdx, 1);
-      items.splice(targetIdx, 0, removed);
-      return items.map((item, i) => ({ ...item, order: i + 1 }));
-    });
+    const ids = purchases.map(p => p.id);
+    const dragIdx = ids.indexOf(draggedId);
+    const targetIdx = ids.indexOf(targetId);
+    if (dragIdx === -1 || targetIdx === -1) return;
+    ids.splice(targetIdx, 0, ids.splice(dragIdx, 1)[0]);
+    setOrdemLocal(ids);
   };
-  const handleDragEnd = () => setDraggedId(null);
+  const handleDragEnd = () => {
+    if (ordemLocal) {
+      ordemLocal.forEach((id, i) => {
+        const p = purchasesDb.find(x => x.id === id);
+        if (p && p.order !== i + 1) atualizar.mutate({ ...p, order: i + 1 });
+      });
+      setOrdemLocal(null);
+    }
+    setDraggedId(null);
+  };
 
   // Form impact simulation
   const formValue = parseFloat(fValue) || 0;

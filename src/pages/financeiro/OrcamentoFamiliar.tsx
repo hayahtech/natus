@@ -145,22 +145,25 @@ export default function OrcamentoFamiliar() {
           <h1 className="text-2xl font-bold text-foreground">Orçamento Familiar</h1>
           <p className="text-muted-foreground capitalize">{hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <Label className="text-sm">Por membro</Label>
-            <Switch checked={showByMember} onCheckedChange={setShowByMember} />
+        {/* Divisão por membro só aparece quando houver de quem dividir (hoje não há fonte de contribuição por membro). */}
+        {members.length > 1 && (
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <Label className="text-sm">Por membro</Label>
+              <Switch checked={showByMember} onCheckedChange={setShowByMember} />
+            </div>
+            {showByMember && (
+              <Select value={selectedMember} onValueChange={setSelectedMember}>
+                <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  {members.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </div>
-          {showByMember && (
-            <Select value={selectedMember} onValueChange={setSelectedMember}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                {members.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Income & Method */}

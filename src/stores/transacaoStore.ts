@@ -25,6 +25,8 @@ export interface Transacao {
   valor: number;
   status: "confirmada" | "pendente";
   observacao?: string;
+  /** Membro da família dono do lançamento; null = do casal/da casa */
+  pessoaId?: string | null;
 }
 
 export interface FiltroTransacoes {

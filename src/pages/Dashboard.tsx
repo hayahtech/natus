@@ -5,12 +5,14 @@ import { useTransacoes } from "@/hooks/useTransacoes";
 import { useMetas } from "@/hooks/useMetas";
 import { useRecorrentes } from "@/hooks/useRecorrentes";
 import { useRegrasCategoria } from "@/hooks/useRegrasCategoria";
+import { useFiltroPessoa } from "@/hooks/usePessoas";
+import { filtrarPorPessoa } from "@/lib/pessoa";
+import { anoMes, evolucaoMensal as calcEvolucao, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, variacaoPct } from "@/lib/painel";
 import { OnboardingChecklist, ONBOARDING_STEPS, type OnboardingStep } from "@/components/OnboardingChecklist";
 import {
   Wallet, Target, ShoppingCart, TrendingUp, TrendingDown, PiggyBank,
   HeartPulse, Users, ShieldCheck, BarChart3, ArrowRight,
-  Gift, Minus, CreditCard, FileUp,
-  Percent, Briefcase, Heart, Star, Trophy, Calendar,
+  Gift, Minus, FileUp, Calendar,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,26 +23,6 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell,
 } from "recharts";
 
-// ── Mock data ─────────────────────────────────────────────────────────────────
-
-const evolucaoMensal = [
-  { mes: "Nov", receitas: 10200, despesas: 7800 },
-  { mes: "Dez", receitas: 13500, despesas: 9100 },
-  { mes: "Jan", receitas: 11800, despesas: 8200 },
-  { mes: "Fev", receitas: 12100, despesas: 7600 },
-  { mes: "Mar", receitas: 11400, despesas: 8900 },
-  { mes: "Abr", receitas: 12500, despesas: 8340 },
-];
-
-const despesasPorCategoria = [
-  { name: "Moradia",    value: 2800 },
-  { name: "Alimentação",value: 1850 },
-  { name: "Transporte", value: 980  },
-  { name: "Saúde",      value: 620  },
-  { name: "Lazer",      value: 540  },
-  { name: "Outros",     value: 1550 },
-];
-
 const PIE_COLORS = [
   "hsl(239,84%,62%)",
   "hsl(262,80%,64%)",
@@ -48,99 +30,6 @@ const PIE_COLORS = [
   "hsl(168,76%,42%)",
   "hsl(330,75%,60%)",
   "hsl(215,20%,55%)",
-];
-
-const rendimentos = [
-  {
-    tipo: "Dividendos",
-    descricao: "ITSA4 · BBAS3 · PETR4",
-    mesAtual: 312.40,
-    acumuladoAno: 1_847.60,
-    icon: TrendingUp,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: 8.3,
-  },
-  {
-    tipo: "JSCP",
-    descricao: "Juros sobre Capital Próprio",
-    mesAtual: 118.90,
-    acumuladoAno: 534.20,
-    icon: Percent,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: 2.1,
-  },
-  {
-    tipo: "Remunerações",
-    descricao: "Salário · PLR · Horas extras",
-    mesAtual: 9_200.00,
-    acumuladoAno: 36_800.00,
-    icon: Briefcase,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: 0,
-  },
-  {
-    tipo: "Doações",
-    descricao: "Família · Amigos",
-    mesAtual: 0,
-    acumuladoAno: 1_200.00,
-    icon: Heart,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: null,
-  },
-  {
-    tipo: "Bonificações",
-    descricao: "Bônus anual · Comissões",
-    mesAtual: 0,
-    acumuladoAno: 4_500.00,
-    icon: Star,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: null,
-  },
-  {
-    tipo: "Prêmios",
-    descricao: "Concursos · Sorteios",
-    mesAtual: 0,
-    acumuladoAno: 0,
-    icon: Trophy,
-    neon: "kpi-teal",
-    iconClass: "icon-container-emerald",
-    accentClass: "text-white dark:text-teal-400",
-    variacao: null,
-  },
-];
-
-const dividasExistentes = [
-  { nome: "Financiamento Veículo", parcela: 1240, vencimento: "05", totalDevido: 38400, parcelas: "19/36", cor: "neon-card-rose",   iconClass: "icon-container-rose"   },
-  { nome: "Cartão Nubank",         parcela: 890,  vencimento: "12", totalDevido: 890,   parcelas: "1/1",   cor: "neon-card-amber",  iconClass: "icon-container-amber"  },
-  { nome: "Empréstimo Pessoal",    parcela: 520,  vencimento: "20", totalDevido: 7280,  parcelas: "6/20",  cor: "neon-card-violet", iconClass: "icon-container-violet" },
-];
-
-const spark = (base: number, n = 8) =>
-  Array.from({ length: n }, (_, i) => base + (Math.sin(i * 1.2) * base * 0.08));
-
-const scoreFinanceiro = 72;
-const saudeCor =
-  scoreFinanceiro >= 80 ? "text-emerald-500" :
-  scoreFinanceiro >= 60 ? "text-amber-500" : "text-rose-500";
-const saudeLabel =
-  scoreFinanceiro >= 80 ? "Excelente" : scoreFinanceiro >= 60 ? "Boa" : "Atenção";
-
-const resumoMes = { receitas: 12500, despesas: 8340, saldo: 4160, poupanca: 33.3 };
-
-const metas = [
-  { label: "Reserva de Emergência", progresso: 68, meta: 30000, atual: 20400, cor: "text-emerald-500" },
-  { label: "Viagem Europa 2027",    progresso: 22, meta: 15000, atual: 3300,  cor: "text-violet-500" },
-  { label: "Troca do carro",        progresso: 45, meta: 60000, atual: 27000, cor: "text-amber-500"  },
 ];
 
 const atalhos = [
@@ -267,8 +156,33 @@ export default function Dashboard() {
   const { regras: recorrentes } = useRecorrentes();
   const { regras: regrasCategoria } = useRegrasCategoria();
 
-  const totalDividas = dividasExistentes.reduce((s, d) => s + d.totalDevido, 0);
+  const { filtro } = useFiltroPessoa();
+  const hoje = new Date();
+  const mes = anoMes(hoje);
+  const mesAnterior = anoMes(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
+  const txs = filtrarPorPessoa(transacoes, filtro);
+  const contasVisiveis = filtrarPorPessoa(contas, filtro).filter((c) => c.ativa);
+  const saldoContas = contasVisiveis.reduce((s, c) => s + c.saldo, 0);
+
+  const resumoMes = resumoDoMes(txs, mes);
+  const resumoAnterior = resumoDoMes(txs, mesAnterior);
+  const evolucaoMensal = calcEvolucao(txs, hoje, 6);
+  const despesasPorCategoria = porCategoria(txs, mes, "despesa");
+  const totalDespesasCat = despesasPorCategoria.reduce((s, c) => s + c.value, 0);
+  const rendimentos = receitasPorCategoria(txs, hoje);
   const totalRendimentos = rendimentos.reduce((s, r) => s + r.acumuladoAno, 0);
+  const metas = filtrarPorPessoa(metasData, filtro)
+    .filter((m) => m.status !== "concluida")
+    .slice(0, 3)
+    .map((m) => ({
+      label: `${m.emoji} ${m.nome}`,
+      progresso: m.valorAlvo > 0 ? Math.min(100, Math.round((m.valorAtual / m.valorAlvo) * 100)) : 0,
+      meta: m.valorAlvo,
+      atual: m.valorAtual,
+      cor: "text-primary",
+    }));
+  const nomeMes = hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const arred = (v: number | null) => (v == null ? null : Math.round(v * 10) / 10);
 
   const onboardingSteps: OnboardingStep[] = [
     { ...ONBOARDING_STEPS.contas, completed: contas.length > 0 },
@@ -297,51 +211,35 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Calendar className="h-4 w-4 text-muted-foreground" />
-          <Badge variant="outline" className="text-xs font-medium">Abril 2026</Badge>
+          <Badge variant="outline" className="text-xs font-medium capitalize">{nomeMes}</Badge>
         </div>
       </div>
 
       {/* ── KPI Row ────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
-        {/* Score com anel SVG */}
-        <div className="kpi-blue rounded-xl p-5 col-span-2 lg:col-span-1 flex items-center gap-5 animate-fade-in-up animation-delay-50">
-          <div className="relative w-20 h-20 shrink-0">
-            <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
-              <circle cx="18" cy="18" r="15.9" fill="none"
-                stroke="rgba(255,255,255,0.20)" strokeWidth="2.2" />
-              <circle cx="18" cy="18" r="15.9" fill="none"
-                stroke="rgba(255,255,255,0.90)" strokeWidth="2.2"
-                strokeDasharray={`${scoreFinanceiro} ${100 - scoreFinanceiro}`}
-                strokeLinecap="round"
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="font-mono-numbers text-xl font-black text-white dark:text-amber-400">{scoreFinanceiro}</span>
-            </div>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-white/70 dark:text-muted-foreground font-semibold mb-0.5">Score</p>
-            <p className="font-semibold text-sm text-white dark:text-foreground">Saúde Financeira</p>
-            <p className="text-xs font-bold mt-0.5 text-white/90 dark:text-amber-400">{saudeLabel}</p>
-          </div>
+        {/* Saldo somado das contas ativas */}
+        <div className="kpi-blue rounded-xl p-5 col-span-2 lg:col-span-1 flex flex-col justify-center gap-1 animate-fade-in-up animation-delay-50">
+          <p className="text-[10px] uppercase tracking-widest text-white/70 dark:text-muted-foreground font-semibold">Saldo em contas</p>
+          <p className="font-mono-numbers text-2xl font-black text-white dark:text-foreground">{fmt(saldoContas)}</p>
+          <p className="text-xs text-white/70 dark:text-muted-foreground">{contasVisiveis.length} conta{contasVisiveis.length !== 1 ? "s" : ""} ativa{contasVisiveis.length !== 1 ? "s" : ""}</p>
         </div>
 
         <div className="animate-fade-in-up animation-delay-100">
           <KpiCard label="Receitas" value={fmt(resumoMes.receitas)} sub="este mês"
-            variation={3.2} sparkData={spark(resumoMes.receitas)}
+            variation={arred(variacaoPct(resumoMes.receitas, resumoAnterior.receitas))} sparkData={serieMensal(txs, hoje, "receita")}
             sparkColor="hsl(168,76%,42%)" accentClass="text-emerald-600" neonClass="kpi-emerald" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-200">
           <KpiCard label="Despesas" value={fmt(resumoMes.despesas)} sub="este mês"
-            variation={-1.8} sparkData={spark(resumoMes.despesas)}
+            variation={arred(variacaoPct(resumoMes.despesas, resumoAnterior.despesas))} sparkData={serieMensal(txs, hoje, "despesa")}
             sparkColor="hsl(0,84%,60%)" accentClass="text-rose-600" neonClass="kpi-rose" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-300">
-          <KpiCard label="Poupança" value={`${resumoMes.poupanca}%`} sub={`${fmt(resumoMes.saldo)} guardados`}
-            variation={1.4} sparkData={spark(resumoMes.poupanca)}
+          <KpiCard label="Poupança" value={resumoMes.poupancaPct == null ? "—" : `${Math.round(resumoMes.poupancaPct)}%`} sub={`${fmt(resumoMes.saldo)} de sobra no mês`}
+            variation={null} sparkData={evolucaoMensal.map((e) => e.receitas - e.despesas)}
             sparkColor="hsl(215,82%,62%)" accentClass="text-white" neonClass="kpi-blue" solid />
         </div>
       </div>
@@ -383,6 +281,9 @@ export default function Dashboard() {
             <CardTitle className="text-sm font-semibold text-foreground">Despesas por Categoria</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center px-4 pb-5">
+            {despesasPorCategoria.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-16 text-center">Nenhuma despesa lançada neste mês.</p>
+            ) : (<>
             <ResponsiveContainer width="100%" height={175}>
               <PieChart>
                 <Pie data={despesasPorCategoria} cx="50%" cy="50%"
@@ -400,123 +301,47 @@ export default function Dashboard() {
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ background: PIE_COLORS[i] }} />
                   <span className="text-[10px] text-muted-foreground truncate">{cat.name}</span>
                   <span className="text-[10px] font-semibold text-foreground ml-auto">
-                    {Math.round((cat.value / despesasPorCategoria.reduce((s, c) => s + c.value, 0)) * 100)}%
+                    {Math.round((cat.value / totalDespesasCat) * 100)}%
                   </span>
                 </div>
               ))}
             </div>
+            </>)}
           </CardContent>
         </Card>
       </div>
 
-      {/* ── Rendimentos ────────────────────────────────────────────────────── */}
+      {/* ── Receitas por categoria ─────────────────────────────────────────── */}
+      {rendimentos.length > 0 && (
       <div className="animate-fade-in-up animation-delay-300">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-display text-base font-semibold text-foreground">Rendimentos</h2>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold badge-success">
-              {fmt(totalRendimentos)} no ano
-            </span>
-          </div>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" asChild>
-            <Link to="/investimentos">Ver detalhes <ArrowRight className="h-3.5 w-3.5" /></Link>
-          </Button>
+        <div className="flex items-center gap-2.5 mb-4">
+          <h2 className="font-display text-base font-semibold text-foreground">Receitas por categoria</h2>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold badge-success">
+            {fmt(totalRendimentos)} no ano
+          </span>
         </div>
-
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {rendimentos.map((r, idx) => (
-            <div
-              key={r.tipo}
-              className={`${r.neon} rounded-xl p-4 space-y-3 animate-fade-in-up`}
-              style={{ animationDelay: `${0.05 * idx}s` }}
-            >
-              {/* Ícone + variação */}
-              <div className="flex items-center justify-between">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${r.iconClass}`}>
-                  <r.icon className="h-4 w-4" />
-                </div>
-                {r.variacao != null && r.variacao !== 0 && (
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${r.variacao > 0 ? "badge-success" : "badge-danger"}`}>
-                    {r.variacao > 0 ? "+" : ""}{r.variacao}%
-                  </span>
-                )}
+            <div key={r.categoria} className="kpi-teal rounded-xl p-4 space-y-3 animate-fade-in-up" style={{ animationDelay: `${0.05 * idx}s` }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 icon-container-emerald">
+                <TrendingUp className="h-4 w-4" />
               </div>
-
-              {/* Labels */}
-              <div>
-                <p className="text-[12px] font-bold text-foreground leading-tight">{r.tipo}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight truncate mt-0.5">{r.descricao}</p>
-              </div>
-
-              {/* Valores */}
+              <p className="text-[12px] font-bold text-foreground leading-tight">{r.categoria}</p>
               <div className="space-y-1.5 border-t border-border/40 pt-2.5">
                 <div className="flex justify-between items-baseline gap-1">
                   <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">Este mês</span>
-                  <span className={`font-mono-numbers text-xs font-bold ${r.mesAtual > 0 ? r.accentClass : "text-muted-foreground/60"}`}>
-                    {r.mesAtual > 0 ? fmt(r.mesAtual) : "—"}
-                  </span>
+                  <span className="font-mono-numbers text-xs font-bold">{r.mesAtual > 0 ? fmt(r.mesAtual) : "—"}</span>
                 </div>
                 <div className="flex justify-between items-baseline gap-1">
                   <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">No ano</span>
-                  <span className={`font-mono-numbers text-xs font-semibold ${r.acumuladoAno > 0 ? "text-foreground" : "text-muted-foreground/40"}`}>
-                    {r.acumuladoAno > 0 ? fmt(r.acumuladoAno) : "—"}
-                  </span>
+                  <span className="font-mono-numbers text-xs font-semibold text-foreground">{fmt(r.acumuladoAno)}</span>
                 </div>
               </div>
             </div>
           ))}
         </div>
       </div>
-
-      {/* ── Dívidas ────────────────────────────────────────────────────────── */}
-      <div className="animate-fade-in-up animation-delay-400">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-display text-base font-semibold text-foreground">Dívidas Existentes</h2>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold badge-danger">
-              {fmt(totalDividas)} total
-            </span>
-          </div>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" asChild>
-            <Link to="/dividas">Ver todas <ArrowRight className="h-3.5 w-3.5" /></Link>
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {dividasExistentes.map((d, idx) => (
-            <div
-              key={d.nome}
-              className={`rounded-xl p-5 ${d.cor} animate-fade-in-up`}
-              style={{ animationDelay: `${0.08 * idx}s` }}
-            >
-              <div className="flex items-start justify-between gap-2 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${d.iconClass}`}>
-                    <CreditCard className="h-4 w-4" />
-                  </div>
-                  <p className="text-sm font-semibold leading-tight text-foreground">{d.nome}</p>
-                </div>
-                <Badge variant="outline" className="text-[10px] shrink-0 font-semibold">{d.parcelas}</Badge>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">Parcela mensal</span>
-                  <span className="font-mono-numbers text-sm font-bold text-foreground">{fmt(d.parcela)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">Vencimento</span>
-                  <span className="text-xs font-semibold">Dia {d.vencimento}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 mt-1 border-t border-border/40">
-                  <span className="text-xs text-muted-foreground">Total devido</span>
-                  <span className="font-mono-numbers text-sm font-bold text-rose-500">{fmt(d.totalDevido)}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* ── CTA Importar ───────────────────────────────────────────────────── */}
       <div className="neon-card rounded-xl p-5 flex items-center gap-5 animate-fade-in-up animation-delay-400">
@@ -542,6 +367,9 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {metas.length === 0 && (
+            <p className="text-sm text-muted-foreground sm:col-span-3">Nenhuma meta em andamento.</p>
+          )}
           {metas.map((meta, idx) => (
             <div
               key={meta.label}

@@ -8,6 +8,8 @@ export interface InvestmentMovement {
 
 export interface Investment {
   id: string;
+  /** Membro da família dono; null = do casal */
+  pessoaId?: string | null;
   name: string;
   classe: string;
   subclasse: string;

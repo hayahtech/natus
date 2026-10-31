@@ -21,19 +21,13 @@ import {
   AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
-
-type TipoTx = "receita" | "despesa" | "transferencia";
-
-interface Transacao {
-  id: string;
-  data: string;
-  descricao: string;
-  categoria: string;
-  conta: string;
-  tipo: TipoTx;
-  valor: number;
-  status: "confirmada" | "pendente";
-}
+import { toast } from "@/hooks/use-toast";
+import { useTransacoes, useCreateTransacao, useUpdateTransacao, useDeleteTransacao } from "@/hooks/useTransacoes";
+import { useContas } from "@/hooks/useContas";
+import { useFiltroPessoa, usePessoas } from "@/hooks/usePessoas";
+import { CampoPessoa } from "@/components/Pessoa";
+import { filtrarPorPessoa } from "@/lib/pessoa";
+import type { Transacao, TipoTx } from "@/stores/transacaoStore";
 
 const categoriaEmoji: Record<string, string> = {
   Salário: "💼", Freelance: "💻", Investimentos: "📈",
@@ -43,23 +37,6 @@ const categoriaEmoji: Record<string, string> = {
   Transferência: "↔️",
 };
 
-const mockTx: Transacao[] = [
-  { id: "1",  data: "2026-04-25", descricao: "Salário Abril",          categoria: "Salário",       conta: "Nubank CC",    tipo: "receita",      valor: 8500,  status: "confirmada" },
-  { id: "2",  data: "2026-04-24", descricao: "iFood",                  categoria: "Alimentação",   conta: "Nubank CC",    tipo: "despesa",      valor: 68.90, status: "confirmada" },
-  { id: "3",  data: "2026-04-24", descricao: "Uber",                   categoria: "Transporte",    conta: "Nubank CC",    tipo: "despesa",      valor: 32.40, status: "confirmada" },
-  { id: "4",  data: "2026-04-23", descricao: "Transferência Poupança", categoria: "Transferência", conta: "Itaú CC",      tipo: "transferencia",valor: 1000,  status: "confirmada" },
-  { id: "5",  data: "2026-04-22", descricao: "Netflix",                categoria: "Assinaturas",   conta: "Nubank CC",    tipo: "despesa",      valor: 44.90, status: "confirmada" },
-  { id: "6",  data: "2026-04-22", descricao: "Spotify",                categoria: "Assinaturas",   conta: "Nubank CC",    tipo: "despesa",      valor: 21.90, status: "confirmada" },
-  { id: "7",  data: "2026-04-21", descricao: "Freelance design",       categoria: "Freelance",     conta: "Inter",        tipo: "receita",      valor: 2200,  status: "confirmada" },
-  { id: "8",  data: "2026-04-20", descricao: "Supermercado Extra",     categoria: "Alimentação",   conta: "Itaú CC",      tipo: "despesa",      valor: 347.80,status: "confirmada" },
-  { id: "9",  data: "2026-04-19", descricao: "Academia SmartFit",      categoria: "Saúde",         conta: "Nubank CC",    tipo: "despesa",      valor: 99.90, status: "confirmada" },
-  { id: "10", data: "2026-04-18", descricao: "Cinema + jantar",        categoria: "Lazer",         conta: "Nubank CC",    tipo: "despesa",      valor: 156.00,status: "confirmada" },
-  { id: "11", data: "2026-04-17", descricao: "Farmácia",               categoria: "Saúde",         conta: "Itaú CC",      tipo: "despesa",      valor: 89.50, status: "confirmada" },
-  { id: "12", data: "2026-04-16", descricao: "Dividendos ITSA4",       categoria: "Investimentos", conta: "Inter",        tipo: "receita",      valor: 312.40,status: "confirmada" },
-  { id: "13", data: "2026-04-15", descricao: "Conta de luz",           categoria: "Moradia",       conta: "Itaú CC",      tipo: "despesa",      valor: 187.60,status: "confirmada" },
-  { id: "14", data: "2026-04-14", descricao: "Roupas C&A",             categoria: "Roupas",        conta: "Nubank CC",    tipo: "despesa",      valor: 230.00,status: "pendente"   },
-  { id: "15", data: "2026-04-13", descricao: "Curso Udemy",            categoria: "Educação",      conta: "Nubank CC",    tipo: "despesa",      valor: 59.90, status: "confirmada" },
-];
 
 const TIPOS: { key: TipoTx | "todas"; label: string }[] = [
   { key: "todas",        label: "Todas"         },
@@ -76,12 +53,13 @@ function fmtData(d: string) {
   return `${day}/${m}/${y}`;
 }
 
-type ChaveOrdem = "data" | "descricao" | "categoria" | "conta" | "tipo" | "status" | "valor";
+type ChaveOrdem = "data" | "descricao" | "categoria" | "conta" | "pessoa" | "tipo" | "status" | "valor";
 const COLUNAS: { key: string; label: string; sortable: boolean; align?: "right" }[] = [
   { key: "data", label: "Data", sortable: true },
   { key: "descricao", label: "Descrição", sortable: true },
   { key: "categoria", label: "Categoria", sortable: true },
   { key: "conta", label: "Conta", sortable: true },
+  { key: "pessoa", label: "De quem", sortable: true },
   { key: "tipo", label: "Tipo", sortable: true },
   { key: "status", label: "Status", sortable: true },
   { key: "valor", label: "Valor", sortable: true, align: "right" },
@@ -89,23 +67,39 @@ const COLUNAS: { key: string; label: string; sortable: boolean; align?: "right" 
 ];
 
 const CATEGORIAS = ["Salário","Freelance","Investimentos","Alimentação","Moradia","Transporte","Saúde","Lazer","Educação","Assinaturas","Roupas","Outros","Transferência"];
-const CONTAS_LIST = ["Nubank CC","Itaú CC","Inter","Bradesco CC"];
+type FormTx = Omit<Transacao, "id">;
 
-const FORM_TX_VAZIO = { descricao: "", categoria: "Alimentação", conta: "Nubank CC", tipo: "despesa" as TipoTx, valor: 0, data: new Date().toISOString().split("T")[0], status: "confirmada" as "confirmada" | "pendente" };
+function formVazio(conta: string, pessoaId: string | null): FormTx {
+  return { descricao: "", categoria: "Alimentação", conta, tipo: "despesa", valor: 0, data: new Date().toISOString().split("T")[0], status: "confirmada", pessoaId };
+}
+
+const MES_ATUAL = new Date().toISOString().slice(0, 7);
+const NOME_MES = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
 export default function Movimentacoes() {
   const navigate = useNavigate();
-  const [txs, setTxs] = useState<Transacao[]>(mockTx);
+  const { data: todas = [], isLoading, isError } = useTransacoes();
+  const { data: contas = [] } = useContas();
+  const criar = useCreateTransacao();
+  const atualizar = useUpdateTransacao();
+  const excluir = useDeleteTransacao();
+  const { filtro: filtroPessoa } = useFiltroPessoa();
+  const { nomeDe } = usePessoas();
+  const nomesContas = contas.filter(c => c.ativa).map(c => c.nome);
+  // Pessoa selecionada no topo vira o dono padrão do lançamento novo
+  const donoPadrao = filtroPessoa === "todos" || filtroPessoa === "casal" ? null : filtroPessoa;
+  const txs = filtrarPorPessoa(todas, filtroPessoa);
   const [filtroTipo, setFiltroTipo] = useState<TipoTx | "todas">("todas");
   const [busca, setBusca] = useState("");
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<Transacao | null>(null);
-  const [form, setForm] = useState(FORM_TX_VAZIO);
+  const [form, setForm] = useState<FormTx>(() => formVazio("", null));
   const [deletandoId, setDeletandoId] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: "asc" | "desc" }>({ chave: "data", dir: "desc" });
 
-  const receitas  = txs.filter(t => t.tipo === "receita").reduce((s, t) => s + t.valor, 0);
-  const despesas  = txs.filter(t => t.tipo === "despesa").reduce((s, t) => s + t.valor, 0);
+  const doMes     = txs.filter(t => t.data.startsWith(MES_ATUAL));
+  const receitas  = doMes.filter(t => t.tipo === "receita").reduce((s, t) => s + t.valor, 0);
+  const despesas  = doMes.filter(t => t.tipo === "despesa").reduce((s, t) => s + t.valor, 0);
   const saldo     = receitas - despesas;
 
   const filtradas = txs.filter(t => {
@@ -116,7 +110,9 @@ export default function Movimentacoes() {
 
   const ordenadas = [...filtradas].sort((a, b) => {
     const k = ordem.chave;
-    const cmp = k === "valor" ? a.valor - b.valor : String(a[k]).localeCompare(String(b[k]), "pt-BR");
+    const cmp = k === "valor" ? a.valor - b.valor
+      : k === "pessoa" ? nomeDe(a.pessoaId).localeCompare(nomeDe(b.pessoaId), "pt-BR")
+      : String(a[k]).localeCompare(String(b[k]), "pt-BR");
     return ordem.dir === "asc" ? cmp : -cmp;
   });
   const saldoFiltrado = ordenadas.reduce(
@@ -128,7 +124,7 @@ export default function Movimentacoes() {
 
   function abrirNova() {
     setEditando(null);
-    setForm(FORM_TX_VAZIO);
+    setForm(formVazio(nomesContas[0] ?? "", donoPadrao));
     setDialogAberto(true);
   }
   function abrirEditar(t: Transacao) {
@@ -137,17 +133,34 @@ export default function Movimentacoes() {
     setForm(rest);
     setDialogAberto(true);
   }
-  function salvar() {
-    if (!form.descricao.trim()) return;
-    if (editando) {
-      setTxs(prev => prev.map(t => t.id === editando.id ? { ...form, id: t.id } : t));
-    } else {
-      setTxs(prev => [{ ...form, id: Date.now().toString() }, ...prev]);
+  async function salvar() {
+    if (!form.descricao.trim()) {
+      toast({ title: "Informe a descrição", variant: "destructive" });
+      return;
     }
-    setDialogAberto(false);
+    if (!form.conta) {
+      toast({ title: "Escolha a conta", description: "Cadastre uma conta em Contas se ainda não tiver.", variant: "destructive" });
+      return;
+    }
+    if (!(form.valor > 0)) {
+      toast({ title: "Informe um valor maior que zero", variant: "destructive" });
+      return;
+    }
+    try {
+      if (editando) await atualizar.mutateAsync({ id: editando.id, dados: form });
+      else await criar.mutateAsync(form);
+      setDialogAberto(false);
+    } catch (e) {
+      toast({ title: "Não foi possível salvar", description: (e as Error).message, variant: "destructive" });
+    }
   }
-  function confirmarDelete() {
-    if (deletandoId) setTxs(prev => prev.filter(t => t.id !== deletandoId));
+  async function confirmarDelete() {
+    if (!deletandoId) return;
+    try {
+      await excluir.mutateAsync(deletandoId);
+    } catch (e) {
+      toast({ title: "Não foi possível excluir", description: (e as Error).message, variant: "destructive" });
+    }
     setDeletandoId(null);
   }
   function setF<K extends keyof typeof form>(k: K, v: typeof form[K]) {
@@ -161,7 +174,7 @@ export default function Movimentacoes() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Movimentações</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Abril 2026 · {mockTx.length} transações</p>
+          <p className="text-sm text-muted-foreground mt-0.5 capitalize">{NOME_MES} · {doMes.length} transações no mês</p>
         </div>
         <div className="flex gap-2">
           {/* Importar — destaque secundário mas visível */}
@@ -195,7 +208,7 @@ export default function Movimentacoes() {
         badges={[
           `↑ Receitas: R$ ${fmtVal(receitas)}`,
           `↓ Despesas: R$ ${fmtVal(despesas)}`,
-          `${mockTx.length} transações`,
+          `${doMes.length} transações`,
         ]}
       />
 
@@ -251,7 +264,7 @@ export default function Movimentacoes() {
               {ordenadas.length === 0 && (
                 <tr>
                   <td colSpan={COLUNAS.length} className="p-10 text-center text-muted-foreground">
-                    Nenhuma transação encontrada.
+                    {isLoading ? "Carregando…" : isError ? "Não foi possível carregar as movimentações." : todas.length === 0 ? "Nenhuma movimentação ainda. Clique em \"Nova Movimentação\"." : "Nenhuma transação encontrada."}
                   </td>
                 </tr>
               )}
@@ -268,6 +281,7 @@ export default function Movimentacoes() {
                     <span className="mr-1.5">{categoriaEmoji[tx.categoria] ?? "📦"}</span>{tx.categoria}
                   </td>
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{tx.conta}</td>
+                  <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{nomeDe(tx.pessoaId)}</td>
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 text-xs font-medium ${
                       tx.tipo === "receita" ? "text-emerald-600 dark:text-emerald-400" :
@@ -308,7 +322,7 @@ export default function Movimentacoes() {
             {ordenadas.length > 0 && (
               <tfoot className="sticky bottom-0 bg-muted text-xs font-semibold">
                 <tr>
-                  <td colSpan={6} className="px-3 py-2.5 border-t border-border text-right text-muted-foreground uppercase tracking-wider">
+                  <td colSpan={7} className="px-3 py-2.5 border-t border-border text-right text-muted-foreground uppercase tracking-wider">
                     Saldo ({ordenadas.length} linhas)
                   </td>
                   <td className="px-3 py-2.5 border-t border-border text-right whitespace-nowrap">
@@ -358,7 +372,8 @@ export default function Movimentacoes() {
               <Select value={form.conta} onValueChange={v => setF("conta", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {CONTAS_LIST.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  {nomesContas.length === 0 && <SelectItem value="__sem" disabled>Cadastre uma conta em Contas</SelectItem>}
+                  {nomesContas.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -380,6 +395,9 @@ export default function Movimentacoes() {
                   <SelectItem value="pendente">Pendente</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="col-span-2">
+              <CampoPessoa id="mov-pessoa" value={form.pessoaId} onChange={v => setF("pessoaId", v)} />
             </div>
           </div>
           <DialogFooter>

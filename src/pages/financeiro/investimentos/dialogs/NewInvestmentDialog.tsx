@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { CampoPessoa } from "@/components/Pessoa";
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ interface Props {
 
 export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
   const [fName, setFName] = useState("");
+  const [fPessoa, setFPessoa] = useState<string | null>(null);
   const [fClasse, setFClasse] = useState("");
   const [fSub, setFSub] = useState("");
   const [fInst, setFInst] = useState("");
@@ -69,6 +71,7 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
     const appliedDate = fDate ? format(fDate, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
     const newInv: Investment = {
       id: `inv-${Date.now()}`,
+      pessoaId: fPessoa,
       name: fName,
       classe: fClasse || "Outro",
       subclasse: fSub || "",
@@ -111,6 +114,7 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
               className="mt-1"
             />
           </div>
+          <CampoPessoa id="inv-pessoa" value={fPessoa} onChange={setFPessoa} />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Classe</Label>

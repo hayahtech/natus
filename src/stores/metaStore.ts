@@ -37,6 +37,7 @@ export interface MetaFinanceira {
   aportes: AporteMeta[];
   status: StatusMeta;
   aporteMensal: number;
+  pessoaId?: string | null;
 }
 
 interface MetaStore {

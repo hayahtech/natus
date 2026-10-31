@@ -28,6 +28,8 @@ export interface Consorcio {
   contemplacao?: ConsorcioContemplacao;
   lance?: number;
   observacoes?: string;
+  /** Membro da família dono; null = do casal */
+  pessoaId?: string | null;
 }
 
 export const consorcioStatusLabels: Record<ConsorcioStatus, string> = {

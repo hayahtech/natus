@@ -1,4 +1,7 @@
 import { fmt } from "@/lib/format";
+import { CampoPessoa } from "@/components/Pessoa";
+import { useFiltroPessoa } from "@/hooks/usePessoas";
+import { filtrarPorPessoa } from "@/lib/pessoa";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { HeroCard } from "@/components/HeroCard";
@@ -49,7 +52,9 @@ function toView(m: MetaDb): MetaFinanceira {
 export default function MetasFinanceiras() {
   const { isEmpresarial } = useProfile();
   const { data: metasDb = [], isLoading } = useMetas();
-  const metas = useMemo(() => metasDb.map(toView), [metasDb]);
+  const { filtro: filtroPessoa } = useFiltroPessoa();
+  const metas = useMemo(() => filtrarPorPessoa(metasDb, filtroPessoa).map(toView), [metasDb, filtroPessoa]);
+  const [formPessoa, setFormPessoa] = useState<string | null>(null);
   const createMeta = useCreateMeta();
   const addAporte = useAddAporte();
   const updateMeta = useUpdateMeta();
@@ -117,7 +122,7 @@ export default function MetasFinanceiras() {
 
   const resetForm = () => {
     setFormName(""); setFormEmoji("🎯"); setFormCategory(""); setFormTarget(""); setFormInitial("");
-    setFormInstrument(""); setFormDate(undefined); setFormPriority("media"); setFormColor(metaColors[0]); setFormObs("");
+    setFormInstrument(""); setFormDate(undefined); setFormPriority("media"); setFormColor(metaColors[0]); setFormObs(""); setFormPessoa(null);
   };
 
   const handleCreateMeta = async () => {
@@ -132,6 +137,7 @@ export default function MetasFinanceiras() {
         valorAlvo: target, valorAtual: 0, dataAlvo, prioridade: formPriority, cor: formColor,
         instrumento: formInstrument, observacao: formObs || undefined, status: "em_andamento",
         aporteMensal: formMonthlySlider[0] || 0,
+        pessoaId: formPessoa,
       });
       if (initial > 0) {
         await addAporte.mutateAsync({ metaId: meta.id, aporte: { data: format(new Date(), "yyyy-MM-dd"), valor: initial, instrumento: formInstrument, observacao: "Saldo inicial" } });
@@ -527,6 +533,7 @@ export default function MetasFinanceiras() {
                 <button key={c} onClick={() => setFormColor(c)} className={cn("h-8 w-8 rounded-full border-2 transition-transform", formColor === c ? "scale-125 border-foreground" : "border-transparent")} style={{ background: `hsl(${c})` }} />
               ))}</div>
             </div>
+            <CampoPessoa id="meta-pessoa" value={formPessoa} onChange={setFormPessoa} />
             <div><Label>Observações</Label><Textarea value={formObs} onChange={e => setFormObs(e.target.value)} className="mt-1" /></div>
 
             {/* Auto calculation */}

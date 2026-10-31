@@ -1,4 +1,7 @@
 import { fmt } from "@/lib/format";
+import { CampoPessoa } from "@/components/Pessoa";
+import { useFiltroPessoa } from "@/hooks/usePessoas";
+import { filtrarPorPessoa } from "@/lib/pessoa";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -130,6 +133,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
   const [dataContemplacao, setDataContemplacao] = useState("");
   const [valorLance, setValorLance] = useState("");
   const [obs, setObs] = useState("");
+  const [pessoa, setPessoa] = useState<string | null>(null);
 
   const salvar = () => {
     const valorCredito = parseFloat(credito) || 0;
@@ -152,6 +156,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
       contemplacao: contemplado ? { forma, data: dataContemplacao || dataInicio, valorLance: lance } : undefined,
       lance: contemplado ? lance : undefined,
       observacoes: obs || undefined,
+      pessoaId: pessoa,
     });
   };
 
@@ -217,6 +222,8 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
           </div>
         )}
 
+        <CampoPessoa id="consorcio-pessoa" value={pessoa} onChange={setPessoa} />
+
         <div className="space-y-1.5">
           <Label>Observações</Label>
           <Textarea rows={2} value={obs} onChange={e => setObs(e.target.value)} />
@@ -233,7 +240,9 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
 
 // ── Main ──
 export default function Consorcios() {
-  const { itens: items, criar } = useRegistros<Consorcio>("consorcio");
+  const { itens: todosConsorcios, criar } = useRegistros<Consorcio>("consorcio");
+  const { filtro: filtroPessoa } = useFiltroPessoa();
+  const items = filtrarPorPessoa(todosConsorcios, filtroPessoa);
   const [showForm, setShowForm] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [selectedSimId, setSelectedSimId] = useState<string | undefined>();

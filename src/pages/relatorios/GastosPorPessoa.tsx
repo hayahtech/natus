@@ -11,8 +11,13 @@ import { cn } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 import { Users, Download, User, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
+import { useTransacoes } from "@/hooks/useTransacoes";
+import { usePessoas } from "@/hooks/usePessoas";
+import { RELATION_LABELS } from "@/pages/financeiro/familia/types";
+import { exportarTransacoesCSV } from "@/lib/export";
+import type { Transacao } from "@/stores/transacaoStore";
 
-// ─── Mock ───
+// Lançamentos reais por dono; "Casal" agrupa o que não tem dono individual
 interface PersonTransaction {
   id: string;
   date: string;
@@ -20,8 +25,8 @@ interface PersonTransaction {
   category: string;
   type: "gasto" | "receita";
   amount: number;
-  reimbursable: boolean;
   personId: string;
+  original: Transacao;
 }
 
 interface Person {
@@ -30,49 +35,55 @@ interface Person {
   role: string;
 }
 
-const mockPeople: Person[] = [
-  { id: "p1", name: "Você", role: "Titular" },
-  { id: "p2", name: "Ana", role: "Cônjuge" },
-  { id: "p3", name: "Pedro", role: "Filho" },
-  { id: "p4", name: "Julia", role: "Filha" },
-];
+const CASAL = "casal";
 
-const mockTransactions: PersonTransaction[] = [
-  { id: "pt1", date: "2026-03-01", description: "Mercado mensal", category: "Alimentação", type: "gasto", amount: 890, reimbursable: false, personId: "p1" },
-  { id: "pt2", date: "2026-03-02", description: "Restaurante almoço", category: "Alimentação", type: "gasto", amount: 75, reimbursable: false, personId: "p2" },
-  { id: "pt3", date: "2026-03-03", description: "Material escolar Pedro", category: "Educação", type: "gasto", amount: 320, reimbursable: false, personId: "p3" },
-  { id: "pt4", date: "2026-03-04", description: "Uber para escola", category: "Transporte", type: "gasto", amount: 25, reimbursable: false, personId: "p3" },
-  { id: "pt5", date: "2026-03-05", description: "Salário", category: "Renda", type: "receita", amount: 8500, reimbursable: false, personId: "p1" },
-  { id: "pt6", date: "2026-03-05", description: "Salário Ana", category: "Renda", type: "receita", amount: 4500, reimbursable: false, personId: "p2" },
-  { id: "pt7", date: "2026-03-06", description: "Combustível", category: "Transporte", type: "gasto", amount: 280, reimbursable: false, personId: "p1" },
-  { id: "pt8", date: "2026-03-07", description: "Farmácia", category: "Saúde", type: "gasto", amount: 145, reimbursable: false, personId: "p2" },
-  { id: "pt9", date: "2026-03-08", description: "Ballet Julia", category: "Educação", type: "gasto", amount: 180, reimbursable: false, personId: "p4" },
-  { id: "pt10", date: "2026-03-03", description: "Consulta médica", category: "Saúde", type: "gasto", amount: 350, reimbursable: true, personId: "p1" },
-  { id: "pt11", date: "2026-03-04", description: "Delivery iFood", category: "Alimentação", type: "gasto", amount: 65, reimbursable: false, personId: "p2" },
-  { id: "pt12", date: "2026-03-07", description: "Academia", category: "Lazer", type: "gasto", amount: 120, reimbursable: false, personId: "p1" },
-  { id: "pt13", date: "2026-03-02", description: "Lanche escolar", category: "Alimentação", type: "gasto", amount: 15, reimbursable: false, personId: "p3" },
-  { id: "pt14", date: "2026-03-06", description: "Brinquedo", category: "Lazer", type: "gasto", amount: 45, reimbursable: false, personId: "p4" },
-  { id: "pt15", date: "2026-03-01", description: "Aluguel", category: "Moradia", type: "gasto", amount: 2500, reimbursable: false, personId: "p1" },
-  { id: "pt16", date: "2026-03-08", description: "Streaming Netflix", category: "Lazer", type: "gasto", amount: 55, reimbursable: false, personId: "p1" },
-];
+function ultimos12Meses() {
+  const hoje = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { valor, rotulo: d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) };
+  });
+}
 
 const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)", "hsl(330, 60%, 50%)"];
 
 export default function GastosPorPessoa() {
   const { isEmpresarial } = useProfile();
   const [selectedPerson, setSelectedPerson] = useState("all");
-  const [period, setPeriod] = useState("2026-03");
+  const meses = useMemo(ultimos12Meses, []);
+  const [period, setPeriod] = useState(meses[0].valor);
+  const { data: transacoes = [] } = useTransacoes();
+  const { pessoas } = usePessoas();
+
+  const people: Person[] = useMemo(
+    () => [
+      ...pessoas.map(p => ({ id: p.id, name: p.name, role: RELATION_LABELS[p.relation] ?? "Membro" })),
+      { id: CASAL, name: "Casal", role: "Sem dono individual" },
+    ],
+    [pessoas],
+  );
+
+  const allTransactions: PersonTransaction[] = useMemo(
+    () => transacoes
+      .filter(t => t.tipo !== "transferencia")
+      .map(t => ({
+        id: t.id, date: t.data, description: t.descricao, category: t.categoria,
+        type: t.tipo === "receita" ? "receita" as const : "gasto" as const,
+        amount: t.valor, personId: t.pessoaId ?? CASAL, original: t,
+      })),
+    [transacoes],
+  );
 
   const filtered = useMemo(() => {
-    let list = mockTransactions.filter(t => t.date.startsWith(period));
+    let list = allTransactions.filter(t => t.date.startsWith(period));
     if (selectedPerson !== "all") list = list.filter(t => t.personId === selectedPerson);
     return list;
-  }, [selectedPerson, period]);
+  }, [allTransactions, selectedPerson, period]);
 
   const totalGasto = filtered.filter(t => t.type === "gasto").reduce((s, t) => s + t.amount, 0);
   const totalReceita = filtered.filter(t => t.type === "receita").reduce((s, t) => s + t.amount, 0);
   const saldo = totalReceita - totalGasto;
-  const totalReimbursable = filtered.filter(t => t.reimbursable).reduce((s, t) => s + t.amount, 0);
 
   const byCategory = useMemo(() => {
     const map = new Map<string, number>();
@@ -82,11 +93,11 @@ export default function GastosPorPessoa() {
 
   // Comparative bar chart: all people
   const byPerson = useMemo(() => {
-    return mockPeople.map(p => {
-      const txns = mockTransactions.filter(t => t.personId === p.id && t.date.startsWith(period) && t.type === "gasto");
+    return people.map(p => {
+      const txns = allTransactions.filter(t => t.personId === p.id && t.date.startsWith(period) && t.type === "gasto");
       return { name: p.name, total: txns.reduce((s, t) => s + t.amount, 0) };
     }).filter(p => p.total > 0).sort((a, b) => b.total - a.total);
-  }, [period]);
+  }, [people, allTransactions, period]);
 
   return (
     <div className="space-y-6">
@@ -95,8 +106,11 @@ export default function GastosPorPessoa() {
           <h1 className="text-2xl font-bold text-foreground">Gastos & Receitas por Pessoa</h1>
           <p className="text-muted-foreground">Rastreamento financeiro por membro</p>
         </div>
-        <Button variant="outline" className="gap-2" onClick={() => toast({ title: "PDF gerado", description: "Prestação de contas exportada." })}>
-          <Download className="h-4 w-4" /> Exportar prestação de contas
+        <Button variant="outline" className="gap-2" onClick={() => {
+          if (filtered.length === 0) { toast({ title: "Nada para exportar neste período" }); return; }
+          exportarTransacoesCSV(filtered.map(t => t.original), `prestacao-de-contas-${period}.csv`);
+        }}>
+          <Download className="h-4 w-4" /> Exportar prestação de contas (CSV)
         </Button>
       </div>
 
@@ -106,15 +120,13 @@ export default function GastosPorPessoa() {
           <SelectTrigger className="w-48"><User className="h-3.5 w-3.5 mr-2" /><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos os membros</SelectItem>
-            {mockPeople.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.role})</SelectItem>)}
+            {people.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.role})</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="2026-03">Março 2026</SelectItem>
-            <SelectItem value="2026-02">Fevereiro 2026</SelectItem>
-            <SelectItem value="2026-01">Janeiro 2026</SelectItem>
+            {meses.map(m => <SelectItem key={m.valor} value={m.valor} className="capitalize">{m.rotulo}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -126,7 +138,7 @@ export default function GastosPorPessoa() {
         badges={[
           `Receitas: ${fmt(totalReceita)}`,
           `Saldo: ${fmt(saldo)}`,
-          totalReimbursable > 0 ? `Reembolsável: ${fmt(totalReimbursable)}` : "Sem valores reembolsáveis",
+          `${filtered.length} lançamento${filtered.length !== 1 ? "s" : ""}`,
         ]}
       />
 
@@ -190,12 +202,11 @@ export default function GastosPorPessoa() {
                 <TableHead>Pessoa</TableHead>
                 <TableHead className="text-center">Tipo</TableHead>
                 <TableHead className="text-right">Valor</TableHead>
-                <TableHead className="text-center">Reemb.</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map(t => {
-                const person = mockPeople.find(p => p.id === t.personId);
+                const person = people.find(p => p.id === t.personId);
                 return (
                   <TableRow key={t.id}>
                     <TableCell className="text-sm">{t.date.split("-").reverse().join("/")}</TableCell>
@@ -209,9 +220,6 @@ export default function GastosPorPessoa() {
                       }
                     </TableCell>
                     <TableCell className={cn("text-right font-medium", t.type === "receita" ? "text-primary" : "text-foreground")}>{fmt(t.amount)}</TableCell>
-                    <TableCell className="text-center">
-                      {t.reimbursable ? <Badge variant="secondary" className="text-xs">Sim</Badge> : "—"}
-                    </TableCell>
                   </TableRow>
                 );
               })}

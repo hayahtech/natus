@@ -46,6 +46,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
+          pessoa_id: string | null
           banco: string
           nome: string
           tipo: string
@@ -60,6 +61,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           banco: string
           nome: string
           tipo: string
@@ -74,6 +76,7 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           banco?: string
           nome?: string
           tipo?: string
@@ -91,6 +94,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
+          pessoa_id: string | null
           data: string
           descricao: string
           categoria: string
@@ -105,6 +109,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           data: string
           descricao: string
           categoria: string
@@ -119,6 +124,7 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           data?: string
           descricao?: string
           categoria?: string
@@ -136,6 +142,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
+          pessoa_id: string | null
           nome: string
           emoji: string
           categoria: string
@@ -154,6 +161,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           nome: string
           emoji?: string
           categoria: string
@@ -172,6 +180,7 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
+          pessoa_id?: string | null
           nome?: string
           emoji?: string
           categoria?: string

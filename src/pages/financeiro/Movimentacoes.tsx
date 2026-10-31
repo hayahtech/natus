@@ -171,7 +171,7 @@ export default function Movimentacoes() {
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5 animate-fade-in font-relatorio">
 
       {/* Header + CTAs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

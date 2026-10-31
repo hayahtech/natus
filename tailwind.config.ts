@@ -21,9 +21,18 @@ export default {
       "2xl": "1536px",
     },
     extend: {
+      // Padrão tipográfico do Natus (31/10/2026) — ver CLAUDE.md do projeto.
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Space Grotesk", "system-ui", "sans-serif"],
+        sans: ["Switzer", "system-ui", "sans-serif"],                          // interface e corpo
+        display: ["'Bricolage Grotesque Variable'", "Switzer", "sans-serif"], // display e títulos
+        serif: ["'Newsreader Variable'", "Georgia", "serif"],                  // relatórios e extratos
+        mono: ["'IBM Plex Mono'", "ui-monospace", "monospace"],               // números e identificadores
+      },
+      // Os pesos aprovados vão até 600: `font-bold` e acima caem em Semibold.
+      fontWeight: {
+        bold: "600",
+        extrabold: "600",
+        black: "600",
       },
       colors: {
         border: "hsl(var(--border))",

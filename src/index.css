@@ -2,9 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Switzer (Fontshare, ITF Free Font License) — self-hosted; as outras três vêm do @fontsource em main.tsx */
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ── Natus — Design System Elevado ─────────────────────────────────────────
    Paleta: AWS Blue (#0073BB) + Âmbar dourado + Steel escuro
-   Tipografia: Niramit (corpo + display) + Space Mono (números)
+   Tipografia: Switzer (interface/corpo) · Bricolage Grotesque (display/títulos)
+              Newsreader (relatórios/extratos) · IBM Plex Mono (números/identificadores)
    Filosofia: Luxo refinado — profundidade, gradientes sofisticados, modo escuro robusto
 */
 
@@ -131,7 +141,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Niramit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: theme('fontFamily.sans');
     font-size: 15px;
     line-height: 1.6;
     letter-spacing: -0.005em;
@@ -140,54 +150,81 @@
 
 /* ── Tipografia Premium ───────────────────────────────────────────────────── */
 .font-display {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.display');
   letter-spacing: -0.02em;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .font-mono-numbers {
-  font-family: 'Niramit', sans-serif;
-  letter-spacing: -0.01em;
+  font-family: theme('fontFamily.mono');
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .text-display-xl {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.display');
   font-size: 2.5rem;
   line-height: 1.15;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 
 .text-display-lg {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.display');
   font-size: 2rem;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .text-display-md {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.display');
   font-size: 1.5rem;
   line-height: 1.35;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
 .text-number-xl {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.mono');
   font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .text-number-lg {
-  font-family: 'Niramit', sans-serif;
+  font-family: theme('fontFamily.mono');
   font-size: 1.375rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Títulos sempre em Bricolage; relatórios e extratos em Newsreader */
+h1, h2, h3 {
+  font-family: theme('fontFamily.display');
+  letter-spacing: -0.015em;
+}
+
+.font-relatorio {
+  font-family: theme('fontFamily.serif');
+}
+
+/* Newsreader só tem Regular 400 e Medium 500 no padrão: negrito vira Medium */
+.font-relatorio :is(p, span, li, div, dd, dt):is(.font-semibold, .font-bold, .font-extrabold, .font-black) {
+  font-weight: 500;
+}
+
+/* Controles dentro de um relatório continuam na fonte de interface */
+.font-relatorio :is(button, input, select, textarea, label, [role="combobox"]) {
+  font-family: theme('fontFamily.sans');
+}
+
+/* Valor em tabela (célula alinhada à direita) é sempre número: mono tabular */
+td.text-right {
+  font-family: theme('fontFamily.mono');
   font-variant-numeric: tabular-nums;
 }
 

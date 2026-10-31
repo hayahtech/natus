@@ -100,7 +100,7 @@ export default function GastosPorPessoa() {
   }, [people, allTransactions, period]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-relatorio">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Gastos & Receitas por Pessoa</h1>

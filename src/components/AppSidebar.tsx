@@ -20,7 +20,7 @@ interface NavItem {
   to: string;
   label: string;
   icon: React.ElementType;
-  highlight?: "primary" | "lime";  // estilo especial
+  destaque?: boolean;  // item em evidência na cor primária
 }
 
 interface NavGroup {
@@ -37,7 +37,7 @@ const NAV: NavGroup[] = [
       { to: "/contas",            label: "Contas Bancárias",  icon: Building2      },
       { to: "/recorrentes",       label: "Recorrentes",       icon: Repeat         },
       { to: "/regras-categoria",  label: "Auto-categorização",icon: Tag            },
-      { to: "/importar-extrato",  label: "Importar Extrato",  icon: FileUp, highlight: "lime" },
+      { to: "/importar-extrato",  label: "Importar Extrato",  icon: FileUp, destaque: true },
     ],
   },
   {
@@ -148,7 +148,7 @@ export function AppSidebar() {
               <SidebarMenu>
                 {group.items.map(item => {
                   const active = isActive(item.to);
-                  const isLime = item.highlight === "lime";
+                  const emDestaque = item.destaque && !active;
 
                   return (
                     <SidebarMenuItem key={item.to}>
@@ -156,7 +156,7 @@ export function AppSidebar() {
                         <NavLink
                           to={item.to}
                           className={
-                            isLime && !active
+                            emDestaque
                               ? "text-sidebar-primary font-semibold"
                               : ""
                           }
@@ -165,7 +165,7 @@ export function AppSidebar() {
                             className="h-4 w-4"
                           />
                           {!collapsed && (
-                            <span >
+                            <span>
                               {item.label}
                             </span>
                           )}

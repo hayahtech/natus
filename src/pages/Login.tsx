@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { Loader2, Mail, Lock, BarChart3, ArrowRight, Zap, TrendingUp, Shield, Target, User, UserPlus } from 'lucide-react';
+import { Loader2, Mail, Lock, ArrowRight, Zap, User, UserPlus } from 'lucide-react';
+import arteMarca from '@/assets/login-natus.webp';
+
+// Cor das bordas da arte: o painel continua a imagem sem emenda
+const FUNDO_MARCA = '#0a1418';
 
 function GoldDivider() {
   return (
@@ -70,54 +74,18 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Painel esquerdo — decorativo */}
-      <div className="hidden lg:flex relative flex-col justify-between overflow-hidden bg-gradient-to-br from-primary via-primary/90 to-primary/70" style={{ width: '44%' }}>
-        {/* Fio separador */}
-        <div className="absolute inset-y-0 right-0 w-[3px] bg-gradient-to-b from-transparent via-primary-foreground/20 to-transparent" />
-
-        {/* Padrão geométrico sutil */}
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: 'linear-gradient(hsl(var(--primary-foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary-foreground)) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
+      {/* Painel esquerdo — arte da marca (logo e slogan já vêm na imagem) */}
+      <div
+        className="hidden lg:flex relative items-center justify-center overflow-hidden"
+        style={{ width: '50%', backgroundColor: FUNDO_MARCA }}
+      >
+        <img
+          src={arteMarca}
+          alt="Natus — sua vida financeira sob controle"
+          width={1536}
+          height={1024}
+          className="login-arte relative w-full h-auto max-h-full object-contain"
         />
-        <div className="absolute top-0 right-0 w-32 h-32 opacity-10 bg-primary-foreground"
-          style={{ clipPath: 'polygon(100% 0%, 0% 0%, 100% 100%)' }} />
-        <div className="absolute bottom-0 left-0 w-64 h-64 opacity-10 bg-primary-foreground"
-          style={{ clipPath: 'polygon(0% 100%, 0% 30%, 70% 100%)' }} />
-
-        {/* Logo e tagline */}
-        <div className="relative z-10 p-10 pt-14">
-          <div className="flex items-center gap-3 mb-8">
-            <img src="/natus-mark.png" alt="" width={44} height={44} className="w-11 h-11 rounded-xl border border-primary-foreground/30" />
-            <span className="text-lg font-bold tracking-wide text-primary-foreground">Natus Finanças</span>
-          </div>
-          <h1 className="text-3xl font-bold leading-snug text-primary-foreground mb-3">
-            Controle total<br />
-            <span className="text-primary-foreground/70">das suas finanças</span>
-          </h1>
-          <p className="text-sm text-primary-foreground/50 leading-relaxed max-w-xs">
-            Metas, investimentos, orçamento familiar e muito mais — tudo em um só lugar.
-          </p>
-        </div>
-
-        {/* Pilares */}
-        <div className="relative z-10 p-10 pb-12 space-y-4">
-          {[
-            { icon: <Target className="h-4 w-4" />, text: 'Metas financeiras com acompanhamento real' },
-            { icon: <TrendingUp className="h-4 w-4" />, text: 'Investimentos e carteira consolidada' },
-            { icon: <Shield className="h-4 w-4" />, text: 'Saúde financeira e proteção patrimonial' },
-          ].map((item) => (
-            <div key={item.text} className="flex items-center gap-3">
-              <span className="w-7 h-7 rounded-lg flex items-center justify-center text-primary-foreground/80 bg-primary-foreground/10 border border-primary-foreground/20 shrink-0">
-                {item.icon}
-              </span>
-              <span className="text-sm text-primary-foreground/60">{item.text}</span>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Painel direito — formulário */}
@@ -126,14 +94,13 @@ export default function Login() {
 
           {/* Cabeçalho */}
           <div className="mb-8 text-center">
-            <div className="lg:hidden flex items-center justify-center gap-2 mb-6">
-              <img src="/natus-mark.png" alt="" width={40} height={40} className="w-10 h-10 rounded-xl" />
-              <span className="font-bold text-base text-foreground">Natus Finanças</span>
-            </div>
-
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-              <BarChart3 className="h-7 w-7 text-primary" />
-            </div>
+            <img
+              src={arteMarca}
+              alt="Natus — sua vida financeira sob controle"
+              width={1536}
+              height={1024}
+              className="lg:hidden w-full h-auto rounded-2xl mb-8 shadow-[0_18px_40px_-20px_rgb(10_20_24/0.6)]"
+            />
             <h2 className="text-2xl font-bold mb-1 text-foreground">
               {isSignUp ? 'Crie sua conta' : 'Bem-vindo de volta'}
             </h2>

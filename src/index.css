@@ -691,30 +691,11 @@ html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue,
 .login-entrar:active:not(:disabled) { transform: translateY(0) scale(0.985); }
 .login-entrar:focus-visible { outline: none; box-shadow: 0 0 0 4px hsl(var(--ring) / 0.3); }
 
-/* Botões secundários */
-.login-secundario {
-  color: hsl(var(--foreground) / 0.82);
-  background: hsl(168 20% 96% / 0.5);
-  border: 1px solid hsl(var(--border));
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-.login-secundario:hover:not(:disabled) {
-  color: hsl(var(--primary));
-  background: hsl(173 50% 90% / 0.7);
-  border-color: hsl(var(--ring) / 0.45);
-}
-.login-secundario:focus-visible { outline: none; box-shadow: 0 0 0 4px hsl(var(--ring) / 0.22); }
-
 /* Avisos */
 .login-aviso-erro {
   color: hsl(0 70% 38%);
   background: hsl(0 80% 55% / 0.08);
   border: 1px solid hsl(0 70% 50% / 0.22);
-}
-.login-aviso-ok {
-  color: hsl(var(--primary));
-  background: hsl(173 70% 40% / 0.1);
-  border: 1px solid hsl(173 70% 35% / 0.25);
 }
 
 /* ── Movimento: respeita quem pediu menos animação ─────────────────────── */

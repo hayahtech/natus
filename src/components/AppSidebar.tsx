@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Wallet, Target, ShoppingCart, TrendingUp,
   PiggyBank, HeartPulse, BarChart3, ShieldCheck,
-  Sun, Moon, Settings, Gift, User, Users,
+  Sun, Moon, Gift, User, Users,
   FileUp, CreditCard, Receipt, Building2, ArrowLeftRight,
   Repeat, Tag, FileText,
 } from "lucide-react";
@@ -210,14 +210,6 @@ export function AppSidebar() {
               <NavLink to="/minha-conta">
                 <User className="h-4 w-4" />
                 {!collapsed && <span>Minha Conta</span>}
-              </NavLink>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={isActive("/configuracoes")}>
-              <NavLink to="/configuracoes">
-                <Settings className="h-4 w-4" />
-                {!collapsed && <span>Configuracoes</span>}
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

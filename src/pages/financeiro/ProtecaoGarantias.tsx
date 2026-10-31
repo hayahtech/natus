@@ -214,6 +214,9 @@ function DocumentRow({ d }: { d: ImportantDocument }) {
   );
 }
 
+const falhouAoSalvar = (e: Error) =>
+  toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" });
+
 // ─── Main ───
 export default function ProtecaoGarantias() {
   const { isEmpresarial } = useProfile();
@@ -533,16 +536,20 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddWarranty(false)}>Cancelar</Button>
-            <Button onClick={() => {
+            <Button disabled={criarGarantia.isPending} onClick={() => {
               if (!wName.trim() || !wDate) { toast({ title: "Informe nome e data da compra", variant: "destructive" }); return; }
               criarGarantia.mutate({
                 name: wName.trim(), category: wCategory as WarrantyProduct["category"], purchaseDate: wDate,
                 price: parseFloat(wPrice) || 0, store: wStore, legalWarrantyDays: 90,
                 manufacturerWarrantyMonths: parseInt(wManufacturer) || 0, extendedWarrantyMonths: parseInt(wExtended) || 0,
                 serialNumber: wSerial, notes: wNotes,
+              }, {
+                onSuccess: () => {
+                  setShowAddWarranty(false); toast({ title: "Garantia cadastrada", description: wName });
+                  setWName(""); setWDate(""); setWPrice(""); setWStore(""); setWSerial(""); setWNotes("");
+                },
+                onError: falhouAoSalvar,
               });
-              setShowAddWarranty(false); toast({ title: "Garantia cadastrada", description: wName });
-              setWName(""); setWDate(""); setWPrice(""); setWStore(""); setWSerial(""); setWNotes("");
             }}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
@@ -598,16 +605,20 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddInsurance(false)}>Cancelar</Button>
-            <Button onClick={() => {
+            <Button disabled={criarSeguro.isPending} onClick={() => {
               if (!iInsurer.trim() || !iStart || !iEnd) { toast({ title: "Informe seguradora e vigência", variant: "destructive" }); return; }
               criarSeguro.mutate({
                 type: iType as InsurancePolicy["type"], insurer: iInsurer.trim(), policyNumber: iPolicy, beneficiary: iBeneficiary,
                 coverageAmount: parseFloat(iCoverage) || 0, premiumAmount: parseFloat(iPremium) || 0,
                 premiumFrequency: iFrequency as InsurancePolicy["premiumFrequency"], startDate: iStart, endDate: iEnd,
                 claimsPhone: iPhone, coverages: [], exclusions: "",
+              }, {
+                onSuccess: () => {
+                  setShowAddInsurance(false); toast({ title: "Apólice cadastrada" });
+                  setIInsurer(""); setIPolicy(""); setIBeneficiary(""); setICoverage(""); setIPremium(""); setIPhone("");
+                },
+                onError: falhouAoSalvar,
               });
-              setShowAddInsurance(false); toast({ title: "Apólice cadastrada" });
-              setIInsurer(""); setIPolicy(""); setIBeneficiary(""); setICoverage(""); setIPremium(""); setIPhone("");
             }}>Cadastrar</Button>
           </DialogFooter>
         </DialogContent>
@@ -644,14 +655,18 @@ export default function ProtecaoGarantias() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddDocument(false)}>Cancelar</Button>
-            <Button onClick={() => {
+            <Button disabled={criarDocumento.isPending} onClick={() => {
               if (!dName.trim() || !dDate) { toast({ title: "Informe nome e data do documento", variant: "destructive" }); return; }
               criarDocumento.mutate({
                 name: dName.trim(), category: dCategory as ImportantDocument["category"], familyMember: dMember,
                 documentDate: dDate, expiryDate: dExpiry || undefined, notes: dNotes,
+              }, {
+                onSuccess: () => {
+                  setShowAddDocument(false); toast({ title: "Documento adicionado" });
+                  setDName(""); setDDate(""); setDExpiry(""); setDNotes("");
+                },
+                onError: falhouAoSalvar,
               });
-              setShowAddDocument(false); toast({ title: "Documento adicionado" });
-              setDName(""); setDDate(""); setDExpiry(""); setDNotes("");
             }}>Adicionar</Button>
           </DialogFooter>
         </DialogContent>

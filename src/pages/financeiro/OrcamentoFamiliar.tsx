@@ -81,7 +81,7 @@ export default function OrcamentoFamiliar() {
   const { isEmpresarial } = useProfile();
   const { data: txs = [] } = useTransacoes();
   const hoje = new Date();
-  const rendaMedia = mediaMensal(txs, hoje, 3).receitas;
+  const rendaMedia = mediaMensal(txs, hoje).receitas;
   const [incomeEditada, setIncome] = useState<number | null>(null);
   const income = incomeEditada ?? rendaMedia;
   const [method, setMethod] = useState<BudgetMethod>("50-30-20");

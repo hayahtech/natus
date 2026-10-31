@@ -1,7 +1,7 @@
 import type { Transacao } from "@/stores/transacaoStore";
 import type { Conta } from "@/stores/contaStore";
 import type { MetaFinanceira } from "@/stores/metaStore";
-import { anoMes, resumoDoMes, ultimosMeses } from "@/lib/painel";
+import { anoMes, mediaMensal, ultimosMeses } from "@/lib/painel";
 
 /**
  * Score de saúde financeira: 6 áreas, cada uma de 1 a 100, calculadas só com dado real.
@@ -47,24 +47,6 @@ const escala = (x: number, de: number, ate: number) => nota(1 + ((x - de) / (ate
 const pct = (v: number) => `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
-/**
- * Renda e despesa médias dos últimos 3 meses FECHADOS que têm algum lançamento.
- * O mês corrente fica fora (está pela metade e subestimaria a despesa); sem nenhum mês
- * fechado com dado, usa o mês corrente.
- */
-export function mediasFechadas(txs: Transacao[], hoje: Date) {
-  const fechados = ultimosMeses(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), 3)
-    .filter((m) => txs.some((t) => t.data.startsWith(m)));
-  const meses = fechados.length > 0 ? fechados : [anoMes(hoje)];
-  const r = meses.map((m) => resumoDoMes(txs, m));
-  const n = meses.length;
-  return {
-    receitas: r.reduce((s, x) => s + x.receitas, 0) / n,
-    despesas: r.reduce((s, x) => s + x.despesas, 0) / n,
-    temDado: txs.some((t) => meses.some((m) => t.data.startsWith(m))),
-  };
-}
-
 /** Reserva: meses de despesa cobertos pelo saldo em conta corrente/poupança. 0 → 1 · 6+ meses → 100. */
 function reserva(e: EntradaSaude, despesas: number): Area {
   const liquido = e.contas
@@ -109,11 +91,12 @@ function investimento(e: EntradaSaude, despesas: number): Area {
 }
 
 /**
- * Planejamento: 4 critérios de 25 pontos — lança movimentação nos 3 últimos meses,
+ * Planejamento: 4 critérios de 25 pontos — lança movimentação nos 3 últimos meses fechados,
  * tem meta ativa, alguma meta com aporte mensal definido, tem meta de aposentadoria.
  */
 function planejamento(e: EntradaSaude): Area {
-  const meses = ultimosMeses(e.hoje, 3);
+  // Meses fechados: no dia 1 o mês corrente ainda está vazio e não pode tirar ponto.
+  const meses = ultimosMeses(new Date(e.hoje.getFullYear(), e.hoje.getMonth() - 1, 1), 3);
   const regular = meses.every((m) => e.transacoes.some((t) => t.data.startsWith(m)));
   const ativas = e.metas.filter((m) => m.status !== "concluida");
   const comAporte = ativas.some((m) => m.aporteMensal > 0);
@@ -146,7 +129,7 @@ function protecao(e: EntradaSaude): Area {
 }
 
 export function calcularSaude(e: EntradaSaude): { areas: Area[]; total: number | null } {
-  const { receitas, despesas, temDado } = mediasFechadas(e.transacoes, e.hoje);
+  const { receitas, despesas, temDado } = mediaMensal(e.transacoes, e.hoje);
   const areas: Area[] = [
     temDado ? reserva(e, despesas) : { key: "reserva", score: null, base: "Sem movimentações registradas" },
     divida(e, receitas),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularSaude, mediasFechadas, nota, type EntradaSaude } from "@/lib/saude";
+import { calcularSaude, nota, type EntradaSaude } from "@/lib/saude";
 import type { Transacao } from "@/stores/transacaoStore";
 import type { Conta } from "@/stores/contaStore";
 import type { MetaFinanceira } from "@/stores/metaStore";
@@ -30,16 +30,6 @@ describe("nota", () => {
     expect(nota(0)).toBe(1);
     expect(nota(250)).toBe(100);
     expect(nota(42.4)).toBe(42);
-  });
-});
-
-describe("mediasFechadas", () => {
-  it("ignora o mês corrente, que está pela metade", () => {
-    expect(mediasFechadas(vazio().transacoes, HOJE)).toMatchObject({ receitas: 10000, despesas: 8000 });
-  });
-  it("só divide pelos meses que têm lançamento", () => {
-    const txs = [tx("2026-09-05", "receita", 6000), tx("2026-09-10", "despesa", 3000)];
-    expect(mediasFechadas(txs, HOJE)).toMatchObject({ receitas: 6000, despesas: 3000 });
   });
 });
 
@@ -90,8 +80,12 @@ describe("planejamento", () => {
   it("4 critérios de 25 pontos", () => {
     expect(area(vazio({ transacoes: [] }), "planejamento").score).toBe(1);
     const metas = [meta({ aporteMensal: 300 }), meta({ nome: "Aposentadoria" })];
-    // jul-set fechados + outubro: lança nos 3 últimos meses (ago, set, out)
+    // lança nos 3 últimos meses fechados (jul, ago, set)
     expect(area(vazio({ metas }), "planejamento").score).toBe(100);
+  });
+  it("mês corrente vazio não tira ponto (dia 1)", () => {
+    const dia1 = new Date(2026, 9, 1);
+    expect(area(vazio({ hoje: dia1, transacoes: BASE }), "planejamento").score).toBe(25);
   });
 });
 

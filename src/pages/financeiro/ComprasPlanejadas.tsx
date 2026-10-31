@@ -52,7 +52,7 @@ export default function ComprasPlanejadas() {
     return base.sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
   }, [purchasesDb, ordemLocal]);
   const { data: txs = [] } = useTransacoes();
-  const { receitas: MONTHLY_INCOME, despesas: mediaDespesas } = mediaMensal(txs, new Date(), 3);
+  const { receitas: MONTHLY_INCOME, despesas: mediaDespesas } = mediaMensal(txs, new Date());
   const MONTHLY_SAVINGS_CAPACITY = Math.max(0, MONTHLY_INCOME - mediaDespesas);
   const [showForm, setShowForm] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);

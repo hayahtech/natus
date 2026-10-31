@@ -101,8 +101,8 @@ export function AppSidebar() {
           <button
             type="button"
             onClick={toggleTheme}
-            title={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
-            aria-label={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
+            title={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Grafite"}
+            aria-label={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Grafite"}
             aria-pressed={theme === "dark"}
             className="shrink-0 rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
@@ -111,7 +111,7 @@ export function AppSidebar() {
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="font-display font-bold text-sidebar-foreground text-sm leading-none">Natus</p>
-              <p className="text-[10px] text-sidebar-foreground/45 mt-0.5">Gestão Pessoal</p>
+              <p className="text-[10px] text-sidebar-foreground/65 mt-0.5">Gestão Pessoal</p>
             </div>
           )}
         </div>
@@ -157,15 +157,15 @@ export function AppSidebar() {
                           to={item.to}
                           className={
                             isLime && !active
-                              ? "text-lime-600 hover:text-lime-700 hover:bg-lime-500/10 transition-colors"
-                              : "hover:text-sidebar-primary hover:bg-sidebar-primary/10 transition-colors"
+                              ? "text-sidebar-primary font-semibold"
+                              : ""
                           }
                         >
                           <item.icon
-                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600" : ""}`}
+                            className="h-4 w-4"
                           />
                           {!collapsed && (
-                            <span className={isLime && !active ? "font-bold tracking-wide" : ""}>
+                            <span >
                               {item.label}
                             </span>
                           )}

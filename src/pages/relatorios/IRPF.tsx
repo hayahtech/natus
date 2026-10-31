@@ -55,7 +55,7 @@ export default function IRPF() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 font-relatorio">
       <HeroCard
         variant="indigo-blue"
         label="Relatório IRPF"

@@ -30,6 +30,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
+      // Manifest no modo dev só no E2E; no dev normal o service worker atrapalha o HMR
+      devOptions: { enabled: process.env.NATUS_E2E === "1" },
       includeAssets: ["natus-icon.svg", "apple-touch-icon.svg"],
       workbox: {
         navigateFallback: "/index.html",

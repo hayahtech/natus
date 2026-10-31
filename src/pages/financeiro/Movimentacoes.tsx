@@ -330,8 +330,8 @@ export default function Movimentacoes() {
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 py-2">
             <div className="col-span-2 space-y-1.5">
-              <Label>Descrição *</Label>
-              <Input placeholder="Ex: Salário" value={form.descricao} onChange={e => setF("descricao", e.target.value)} />
+              <Label htmlFor="mov-descricao">Descrição *</Label>
+              <Input id="mov-descricao" placeholder="Ex: Salário" value={form.descricao} onChange={e => setF("descricao", e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Tipo</Label>
@@ -363,13 +363,13 @@ export default function Movimentacoes() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Valor (R$)</Label>
-              <Input type="number" min={0} step={0.01} placeholder="0,00"
+              <Label htmlFor="mov-valor">Valor (R$)</Label>
+              <Input id="mov-valor" type="number" min={0} step={0.01} placeholder="0,00"
                 value={form.valor || ""} onChange={e => setF("valor", parseFloat(e.target.value) || 0)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Data</Label>
-              <Input type="date" value={form.data} onChange={e => setF("data", e.target.value)} />
+              <Label htmlFor="mov-data">Data</Label>
+              <Input id="mov-data" type="date" value={form.data} onChange={e => setF("data", e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Status</Label>

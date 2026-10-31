@@ -345,7 +345,10 @@ td.text-right {
     0 2px 4px hsl(var(--k3) / 0.18),
     0 18px 36px -18px hsl(var(--k2) / 0.65);
   transition: --spot 0.45s var(--ease-out), transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+}
 
+/* Linho: KPI é superfície sólida → texto branco. No Grafite os tokens do modo valem sem cópia. */
+html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue, .kpi-teal) {
   --foreground: 0 0% 100%;
   --muted-foreground: 0 0% 88%;
   --border: 0 0% 100%;
@@ -388,17 +391,12 @@ td.text-right {
     radial-gradient(130% 100% at 100% 0%, hsl(var(--k2) / 0.34), transparent 60%),
     linear-gradient(180deg, hsl(var(--surface-hi) / 0.35), transparent 40%),
     hsl(var(--card));
-  border: 1px solid hsl(30 6% 45% / 0.75);
+  border: 1px solid hsl(var(--border) / 0.75);
   box-shadow:
     inset 0 1px 0 hsl(var(--surface-hi) / 0.65),
     0 1px 2px hsl(var(--shadow-tint) / 0.07),
     0 6px 16px -8px hsl(var(--shadow-tint) / 0.16),
     0 22px 44px -24px hsl(var(--shadow-tint) / 0.22);
-
-  --foreground: 30 18% 7%;
-  --muted-foreground: 30 14% 15%;
-  --border: 30 6% 45%;
-  --primary: 200 70% 20%;
 }
 .dark .kpi-indigo::before, .dark .kpi-emerald::before, .dark .kpi-rose::before,
 .dark .kpi-amber::before, .dark .kpi-blue::before, .dark .kpi-teal::before { opacity: 0; }

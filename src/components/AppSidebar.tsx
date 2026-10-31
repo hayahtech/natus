@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Wallet, Target, ShoppingCart, TrendingUp,
   PiggyBank, HeartPulse, BarChart3, ShieldCheck,
-  Sun, Moon, Gift, User, Users,
+  Gift, User, Users,
   FileUp, CreditCard, Receipt, Building2, ArrowLeftRight,
   Repeat, Tag, FileText,
 } from "lucide-react";
@@ -98,41 +98,21 @@ export function AppSidebar() {
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <SidebarHeader className="p-0">
         <div className="flex items-center gap-3 px-3 py-3 border-b border-sidebar-border">
-          <img src="/natus-mark.png" alt="Natus" width={28} height={28} className="w-7 h-7 rounded-lg shrink-0 shadow-sm" />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
+            aria-label={theme === "dark" ? "Voltar ao modo claro" : "Ativar modo Ardósia"}
+            aria-pressed={theme === "dark"}
+            className="shrink-0 rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          >
+            <img src="/natus-mark.png" alt="Natus" width={28} height={28} className="w-7 h-7 rounded-lg shadow-sm" />
+          </button>
           {!collapsed && (
-            <>
-              <div className="min-w-0 flex-1">
-                <p className="font-display font-bold text-sidebar-foreground text-sm leading-none">Natus</p>
-                <p className="text-[10px] text-sidebar-foreground/45 mt-0.5">Gestão Pessoal</p>
-              </div>
-              {/* Toggle de tema compacto no header */}
-              <button
-                onClick={toggleTheme}
-                title={theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro"}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all ${
-                  theme === "dark"
-                    ? "bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300"
-                    : "bg-primary/10 hover:bg-primary/18 text-primary"
-                }`}
-              >
-                {theme === "dark"
-                  ? <Moon className="h-3.5 w-3.5" />
-                  : <Sun  className="h-3.5 w-3.5" />
-                }
-              </button>
-            </>
-          )}
-          {collapsed && (
-            <button
-              onClick={toggleTheme}
-              className={`w-6 h-6 rounded-md flex items-center justify-center transition-all ${
-                theme === "dark"
-                  ? "bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300"
-                  : "bg-primary/10 hover:bg-primary/18 text-primary"
-              }`}
-            >
-              {theme === "dark" ? <Moon className="h-3 w-3" /> : <Sun className="h-3 w-3" />}
-            </button>
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-bold text-sidebar-foreground text-sm leading-none">Natus</p>
+              <p className="text-[10px] text-sidebar-foreground/45 mt-0.5">Gestão Pessoal</p>
+            </div>
           )}
         </div>
       </SidebarHeader>
@@ -177,12 +157,12 @@ export function AppSidebar() {
                           to={item.to}
                           className={
                             isLime && !active
-                              ? "text-lime-600 dark:text-lime-400 hover:text-lime-700 dark:hover:text-lime-300 hover:bg-lime-500/10 transition-colors"
+                              ? "text-lime-600 hover:text-lime-700 hover:bg-lime-500/10 transition-colors"
                               : "hover:text-sidebar-primary hover:bg-sidebar-primary/10 transition-colors"
                           }
                         >
                           <item.icon
-                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600 dark:text-lime-400" : ""}`}
+                            className={`h-4 w-4 ${isLime && !active ? "text-lime-600" : ""}`}
                           />
                           {!collapsed && (
                             <span className={isLime && !active ? "font-bold tracking-wide" : ""}>

@@ -95,7 +95,7 @@ export function timeAgo(iso: string): string {
 
 export const severityConfig: Record<NotificationSeverity, { label: string; color: string; bg: string; dot: string }> = {
   urgente: { label: "Urgente", color: "text-destructive", bg: "bg-destructive/10", dot: "bg-destructive" },
-  atencao: { label: "Atenção", color: "text-yellow-600 dark:text-yellow-400", bg: "bg-yellow-500/10", dot: "bg-yellow-500" },
-  informativo: { label: "Informativo", color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10", dot: "bg-blue-500" },
-  sucesso: { label: "Sucesso", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10", dot: "bg-emerald-500" },
+  atencao: { label: "Atenção", color: "text-yellow-600", bg: "bg-yellow-500/10", dot: "bg-yellow-500" },
+  informativo: { label: "Informativo", color: "text-blue-600", bg: "bg-blue-500/10", dot: "bg-blue-500" },
+  sucesso: { label: "Sucesso", color: "text-emerald-600", bg: "bg-emerald-500/10", dot: "bg-emerald-500" },
 };

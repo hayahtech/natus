@@ -287,8 +287,8 @@ export default function Movimentacoes() {
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{nomeDe(tx.pessoaId)}</td>
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 text-xs font-medium ${
-                      tx.tipo === "receita" ? "text-emerald-600 dark:text-emerald-400" :
-                      tx.tipo === "despesa" ? "text-red-500 dark:text-red-400" : "text-primary"
+                      tx.tipo === "receita" ? "text-emerald-600" :
+                      tx.tipo === "despesa" ? "text-red-500" : "text-primary"
                     }`}>
                       {tx.tipo === "receita" ? <ArrowUpRight className="h-3.5 w-3.5" /> :
                        tx.tipo === "despesa" ? <ArrowDownLeft className="h-3.5 w-3.5" /> :
@@ -302,8 +302,8 @@ export default function Movimentacoes() {
                     </Badge>
                   </td>
                   <td className={`px-3 py-2 border-r border-border/70 text-right whitespace-nowrap font-semibold ${
-                    tx.tipo === "receita" ? "text-emerald-600 dark:text-emerald-400" :
-                    tx.tipo === "despesa" ? "text-red-500 dark:text-red-400" : "text-foreground"
+                    tx.tipo === "receita" ? "text-emerald-600" :
+                    tx.tipo === "despesa" ? "text-red-500" : "text-foreground"
                   }`}>
                     {tx.tipo === "receita" ? "+" : tx.tipo === "despesa" ? "−" : ""}R$ {fmtVal(tx.valor)}
                   </td>

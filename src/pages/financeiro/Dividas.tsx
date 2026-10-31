@@ -50,10 +50,10 @@ const TIPO_LABELS: Record<TipoDivida, string> = {
 };
 
 const TIPO_CORES: Record<TipoDivida, string> = {
-  cartao:        "bg-violet-500/15 text-violet-600 dark:text-violet-400",
-  financiamento: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  emprestimo:    "bg-rose-500/15 text-rose-600 dark:text-rose-400",
-  boleto:        "bg-blue-500/15 text-blue-600 dark:text-blue-400",
+  cartao:        "bg-violet-500/15 text-violet-600",
+  financiamento: "bg-amber-500/15 text-amber-600",
+  emprestimo:    "bg-rose-500/15 text-rose-600",
+  boleto:        "bg-blue-500/15 text-blue-600",
 };
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
@@ -211,7 +211,7 @@ export default function Dividas() {
           onClick={() => setMostrarPagas(v => !v)}
           className={`ml-auto px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
             mostrarPagas
-              ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              ? "border-emerald-500 bg-emerald-500/10 text-emerald-600"
               : "border-border text-muted-foreground hover:border-emerald-500/40"
           }`}
         >
@@ -289,7 +289,7 @@ export default function Dividas() {
                     {/* Pagas */}
                     <TableCell className="text-sm text-center py-3 tabular-nums">
                       {temParcelas ? (
-                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">{d.parcelaAtual}</span>
+                        <span className="text-emerald-600 font-medium">{d.parcelaAtual}</span>
                       ) : "—"}
                     </TableCell>
 

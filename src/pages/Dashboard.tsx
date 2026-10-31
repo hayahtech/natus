@@ -88,7 +88,7 @@ function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentCl
   const valueCls  = solid ? "text-white dark:text-foreground" : accentClass;
   const subCls    = solid ? "text-white/65 dark:text-muted-foreground" : "text-muted-foreground";
   const trendCls  = solid
-    ? "text-white dark:text-emerald-400"
+    ? "text-white"
     : (variation == null ? "text-muted-foreground" : isUp ? "text-emerald-500" : "text-rose-500");
   const spark     = solid ? "rgba(255,255,255,0.55)" : sparkColor;
 

@@ -38,6 +38,9 @@ interface PlannedPurchase {
 
 const purchaseCategories = ["Eletrônico", "Eletrodoméstico", "Móvel", "Veículo", "Roupa", "Viagem", "Educação", "Saúde", "Outro"];
 
+const falhouAoSalvar = (e: Error) =>
+  toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" });
+
 export default function ComprasPlanejadas() {
   const { isEmpresarial } = useProfile();
   const { itens: purchasesDb, criar, atualizar } = useRegistros<PlannedPurchase>("compra_planejada");
@@ -104,17 +107,24 @@ export default function ComprasPlanejadas() {
       link: fLink, observations: fObs, status: "planejada",
       order: activePurchases.length + 1,
     };
-    criar.mutate(newPurchase);
-    setShowForm(false);
-    setFName(""); setFCategory(""); setFValue(""); setFPriority("desejado"); setFDate(undefined);
-    setFPayment("avista"); setFInstallments("1"); setFLink(""); setFObs("");
-    toast({ title: "Compra adicionada à lista! 🛒" });
+    criar.mutate(newPurchase, {
+      onSuccess: () => {
+        setShowForm(false);
+        setFName(""); setFCategory(""); setFValue(""); setFPriority("desejado"); setFDate(undefined);
+        setFPayment("avista"); setFInstallments("1"); setFLink(""); setFObs("");
+        toast({ title: "Compra adicionada à lista! 🛒" });
+      },
+      onError: falhouAoSalvar,
+    });
   };
 
   const updateStatus = (id: string, status: PlannedPurchase["status"]) => {
     const p = purchases.find(x => x.id === id);
-    if (p) atualizar.mutate({ ...p, status });
-    if (status === "comprada") toast({ title: "Compra registrada! ✅" });
+    if (!p) return;
+    atualizar.mutate({ ...p, status }, {
+      onSuccess: () => { if (status === "comprada") toast({ title: "Compra registrada! ✅" }); },
+      onError: falhouAoSalvar,
+    });
   };
 
   const handleDragStart = (id: string) => setDraggedId(id);
@@ -129,14 +139,16 @@ export default function ComprasPlanejadas() {
     setOrdemLocal(ids);
   };
   const handleDragEnd = () => {
-    if (ordemLocal) {
-      ordemLocal.forEach((id, i) => {
-        const p = purchasesDb.find(x => x.id === id);
-        if (p && p.order !== i + 1) atualizar.mutate({ ...p, order: i + 1 });
-      });
-      setOrdemLocal(null);
-    }
     setDraggedId(null);
+    if (!ordemLocal) return;
+    // mutateAsync: com vários mutate() seguidos o React Query só chama os callbacks do último.
+    const mudancas = ordemLocal.flatMap((id, i) => {
+      const p = purchasesDb.find(x => x.id === id);
+      return p && p.order !== i + 1 ? [atualizar.mutateAsync({ ...p, order: i + 1 })] : [];
+    });
+    Promise.all(mudancas)
+      .catch(falhouAoSalvar)
+      .finally(() => setOrdemLocal(null)); // mantém a ordem nova na tela até o banco responder
   };
 
   // Form impact simulation
@@ -320,7 +332,7 @@ export default function ComprasPlanejadas() {
               </Card>
             )}
           </div>
-          <DialogFooter><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={handleCreate}>Adicionar 🛒</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button><Button onClick={handleCreate} disabled={criar.isPending}>{criar.isPending ? "Salvando…" : "Adicionar 🛒"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

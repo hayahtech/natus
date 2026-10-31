@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { CampoPessoa } from "@/components/Pessoa";
+import { useFiltroPessoa } from "@/hooks/usePessoas";
+import { filtrarPorPessoa } from "@/lib/pessoa";
 import {
   Plus, Upload, Eye, EyeOff, RefreshCw, Pencil, Trash2,
   ArrowUpRight, ArrowDownLeft, Building2, Wallet, TrendingUp, CreditCard,
@@ -67,12 +70,14 @@ const COR_LETRA: Record<string, { cor: string; letra: string }> = {
   Outro:     { cor: "bg-gray-500",   letra: "?" },
 };
 
-type FormConta = Pick<Conta, "banco" | "nome" | "tipo" | "saldo" | "ativa">;
-const FORM_VAZIO: FormConta = { banco: "Nubank", nome: "", tipo: "corrente", saldo: 0, ativa: true };
+type FormConta = Pick<Conta, "banco" | "nome" | "tipo" | "saldo" | "ativa" | "pessoaId">;
+const FORM_VAZIO: FormConta = { banco: "Nubank", nome: "", tipo: "corrente", saldo: 0, ativa: true, pessoaId: null };
 
 export default function Contas() {
   const navigate = useNavigate();
-  const { data: contas = [], isLoading } = useContas();
+  const { data: todasContas = [], isLoading } = useContas();
+  const { filtro: filtroPessoa } = useFiltroPessoa();
+  const contas = filtrarPorPessoa(todasContas, filtroPessoa);
   const createMutation = useCreateConta();
   const updateMutation = useUpdateConta();
   const deleteMutation = useDeleteConta();
@@ -100,7 +105,7 @@ export default function Contas() {
 
   function abrirEditar(c: Conta) {
     setEditando(c);
-    setForm({ banco: c.banco, nome: c.nome, tipo: c.tipo, saldo: c.saldo, ativa: c.ativa });
+    setForm({ banco: c.banco, nome: c.nome, tipo: c.tipo, saldo: c.saldo, ativa: c.ativa, pessoaId: c.pessoaId ?? null });
     setDialogAberto(true);
   }
 
@@ -163,6 +168,7 @@ export default function Contas() {
       letra:       cl.letra,
       ultimaSync:  new Date().toISOString(),
       ativa:       form.ativa,
+      pessoaId:    form.pessoaId ?? null,
     };
     try {
       if (editando) {
@@ -421,6 +427,9 @@ export default function Contas() {
                 value={form.saldo || ""}
                 onChange={e => setF("saldo", parseFloat(e.target.value) || 0)}
               />
+            </div>
+            <div className="col-span-2">
+              <CampoPessoa id="conta-pessoa" value={form.pessoaId} onChange={v => setF("pessoaId", v)} />
             </div>
           </div>
           <DialogFooter>

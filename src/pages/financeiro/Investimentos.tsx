@@ -1,4 +1,6 @@
 import { BarChart3, Plus } from "lucide-react";
+import { useFiltroPessoa } from "@/hooks/usePessoas";
+import { filtrarPorPessoa } from "@/lib/pessoa";
 import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { useRegistros } from "@/hooks/useRegistros";
@@ -18,7 +20,9 @@ import { DEFAULT_TARGET_ALLOCATION, fmtPct, type Investment } from "./investimen
 
 export default function Investimentos() {
   const { isEmpresarial } = useProfile();
-  const { itens: investments, criar, isLoading } = useRegistros<Investment>("investimento");
+  const { itens: todosInvestimentos, criar, isLoading } = useRegistros<Investment>("investimento");
+  const { filtro: filtroPessoa } = useFiltroPessoa();
+  const investments = filtrarPorPessoa(todosInvestimentos, filtroPessoa);
   const [showForm, setShowForm] = useState(false);
   const [selectedInv, setSelectedInv] = useState<Investment | null>(null);
   const [filterClass, setFilterClass] = useState("all");

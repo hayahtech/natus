@@ -23,6 +23,7 @@ export interface Conta {
   letra: string;
   ultimaSync: string;
   ativa: boolean;
+  pessoaId?: string | null;
 }
 
 interface ContaStore {

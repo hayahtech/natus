@@ -15,7 +15,8 @@ supabase/
     ├── 20260524000005_audit_log.sql        # audit log + triggers automaticos (LGPD)
     ├── 20260914190000_renomeia_rate_limit_para_auth_rate_limit.sql  # desfaz quase-colisao de nome com natus_rate_limits (plural)
     ├── 20260921131500_fix_policy_roles_public_to_authenticated.sql # policies estavam em roles:{public}, corrigido para {authenticated}
-    └── 20261031120000_natus_registros.sql   # investimentos, consorcios e familia (JSON por item)
+    ├── 20261031120000_natus_registros.sql   # investimentos, consorcios e familia (JSON por item)
+    └── 20261031150000_natus_pessoa_dono.sql # pessoa_id (dono) em transacoes/contas/metas + trigger de validacao
 ```
 
 ## Auditoria de RLS
@@ -33,6 +34,13 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | `natus_auth_rate_limit` | — | — | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
 
 `FORCE ROW LEVEL SECURITY` impede bypass por roles privilegiadas.
+
+## Modo casal (um login, varias pessoas)
+
+`natus_transacoes`, `natus_contas` e `natus_metas_financeiras` tem `pessoa_id` (FK para `natus_registros`, `on delete set null`).
+NULL = do casal/da casa. O trigger `natus_validar_pessoa` (SECURITY INVOKER) recusa id que nao seja um
+`familia_membro` do proprio usuario — a FK sozinha aceitaria registro de outro usuario, porque checagem de FK ignora RLS.
+Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'`.
 
 ## Funcoes RPC
 

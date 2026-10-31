@@ -1,4 +1,5 @@
 import { Outlet, useLocation, Navigate } from "react-router-dom";
+import { SeletorPessoa } from "@/components/Pessoa";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { useAuth } from "@/hooks/useAuth";
@@ -115,6 +116,7 @@ export function AppLayout() {
                 <h2 className="font-display text-sm font-semibold text-foreground">Natus</h2>
               )}
             </div>
+            <SeletorPessoa />
             <button
               onClick={toggleFullscreen}
               title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}

@@ -20,6 +20,7 @@ interface ContaRow {
   letra: string;
   ultima_sync: string;
   ativa: boolean;
+  pessoa_id?: string | null;
 }
 
 interface TransacaoRow {
@@ -33,6 +34,7 @@ interface TransacaoRow {
   valor: number;
   status: string;
   observacao: string | null;
+  pessoa_id?: string | null;
 }
 
 interface MetaRow {
@@ -51,6 +53,7 @@ interface MetaRow {
   observacao: string | null;
   status: string;
   natus_aportes_meta?: AporteRow[];
+  pessoa_id?: string | null;
 }
 
 interface AporteRow {
@@ -75,6 +78,7 @@ export function contaFromRow(r: ContaRow): Conta {
     letra: r.letra,
     ultimaSync: r.ultima_sync,
     ativa: r.ativa,
+    pessoaId: r.pessoa_id ?? null,
   };
 }
 
@@ -89,6 +93,7 @@ export function transacaoFromRow(r: TransacaoRow): Transacao {
     valor: Number(r.valor),
     status: r.status as Transacao["status"],
     observacao: r.observacao ?? undefined,
+    pessoaId: r.pessoa_id ?? null,
   };
 }
 
@@ -118,6 +123,7 @@ export function metaFromRow(r: MetaRow): MetaFinanceira {
     observacao: r.observacao ?? undefined,
     aportes: (r.natus_aportes_meta ?? []).map(aporteFromRow),
     status: r.status as MetaFinanceira["status"],
+    pessoaId: r.pessoa_id ?? null,
   };
 }
 
@@ -133,6 +139,7 @@ export function contaToRow(c: Omit<Conta, "id">) {
     letra: c.letra,
     ultima_sync: c.ultimaSync,
     ativa: c.ativa,
+    pessoa_id: c.pessoaId ?? null,
   };
 }
 
@@ -146,6 +153,7 @@ export function contaPartialToRow(c: Partial<Conta>): ContaUpdate {
   if (c.letra !== undefined) row.letra = c.letra;
   if (c.ultimaSync !== undefined) row.ultima_sync = c.ultimaSync;
   if (c.ativa !== undefined) row.ativa = c.ativa;
+  if (c.pessoaId !== undefined) row.pessoa_id = c.pessoaId;
   return row;
 }
 
@@ -159,6 +167,7 @@ export function transacaoToRow(t: Omit<Transacao, "id">) {
     valor: t.valor,
     status: t.status,
     observacao: t.observacao ?? null,
+    pessoa_id: t.pessoaId ?? null,
   };
 }
 
@@ -172,6 +181,7 @@ export function transacaoPartialToRow(t: Partial<Transacao>): TransacaoUpdate {
   if (t.valor !== undefined) row.valor = t.valor;
   if (t.status !== undefined) row.status = t.status;
   if (t.observacao !== undefined) row.observacao = t.observacao;
+  if (t.pessoaId !== undefined) row.pessoa_id = t.pessoaId;
   return row;
 }
 
@@ -189,6 +199,7 @@ export function metaToRow(m: Omit<MetaFinanceira, "id" | "aportes">) {
     aporte_mensal: m.aporteMensal,
     observacao: m.observacao ?? null,
     status: m.status,
+    pessoa_id: m.pessoaId ?? null,
   };
 }
 
@@ -206,5 +217,6 @@ export function metaPartialToRow(m: Partial<MetaFinanceira>): MetaUpdate {
   if (m.aporteMensal !== undefined) row.aporte_mensal = m.aporteMensal;
   if (m.observacao !== undefined) row.observacao = m.observacao;
   if (m.status !== undefined) row.status = m.status;
+  if (m.pessoaId !== undefined) row.pessoa_id = m.pessoaId;
   return row;
 }

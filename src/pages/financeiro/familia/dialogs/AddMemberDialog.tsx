@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
+import { lerCentavosOuZero } from "@/lib/dinheiro";
 import type { FamilyMember } from "../types";
 
 interface Props {
@@ -34,7 +35,7 @@ export function AddMemberDialog({ open, onOpenChange, onSave }: Props) {
       toast({ title: "Informe o nome", variant: "destructive" });
       return;
     }
-    const mesada = relation === "filho" ? parseFloat(allowance) || 0 : 0;
+    const mesada = relation === "filho" ? lerCentavosOuZero(allowance) : 0;
     setSaving(true);
     try {
       await onSave(
@@ -42,7 +43,7 @@ export function AddMemberDialog({ open, onOpenChange, onSave }: Props) {
           name: name.trim(),
           relation: relation as FamilyMember["relation"],
           birthDate: birth,
-          monthlyIncome: parseFloat(income) || 0,
+          monthlyIncome: lerCentavosOuZero(income),
           receivesAllowance: mesada > 0,
           monthlySpent: 0,
           activeGoals: 0,
@@ -91,22 +92,24 @@ export function AddMemberDialog({ open, onOpenChange, onSave }: Props) {
           <div>
             <Label>Renda mensal (opcional)</Label>
             <Input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={income}
               onChange={(e) => setIncome(e.target.value)}
               className="mt-1"
-              placeholder="0"
+              placeholder="0,00"
             />
           </div>
           {relation === "filho" && (
             <div>
               <Label>Mesada mensal (opcional)</Label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={allowance}
                 onChange={(e) => setAllowance(e.target.value)}
                 className="mt-1"
-                placeholder="0"
+                placeholder="0,00"
               />
             </div>
           )}

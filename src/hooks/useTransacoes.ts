@@ -1,76 +1,88 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { useTransacaoStore } from "@/stores/transacaoStore";
-import type { Transacao, FiltroTransacoes } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 import { transacaoFromRow, transacaoToRow, transacaoPartialToRow } from "@/api/mappers";
 import { checkRateLimit } from "@/lib/rate-limiter";
-import { useEffect } from "react";
 
-const QUERY_KEY = "transacoes";
+export const TRANSACOES_KEY = "transacoes";
 
-async function fetchTransacoes(filtros?: Partial<FiltroTransacoes>): Promise<Transacao[]> {
-  let query = supabase
+/** Tamanho do lote por requisição; o trigger do banco aceita até 1000 inserções por minuto. */
+const LOTE = 200;
+
+export async function fetchTransacoes(): Promise<Transacao[]> {
+  const { data, error } = await supabase
     .from("natus_transacoes")
     .select("*")
     .order("data", { ascending: false });
-
-  if (filtros?.tipo && filtros.tipo !== "todas") query = query.eq("tipo", filtros.tipo);
-  if (filtros?.categoria) query = query.eq("categoria", filtros.categoria);
-  if (filtros?.conta) query = query.eq("conta", filtros.conta);
-  if (filtros?.status && filtros.status !== "todas") query = query.eq("status", filtros.status);
-  if (filtros?.dataInicio) query = query.gte("data", filtros.dataInicio);
-  if (filtros?.dataFim) query = query.lte("data", filtros.dataFim);
-  if (filtros?.valorMin !== null && filtros?.valorMin !== undefined) query = query.gte("valor", filtros.valorMin);
-  if (filtros?.valorMax !== null && filtros?.valorMax !== undefined) query = query.lte("valor", filtros.valorMax);
-
-  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return (data ?? []).map(transacaoFromRow);
 }
 
-export function useTransacoes(filtros?: Partial<FiltroTransacoes>) {
-  const { setTransacoes } = useTransacaoStore();
-
-  const query = useQuery({
-    queryKey: [QUERY_KEY, filtros],
-    queryFn: () => fetchTransacoes(filtros),
+/** Todas as transações do usuário. Filtro e recorte ficam por conta de cada tela. */
+export function useTransacoes() {
+  return useQuery({
+    queryKey: [TRANSACOES_KEY],
+    queryFn: fetchTransacoes,
     staleTime: 1000 * 60 * 2,
   });
+}
 
-  useEffect(() => {
-    if (query.data) setTransacoes(query.data);
-  }, [query.data, setTransacoes]);
-
-  return query;
+async function usuarioAtual(): Promise<string> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Usuário não autenticado");
+  return user.id;
 }
 
 export function useCreateTransacao() {
   const qc = useQueryClient();
-  const { addTransacao } = useTransacaoStore();
 
   return useMutation({
     mutationFn: async (dados: Omit<Transacao, "id">) => {
       checkRateLimit("api:write");
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
+      const userId = await usuarioAtual();
       const { data, error } = await supabase
         .from("natus_transacoes")
-        .insert([{ ...transacaoToRow(dados), user_id: user.id }])
+        .insert([{ ...transacaoToRow(dados), user_id: userId }])
         .select()
         .single();
       if (error) throw new Error(error.message);
       return transacaoFromRow(data);
     },
-    onSuccess: (tx) => {
-      addTransacao(tx);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
+    onSuccess: () => qc.invalidateQueries({ queryKey: [TRANSACOES_KEY] }),
+  });
+}
+
+/** Grava várias transações de uma vez (recorrentes, importação de extrato). */
+export function useCreateTransacoesLote() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (itens: Array<Omit<Transacao, "id">>) => {
+      if (!itens.length) return 0;
+      checkRateLimit("api:write");
+      const userId = await usuarioAtual();
+      let gravadas = 0;
+      for (let i = 0; i < itens.length; i += LOTE) {
+        const fatia = itens.slice(i, i + LOTE).map((t) => ({ ...transacaoToRow(t), user_id: userId }));
+        const { error } = await supabase.from("natus_transacoes").insert(fatia);
+        if (error) {
+          throw new Error(
+            gravadas > 0
+              ? `${gravadas} de ${itens.length} lançamentos foram gravados antes do erro: ${error.message}`
+              : error.message,
+          );
+        }
+        gravadas += fatia.length;
+      }
+      return gravadas;
     },
+    // Mesmo com erro no meio, parte pode ter sido gravada: recarrega sempre.
+    onSettled: () => qc.invalidateQueries({ queryKey: [TRANSACOES_KEY] }),
   });
 }
 
 export function useUpdateTransacao() {
   const qc = useQueryClient();
-  const { updateTransacao } = useTransacaoStore();
 
   return useMutation({
     mutationFn: async ({ id, dados }: { id: string; dados: Partial<Transacao> }) => {
@@ -84,16 +96,34 @@ export function useUpdateTransacao() {
       if (error) throw new Error(error.message);
       return transacaoFromRow(data);
     },
-    onSuccess: (tx) => {
-      updateTransacao(tx.id, tx);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
+    onSuccess: () => qc.invalidateQueries({ queryKey: [TRANSACOES_KEY] }),
+  });
+}
+
+/** Troca a categoria de várias transações de uma vez (auto-categorização). */
+export function useRecategorizarTransacoes() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (mudancas: Array<{ id: string; categoria: string }>) => {
+      if (!mudancas.length) return 0;
+      checkRateLimit("api:write");
+      const porCategoria = new Map<string, string[]>();
+      mudancas.forEach(({ id, categoria }) => {
+        porCategoria.set(categoria, [...(porCategoria.get(categoria) ?? []), id]);
+      });
+      for (const [categoria, ids] of porCategoria) {
+        const { error } = await supabase.from("natus_transacoes").update({ categoria }).in("id", ids);
+        if (error) throw new Error(error.message);
+      }
+      return mudancas.length;
     },
+    onSettled: () => qc.invalidateQueries({ queryKey: [TRANSACOES_KEY] }),
   });
 }
 
 export function useDeleteTransacao() {
   const qc = useQueryClient();
-  const { removeTransacao } = useTransacaoStore();
 
   return useMutation({
     mutationFn: async (id: string) => {
@@ -102,32 +132,6 @@ export function useDeleteTransacao() {
       if (error) throw new Error(error.message);
       return id;
     },
-    onSuccess: (id) => {
-      removeTransacao(id);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
-    },
-  });
-}
-
-export function useSaldoMes(mes?: string) {
-  const hoje = new Date();
-  const anoMes = mes ?? `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
-  const dataInicio = `${anoMes}-01`;
-  const dataFim = `${anoMes}-31`;
-
-  return useQuery({
-    queryKey: ["saldo-mes", anoMes],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("natus_transacoes")
-        .select("tipo, valor")
-        .gte("data", dataInicio)
-        .lte("data", dataFim);
-      if (error) throw new Error(error.message);
-      const receitas = (data ?? []).filter(t => t.tipo === "receita").reduce((s, t) => s + Number(t.valor), 0);
-      const despesas = (data ?? []).filter(t => t.tipo === "despesa").reduce((s, t) => s + Number(t.valor), 0);
-      return { receitas, despesas, saldo: receitas - despesas };
-    },
-    staleTime: 1000 * 60 * 5,
+    onSuccess: () => qc.invalidateQueries({ queryKey: [TRANSACOES_KEY] }),
   });
 }

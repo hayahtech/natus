@@ -2,6 +2,7 @@ export interface AporteFinanceiro {
   id: string;
   meta_id: string;
   date: string;
+  /** centavos */
   amount: number;
   instrument_id: string;
   observation: string;
@@ -12,7 +13,9 @@ export interface MetaFinanceira {
   name: string;
   emoji: string;
   category: string;
+  /** centavos */
   target_amount: number;
+  /** centavos */
   current_amount: number;
   instrument_id: string;
   target_date: string | null;

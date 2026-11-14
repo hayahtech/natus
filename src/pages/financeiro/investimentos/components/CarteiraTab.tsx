@@ -1,19 +1,7 @@
 import { format, parseISO } from "date-fns";
-import {
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt } from "@/lib/format";
@@ -59,7 +47,7 @@ export function CarteiraTab({
                   labelLine={false}
                 >
                   {compositionData.map((entry) => (
-                    <Cell key={entry.name} fill={`hsl(${classColors[entry.name] || "0 0% 50%"})`} />
+                    <Cell key={entry.name} fill={`hsl(${classColors[entry.name] || "var(--muted-foreground)"})`} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(v: number) => fmt(v)} />
@@ -74,7 +62,7 @@ export function CarteiraTab({
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="text-base">Investimentos</CardTitle>
           <Select value={filterClass} onValueChange={onFilterClassChange}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger aria-label="Filtrar por classe de ativo" className="w-48">
               <SelectValue placeholder="Filtrar classe" />
             </SelectTrigger>
             <SelectContent>
@@ -114,8 +102,8 @@ export function CarteiraTab({
                         <Badge
                           variant="outline"
                           style={{
-                            borderColor: `hsl(${classColors[inv.classe] || "0 0% 50%"})`,
-                            color: `hsl(${classColors[inv.classe] || "0 0% 50%"})`,
+                            borderColor: `hsl(${classColors[inv.classe] || "var(--muted-foreground)"})`,
+                            color: `hsl(${classColors[inv.classe] || "var(--muted-foreground)"})`,
                           }}
                         >
                           {inv.subclasse || inv.classe}

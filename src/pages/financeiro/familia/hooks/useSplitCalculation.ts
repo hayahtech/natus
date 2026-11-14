@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { porcentagemDe } from "@/lib/dinheiro";
 import type {
   ActualSpending,
   ExpenseSplitRule,
@@ -52,8 +53,9 @@ export function useSplitCalculation(
         method === "personalizado"
           ? rules.find((r) => r.category === s.category)
           : { member1Pct: m1Pct, member2Pct: m2Pct };
-      const should1 = total * ((rule?.member1Pct ?? 50) / 100);
-      const should2 = total * ((rule?.member2Pct ?? 50) / 100);
+      // A parte do 1º é arredondada ao centavo; o resto fica com o 2º: should1 + should2 = total exato.
+      const should1 = porcentagemDe(total, rule?.member1Pct ?? 50);
+      const should2 = total - should1;
       return {
         category: s.category,
         total,

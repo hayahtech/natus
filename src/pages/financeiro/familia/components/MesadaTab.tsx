@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { fmt } from "@/lib/format";
+import { porcentagemDe } from "@/lib/dinheiro";
+import { fmt, fmtInteiro } from "@/lib/format";
 import type { AllowanceConfig, AllowanceExpense, FamilyMember } from "../types";
 import { AllowancePanel } from "./AllowancePanel";
 
@@ -27,7 +28,7 @@ export function MesadaTab({ children, allowances, expenses, onAddExpense }: Prop
   const chartData = children.map((c) => {
     const cfg = allowances.find((a) => a.memberId === c.id);
     const spent = expenses.filter((e) => e.memberId === c.id).reduce((s, e) => s + e.amount, 0);
-    const saved = cfg ? cfg.amount * (cfg.savingsPercent / 100) : 0;
+    const saved = cfg ? porcentagemDe(cfg.amount, cfg.savingsPercent) : 0;
     return {
       name: c.name,
       Gasto: spent,
@@ -76,7 +77,7 @@ export function MesadaTab({ children, allowances, expenses, onAddExpense }: Prop
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="name" fontSize={12} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={(v) => `R$${v}`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={(v: number) => fmtInteiro(v)} fontSize={11} stroke="hsl(var(--muted-foreground))" />
               <Tooltip formatter={(v: number) => fmt(v)} />
               <Legend />
               <Bar dataKey="Gasto" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />

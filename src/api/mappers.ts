@@ -1,6 +1,8 @@
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira, AporteMeta } from "@/stores/metaStore";
+// Única fronteira entre o banco (reais, numeric(14,2)) e o app (centavos inteiros).
+import { centavosParaReais, reaisParaCentavos } from "@/lib/dinheiro";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira, AporteMeta } from "@/types/financeiro";
 import type { Database } from "@/integrations/supabase/types";
 
 type ContaUpdate = Database["public"]["Tables"]["natus_contas"]["Update"];
@@ -73,7 +75,7 @@ export function contaFromRow(r: ContaRow): Conta {
     banco: r.banco,
     nome: r.nome,
     tipo: r.tipo as Conta["tipo"],
-    saldo: Number(r.saldo),
+    saldo: reaisParaCentavos(r.saldo),
     cor: r.cor,
     letra: r.letra,
     ultimaSync: r.ultima_sync,
@@ -90,7 +92,7 @@ export function transacaoFromRow(r: TransacaoRow): Transacao {
     categoria: r.categoria,
     conta: r.conta,
     tipo: r.tipo as Transacao["tipo"],
-    valor: Number(r.valor),
+    valor: reaisParaCentavos(r.valor),
     status: r.status as Transacao["status"],
     observacao: r.observacao ?? undefined,
     pessoaId: r.pessoa_id ?? null,
@@ -101,7 +103,7 @@ export function aporteFromRow(r: AporteRow): AporteMeta {
   return {
     id: r.id,
     data: r.data,
-    valor: Number(r.valor),
+    valor: reaisParaCentavos(r.valor),
     instrumento: r.instrumento,
     observacao: r.observacao ?? undefined,
   };
@@ -113,13 +115,13 @@ export function metaFromRow(r: MetaRow): MetaFinanceira {
     nome: r.nome,
     emoji: r.emoji,
     categoria: r.categoria,
-    valorAlvo: Number(r.valor_alvo),
-    valorAtual: Number(r.valor_atual),
+    valorAlvo: reaisParaCentavos(r.valor_alvo),
+    valorAtual: reaisParaCentavos(r.valor_atual),
     dataAlvo: r.data_alvo,
     prioridade: r.prioridade as MetaFinanceira["prioridade"],
     cor: r.cor,
     instrumento: r.instrumento,
-    aporteMensal: Number(r.aporte_mensal),
+    aporteMensal: reaisParaCentavos(r.aporte_mensal),
     observacao: r.observacao ?? undefined,
     aportes: (r.natus_aportes_meta ?? []).map(aporteFromRow),
     status: r.status as MetaFinanceira["status"],
@@ -134,7 +136,7 @@ export function contaToRow(c: Omit<Conta, "id">) {
     banco: c.banco,
     nome: c.nome,
     tipo: c.tipo,
-    saldo: c.saldo,
+    saldo: centavosParaReais(c.saldo),
     cor: c.cor,
     letra: c.letra,
     ultima_sync: c.ultimaSync,
@@ -148,7 +150,7 @@ export function contaPartialToRow(c: Partial<Conta>): ContaUpdate {
   if (c.banco !== undefined) row.banco = c.banco;
   if (c.nome !== undefined) row.nome = c.nome;
   if (c.tipo !== undefined) row.tipo = c.tipo;
-  if (c.saldo !== undefined) row.saldo = c.saldo;
+  if (c.saldo !== undefined) row.saldo = centavosParaReais(c.saldo);
   if (c.cor !== undefined) row.cor = c.cor;
   if (c.letra !== undefined) row.letra = c.letra;
   if (c.ultimaSync !== undefined) row.ultima_sync = c.ultimaSync;
@@ -164,7 +166,7 @@ export function transacaoToRow(t: Omit<Transacao, "id">) {
     categoria: t.categoria,
     conta: t.conta,
     tipo: t.tipo,
-    valor: t.valor,
+    valor: centavosParaReais(t.valor),
     status: t.status,
     observacao: t.observacao ?? null,
     pessoa_id: t.pessoaId ?? null,
@@ -178,7 +180,7 @@ export function transacaoPartialToRow(t: Partial<Transacao>): TransacaoUpdate {
   if (t.categoria !== undefined) row.categoria = t.categoria;
   if (t.conta !== undefined) row.conta = t.conta;
   if (t.tipo !== undefined) row.tipo = t.tipo;
-  if (t.valor !== undefined) row.valor = t.valor;
+  if (t.valor !== undefined) row.valor = centavosParaReais(t.valor);
   if (t.status !== undefined) row.status = t.status;
   if (t.observacao !== undefined) row.observacao = t.observacao;
   if (t.pessoaId !== undefined) row.pessoa_id = t.pessoaId;
@@ -190,13 +192,13 @@ export function metaToRow(m: Omit<MetaFinanceira, "id" | "aportes">) {
     nome: m.nome,
     emoji: m.emoji,
     categoria: m.categoria,
-    valor_alvo: m.valorAlvo,
-    valor_atual: m.valorAtual,
+    valor_alvo: centavosParaReais(m.valorAlvo),
+    valor_atual: centavosParaReais(m.valorAtual),
     data_alvo: m.dataAlvo,
     prioridade: m.prioridade,
     cor: m.cor,
     instrumento: m.instrumento,
-    aporte_mensal: m.aporteMensal,
+    aporte_mensal: centavosParaReais(m.aporteMensal),
     observacao: m.observacao ?? null,
     status: m.status,
     pessoa_id: m.pessoaId ?? null,
@@ -208,13 +210,13 @@ export function metaPartialToRow(m: Partial<MetaFinanceira>): MetaUpdate {
   if (m.nome !== undefined) row.nome = m.nome;
   if (m.emoji !== undefined) row.emoji = m.emoji;
   if (m.categoria !== undefined) row.categoria = m.categoria;
-  if (m.valorAlvo !== undefined) row.valor_alvo = m.valorAlvo;
-  if (m.valorAtual !== undefined) row.valor_atual = m.valorAtual;
+  if (m.valorAlvo !== undefined) row.valor_alvo = centavosParaReais(m.valorAlvo);
+  if (m.valorAtual !== undefined) row.valor_atual = centavosParaReais(m.valorAtual);
   if (m.dataAlvo !== undefined) row.data_alvo = m.dataAlvo;
   if (m.prioridade !== undefined) row.prioridade = m.prioridade;
   if (m.cor !== undefined) row.cor = m.cor;
   if (m.instrumento !== undefined) row.instrumento = m.instrumento;
-  if (m.aporteMensal !== undefined) row.aporte_mensal = m.aporteMensal;
+  if (m.aporteMensal !== undefined) row.aporte_mensal = centavosParaReais(m.aporteMensal);
   if (m.observacao !== undefined) row.observacao = m.observacao;
   if (m.status !== undefined) row.status = m.status;
   if (m.pessoaId !== undefined) row.pessoa_id = m.pessoaId;

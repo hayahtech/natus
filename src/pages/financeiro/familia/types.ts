@@ -4,15 +4,18 @@ export interface FamilyMember {
   relation: "conjuge" | "filho" | "pai_mae" | "outro";
   birthDate: string;
   linkedUserId?: string;
+  /** centavos */
   monthlyIncome: number;
   receivesAllowance: boolean;
   photoUrl?: string;
+  /** centavos */
   monthlySpent: number;
   activeGoals: number;
 }
 
 export interface AllowanceConfig {
   memberId: string;
+  /** centavos */
   amount: number;
   payDay: number;
   sourceAccountId: string;
@@ -25,6 +28,7 @@ export interface AllowanceExpense {
   date: string;
   description: string;
   category: string;
+  /** centavos */
   amount: number;
 }
 
@@ -33,8 +37,11 @@ export interface FamilyEvent {
   name: string;
   type: "aniversario" | "natal" | "viagem" | "volta_aulas" | "formatura" | "outro";
   date: string;
+  /** centavos */
   budget: number;
+  /** centavos */
   spent: number;
+  /** `value` em centavos */
   items: { name: string; value: number; paid: boolean }[];
 }
 
@@ -46,7 +53,9 @@ export interface ExpenseSplitRule {
 
 export interface ActualSpending {
   category: string;
+  /** centavos */
   member1: number;
+  /** centavos */
   member2: number;
 }
 
@@ -76,10 +85,10 @@ export const EVENT_ICONS: Record<string, string> = {
 };
 
 export const PIE_COLORS = [
-  "hsl(149, 62%, 26%)",
-  "hsl(213, 78%, 37%)",
-  "hsl(37, 100%, 50%)",
-  "hsl(0, 72%, 50%)",
-  "hsl(280, 60%, 50%)",
-  "hsl(180, 50%, 40%)",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--destructive))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--info))",
 ];

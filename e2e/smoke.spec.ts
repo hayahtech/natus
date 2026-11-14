@@ -34,9 +34,9 @@ test.describe("Natus — smoke", () => {
 
   test("rota /relatorios/irpf mostra hero com ano-base", async ({ page }) => {
     await page.goto("/relatorios/irpf");
-    await expect(page.getByText(/Relat[óo]rio IRPF/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Relat[óo]rio IRPF/i).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Ano-base/i).first()).toBeVisible();
-    await expect(page.getByText(/Base de c[áa]lculo/i)).toBeVisible();
+    await expect(page.getByText(/Base de c[áa]lculo/i).first()).toBeVisible();
   });
 
   test("nova regra recorrente abre o dialog", async ({ page }) => {

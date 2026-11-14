@@ -14,6 +14,7 @@ import { useSplitCalculation } from "./familia/hooks/useSplitCalculation";
 import { useRegistros } from "@/hooks/useRegistros";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { despesasPorCategoriaDoCasal } from "@/lib/pessoa";
+import { capitalizarPrimeira } from "@/lib/format";
 import { anoMes } from "@/lib/painel";
 import {
   DEFAULT_SPLIT_RULES,
@@ -91,7 +92,7 @@ export default function Familia() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Família</h1>
-          <p className="text-muted-foreground capitalize">Gestão financeira familiar • {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</p>
+          <p className="text-muted-foreground">Gestão financeira familiar • {capitalizarPrimeira(new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</p>
         </div>
         <Button onClick={() => setShowAddMember(true)} className="gap-2">
           <Plus className="h-4 w-4" /> Adicionar membro

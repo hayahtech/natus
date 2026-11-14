@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
+import { lerCentavosOuZero } from "@/lib/dinheiro";
 import { CHILD_CATEGORIES, type AllowanceExpense, type FamilyMember } from "../types";
 
 interface Props {
@@ -26,7 +27,7 @@ export function AddAllowanceExpenseDialog({ open, onOpenChange, children, defaul
 
   const submit = async () => {
     const memberId = childId || defaultChildId || "";
-    const valor = parseFloat(amount) || 0;
+    const valor = lerCentavosOuZero(amount);
     if (!memberId || !desc.trim() || valor <= 0) {
       toast({ title: "Escolha o filho e preencha descrição e valor", variant: "destructive" });
       return;
@@ -93,7 +94,9 @@ export function AddAllowanceExpenseDialog({ open, onOpenChange, children, defaul
           <div>
             <Label>Valor (R$)</Label>
             <Input
-              type="number"
+              type="text"
+              inputMode="decimal"
+              placeholder="0,00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className="mt-1"

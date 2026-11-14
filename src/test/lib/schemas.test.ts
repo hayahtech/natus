@@ -4,7 +4,7 @@ import { transacaoSchema, contaSchema, metaSchema, loginSchema, signUpSchema } f
 describe("transacaoSchema", () => {
   const valido = {
     descricao: "Supermercado",
-    valor: 250.5,
+    valor: 25050,
     data: "2026-04-25",
     categoria: "Alimentação" as const,
     conta: "Nubank CC",
@@ -17,6 +17,11 @@ describe("transacaoSchema", () => {
 
   it("rejeita descrição muito curta", () => {
     const r = transacaoSchema.safeParse({ ...valido, descricao: "A" });
+    expect(r.success).toBe(false);
+  });
+
+  it("rejeita valor quebrado: dinheiro é centavo inteiro", () => {
+    const r = transacaoSchema.safeParse({ ...valido, valor: 250.5 });
     expect(r.success).toBe(false);
   });
 

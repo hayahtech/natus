@@ -1,4 +1,5 @@
 import type { OperacaoBolsaForm } from "./schemas";
+import { lerCentavosOuZero } from "./dinheiro";
 
 // Regex para detectar linhas de operação típicas em notas de corretagem
 // Exemplo: "PETR4 C 100 45,50 4.550,00"
@@ -13,6 +14,7 @@ interface ParseResult {
   erros: string[];
 }
 
+/** Só para quantidade. Dinheiro (preço, valor, taxa) passa por `lerCentavosOuZero`. */
 function normalizarNumero(valor: string): number {
   if (!valor) return 0;
   // Remove espaços e converte separadores brasileiros
@@ -82,8 +84,8 @@ export function parseCSV(csv: string, corretora: string): ParseResult {
 
     const tipoOp = tipo.toUpperCase() === "V" || tipo.toUpperCase() === "VENDA" ? "venda" : "compra";
     const quantidade = normalizarNumero(qtd);
-    const priceFloat = normalizarNumero(preco);
-    const valueFloat = normalizarNumero(valor);
+    const priceFloat = lerCentavosOuZero(preco);
+    const valueFloat = lerCentavosOuZero(valor);
 
     if (quantidade <= 0 || priceFloat <= 0) {
       erros.push(`Linha ${i + 1}: quantidade ou preço inválido`);
@@ -131,8 +133,8 @@ export function parseHTML(html: string, corretora: string): ParseResult {
 
       const tipoOp = tipo.toUpperCase() === "V" ? "venda" : "compra";
       const quantidade = normalizarNumero(qtd);
-      const priceFloat = normalizarNumero(preco);
-      const valueFloat = normalizarNumero(valor);
+      const priceFloat = lerCentavosOuZero(preco);
+      const valueFloat = lerCentavosOuZero(valor);
 
       if (quantidade > 0 && priceFloat > 0) {
         operacoes.push({

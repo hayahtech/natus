@@ -28,8 +28,8 @@ export function InvestmentDetailDialog({ investment, onClose }: Props) {
                     <Badge
                       variant="outline"
                       style={{
-                        borderColor: `hsl(${classColors[inv.classe] || "0 0% 50%"})`,
-                        color: `hsl(${classColors[inv.classe] || "0 0% 50%"})`,
+                        borderColor: `hsl(${classColors[inv.classe] || "var(--muted-foreground)"})`,
+                        color: `hsl(${classColors[inv.classe] || "var(--muted-foreground)"})`,
                       }}
                     >
                       {inv.subclasse}

@@ -1,4 +1,5 @@
 import { fmt } from "@/lib/format";
+import { centavosParaCampo, lerCentavosOuZero } from "@/lib/dinheiro";
 import { CampoPessoa } from "@/components/Pessoa";
 import { useFiltroPessoa } from "@/hooks/usePessoas";
 import { filtrarPorPessoa } from "@/lib/pessoa";
@@ -16,15 +17,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import {
-  Layers, Plus, Calculator, DollarSign, CalendarDays, Trophy,
-  ChevronRight, Eye, Edit, Filter, X,
-} from "lucide-react";
+import { Layers, Plus, Calculator, Trophy, Edit, Filter, X } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
-import {
-  type Consorcio, type ConsorcioStatus,
-  consorcioStatusLabels, consorcioStatusColors,
-} from "@/data/consorcio-tipos";
+import { type Consorcio, consorcioStatusLabels, consorcioStatusColors } from "@/data/consorcio-tipos";
 import { useRegistros } from "@/hooks/useRegistros";
 import { hojeLocal } from "@/lib/painel";
 import { toast } from "@/hooks/use-toast";
@@ -35,43 +30,38 @@ const bemLabels: Record<string, string> = {
   imovel: "Imóvel", veiculo: "Veículo", maquina: "Máquina", servico: "Serviço",
 };
 
-// ── Summary ──
-function ConsorcioSummary({ items }: { items: Consorcio[] }) {
-  const totalCredito = items.reduce((s, c) => s + c.valorCredito, 0);
-  const totalPago = items.reduce((s, c) => s + c.parcelaAtual * c.parcelasPagas, 0);
-  const aguardando = items.filter(c => c.status === "aguardando").length;
-  const contemplados = items.filter(c => c.status === "contemplado" || c.status === "bem_adquirido").length;
+const taxaLabel = (c: Consorcio) => `${c.taxaAdministracao}% ${c.taxaTipo === "total" ? "total" : "a.m."}`;
 
+function ProgressoConsorcio({ c, cheio }: { c: Consorcio; cheio?: boolean }) {
+  const pct = c.prazoMeses > 0 ? Math.round(c.parcelasPagas / c.prazoMeses * 100) : 0;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {[
-        { title: "Total em Créditos", value: fmt(totalCredito), icon: DollarSign, desc: "Cartas de crédito" },
-        { title: "Total Pago", value: fmt(totalPago), icon: CalendarDays, desc: "Parcelas quitadas" },
-        { title: "Aguardando", value: String(aguardando), icon: Layers, desc: "Contemplação" },
-        { title: "Contemplados", value: String(contemplados), icon: Trophy, desc: "Sorteio ou lance" },
-      ].map(c => (
-        <Card key={c.title}>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{c.title}</p>
-                <p className="text-2xl font-bold">{c.value}</p>
-                <p className="text-xs text-muted-foreground mt-1">{c.desc}</p>
-              </div>
-              <c.icon className="h-8 w-8 text-primary opacity-60" />
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+    <div className="flex items-center gap-2">
+      <Progress value={pct} className={cheio ? "h-2 flex-1" : "h-2 w-16"} />
+      <span className="text-xs">{c.parcelasPagas}/{c.prazoMeses}</span>
     </div>
+  );
+}
+
+function StatusConsorcio({ c }: { c: Consorcio }) {
+  return (
+    <Badge variant="outline" className={consorcioStatusColors[c.status] + " border-0 text-xs"}>
+      {consorcioStatusLabels[c.status]}
+    </Badge>
+  );
+}
+
+function EditarConsorcio({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" aria-label="Editar consórcio" className="h-9 w-9 p-0" onClick={onClick}><Edit className="h-3.5 w-3.5" /></Button>
   );
 }
 
 // ── Lance Simulator ──
 function SimuladorLance({ consorcio }: { consorcio?: Consorcio }) {
-  const [valorLance, setValorLance] = useState(0);
-  const [fgts, setFgts] = useState(0);
-  const credito = consorcio?.valorCredito || 100000;
+  const [valorLanceTxt, setValorLanceTxt] = useState("");
+  const [fgtsTxt, setFgtsTxt] = useState("");
+  const valorLance = lerCentavosOuZero(valorLanceTxt);
+  const credito = consorcio?.valorCredito || 10000000; // centavos (R$ 100.000,00)
   const pctLance = credito > 0 ? (valorLance / credito * 100) : 0;
 
   return (
@@ -89,11 +79,11 @@ function SimuladorLance({ consorcio }: { consorcio?: Consorcio }) {
           </div>
           <div className="space-y-1.5">
             <Label>Saldo FGTS (informativo)</Label>
-            <Input type="number" value={fgts || ""} onChange={e => setFgts(+e.target.value)} placeholder="0,00" />
+            <Input type="text" inputMode="decimal" value={fgtsTxt} onChange={e => setFgtsTxt(e.target.value)} placeholder="0,00" />
           </div>
           <div className="space-y-1.5">
             <Label>Valor do lance pretendido</Label>
-            <Input type="number" value={valorLance || ""} onChange={e => setValorLance(+e.target.value)} />
+            <Input type="text" inputMode="decimal" value={valorLanceTxt} onChange={e => setValorLanceTxt(e.target.value)} placeholder="0,00" />
           </div>
         </div>
         {valorLance > 0 && (
@@ -113,45 +103,46 @@ function SimuladorLance({ consorcio }: { consorcio?: Consorcio }) {
 type BemTipo = Consorcio["tipoBem"];
 type FormaContemplacao = NonNullable<Consorcio["contemplacao"]>["forma"];
 
-function NovoConsorcioForm({ onClose, onSave, salvando }: {
+function NovoConsorcioForm({ inicial, onClose, onSave, salvando }: {
+  inicial?: Consorcio;
   onClose: () => void;
   onSave: (c: Omit<Consorcio, "id">) => void;
   salvando: boolean;
 }) {
-  const [administradora, setAdministradora] = useState("");
-  const [grupo, setGrupo] = useState("");
-  const [cota, setCota] = useState("");
-  const [bem, setBem] = useState<BemTipo>("veiculo");
-  const [credito, setCredito] = useState("");
-  const [prazo, setPrazo] = useState("72");
-  const [parcelasPagas, setParcelasPagas] = useState("0");
-  const [taxa, setTaxa] = useState("");
-  const [taxaTipo, setTaxaTipo] = useState<"mensal" | "total">("total");
-  const [parcela, setParcela] = useState("");
-  const [dataInicio, setDataInicio] = useState(hojeLocal);
-  const [contemplado, setContemplado] = useState(false);
-  const [forma, setForma] = useState<FormaContemplacao>("sorteio");
-  const [dataContemplacao, setDataContemplacao] = useState("");
-  const [valorLance, setValorLance] = useState("");
-  const [obs, setObs] = useState("");
-  const [pessoa, setPessoa] = useState<string | null>(null);
+  const [administradora, setAdministradora] = useState(inicial?.administradora ?? "");
+  const [grupo, setGrupo] = useState(inicial?.grupo ?? "");
+  const [cota, setCota] = useState(inicial?.cota ?? "");
+  const [bem, setBem] = useState<BemTipo>(inicial?.tipoBem ?? "veiculo");
+  const [credito, setCredito] = useState(centavosParaCampo(inicial?.valorCredito));
+  const [prazo, setPrazo] = useState(inicial ? String(inicial.prazoMeses) : "72");
+  const [parcelasPagas, setParcelasPagas] = useState(inicial ? String(inicial.parcelasPagas) : "0");
+  const [taxa, setTaxa] = useState(inicial ? String(inicial.taxaAdministracao) : "");
+  const [taxaTipo, setTaxaTipo] = useState<"mensal" | "total">(inicial?.taxaTipo ?? "total");
+  const [parcela, setParcela] = useState(centavosParaCampo(inicial?.parcelaAtual));
+  const [dataInicio, setDataInicio] = useState(inicial?.dataInicio ?? hojeLocal);
+  const [contemplado, setContemplado] = useState(inicial?.contemplado ?? false);
+  const [forma, setForma] = useState<FormaContemplacao>(inicial?.contemplacao?.forma ?? "sorteio");
+  const [dataContemplacao, setDataContemplacao] = useState(inicial?.contemplacao?.data ?? "");
+  const [valorLance, setValorLance] = useState(centavosParaCampo(inicial?.contemplacao?.valorLance));
+  const [obs, setObs] = useState(inicial?.observacoes ?? "");
+  const [pessoa, setPessoa] = useState<string | null>(inicial?.pessoaId ?? null);
 
   const salvar = () => {
-    const valorCredito = parseFloat(credito) || 0;
-    const valorParcela = parseFloat(parcela) || 0;
+    const valorCredito = lerCentavosOuZero(credito);
+    const valorParcela = lerCentavosOuZero(parcela);
     const prazoMeses = parseInt(prazo) || 0;
     if (!administradora || valorCredito <= 0 || valorParcela <= 0 || prazoMeses <= 0) {
       toast({ title: "Preencha administradora, crédito, prazo e parcela", variant: "destructive" });
       return;
     }
     const pagas = Math.min(parseInt(parcelasPagas) || 0, prazoMeses);
-    const lance = parseFloat(valorLance) || undefined;
+    const lance = lerCentavosOuZero(valorLance) || undefined;
     onSave({
       nome: `Consórcio ${bemLabels[bem]}${grupo ? ` — grupo ${grupo}` : ""}`,
       administradora, tipoBem: bem, bemPretendido: bem, grupo, cota,
       valorCredito, valorParcela, parcelaAtual: valorParcela,
       prazoMeses, totalParcelas: prazoMeses, parcelasPagas: pagas,
-      taxaAdministracao: parseFloat(taxa) || 0, taxaTipo, dataInicio,
+      taxaAdministracao: Number(taxa.replace(",", ".")) || 0, taxaTipo, dataInicio,
       status: pagas >= prazoMeses ? "encerrado" : contemplado ? "contemplado" : "aguardando",
       contemplado,
       contemplacao: contemplado ? { forma, data: dataContemplacao || dataInicio, valorLance: lance } : undefined,
@@ -180,7 +171,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5"><Label>Valor do crédito</Label><Input type="number" value={credito} onChange={e => setCredito(e.target.value)} placeholder="0,00" /></div>
+          <div className="space-y-1.5"><Label>Valor do crédito</Label><Input type="text" inputMode="decimal" value={credito} onChange={e => setCredito(e.target.value)} placeholder="0,00" /></div>
           <div className="space-y-1.5"><Label>Prazo (meses)</Label><Input type="number" value={prazo} onChange={e => setPrazo(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Parcelas já pagas</Label><Input type="number" value={parcelasPagas} onChange={e => setParcelasPagas(e.target.value)} /></div>
           <div className="space-y-1.5">
@@ -188,7 +179,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
             <div className="flex gap-2">
               <Input type="number" step="0.1" className="flex-1" value={taxa} onChange={e => setTaxa(e.target.value)} />
               <Select value={taxaTipo} onValueChange={v => setTaxaTipo(v as "mensal" | "total")}>
-                <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Tipo da taxa" className="w-24"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="total">% total</SelectItem>
                   <SelectItem value="mensal">% a.m.</SelectItem>
@@ -196,7 +187,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
               </Select>
             </div>
           </div>
-          <div className="space-y-1.5"><Label>Parcela atual</Label><Input type="number" value={parcela} onChange={e => setParcela(e.target.value)} placeholder="0,00" /></div>
+          <div className="space-y-1.5"><Label>Parcela atual</Label><Input type="text" inputMode="decimal" value={parcela} onChange={e => setParcela(e.target.value)} placeholder="0,00" /></div>
           <div className="space-y-1.5"><Label>Data de início</Label><Input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} /></div>
         </div>
 
@@ -219,7 +210,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
               </Select>
             </div>
             <div className="space-y-1.5"><Label>Data da contemplação</Label><Input type="date" value={dataContemplacao} onChange={e => setDataContemplacao(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Valor do lance</Label><Input type="number" value={valorLance} onChange={e => setValorLance(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Valor do lance</Label><Input type="text" inputMode="decimal" value={valorLance} onChange={e => setValorLance(e.target.value)} placeholder="0,00" /></div>
           </div>
         )}
 
@@ -232,7 +223,7 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
 
         <div className="flex justify-end gap-2 pt-2 border-t">
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={salvar} disabled={salvando} className="gap-1"><Layers className="h-4 w-4" /> Salvar Consórcio</Button>
+          <Button onClick={salvar} disabled={salvando} className="gap-1"><Layers className="h-4 w-4" /> {inicial ? "Salvar alterações" : "Salvar Consórcio"}</Button>
         </div>
       </div>
     </ScrollArea>
@@ -241,20 +232,25 @@ function NovoConsorcioForm({ onClose, onSave, salvando }: {
 
 // ── Main ──
 export default function Consorcios() {
-  const { itens: todosConsorcios, criar } = useRegistros<Consorcio>("consorcio");
+  const { itens: todosConsorcios, criar, atualizar } = useRegistros<Consorcio>("consorcio");
   const { filtro: filtroPessoa } = useFiltroPessoa();
   const items = filtrarPorPessoa(todosConsorcios, filtroPessoa);
   const [showForm, setShowForm] = useState(false);
+  const [editando, setEditando] = useState<Consorcio | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
-  const [selectedSimId, setSelectedSimId] = useState<string | undefined>();
+  const [selectedSimId] = useState<string | undefined>();
   const selectedSim = items.find(c => c.id === selectedSimId) ?? items.find(c => c.status === "aguardando");
-  const setSelectedSim = (c: Consorcio | undefined) => setSelectedSimId(c?.id);
 
-  const salvarConsorcio = (c: Omit<Consorcio, "id">) =>
-    criar.mutate(c, {
-      onSuccess: () => { setShowForm(false); toast({ title: "Consórcio salvo" }); },
-      onError: (e) => toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" }),
-    });
+  const fecharForm = () => { setShowForm(false); setEditando(null); };
+
+  const salvarConsorcio = (c: Omit<Consorcio, "id">) => {
+    const opts = {
+      onSuccess: () => { fecharForm(); toast({ title: "Consórcio salvo" }); },
+      onError: (e: Error) => toast({ title: "Não foi possível salvar", description: e.message, variant: "destructive" }),
+    };
+    if (editando) atualizar.mutate({ ...editando, ...c, id: editando.id }, opts);
+    else criar.mutate(c, opts);
+  };
 
   const filtered = useMemo(() => {
     if (filterStatus === "todos") return items;
@@ -270,13 +266,13 @@ export default function Consorcios() {
           </h1>
           <p className="text-sm text-muted-foreground">Gestão de consórcios com simulação de lance e controle de contemplação</p>
         </div>
-        <Dialog open={showForm} onOpenChange={setShowForm}>
+        <Dialog open={showForm || !!editando} onOpenChange={(v) => { if (!v) fecharForm(); else setShowForm(true); }}>
           <DialogTrigger asChild>
             <Button className="gap-2"><Plus className="h-4 w-4" /> Novo Consórcio</Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
-            <DialogHeader><DialogTitle>Cadastrar Consórcio</DialogTitle></DialogHeader>
-            <NovoConsorcioForm onClose={() => setShowForm(false)} onSave={salvarConsorcio} salvando={criar.isPending} />
+            <DialogHeader><DialogTitle>{editando ? "Editar Consórcio" : "Cadastrar Consórcio"}</DialogTitle></DialogHeader>
+            <NovoConsorcioForm key={editando?.id ?? "novo"} inicial={editando ?? undefined} onClose={fecharForm} onSave={salvarConsorcio} salvando={criar.isPending || atualizar.isPending} />
           </DialogContent>
         </Dialog>
       </div>
@@ -307,7 +303,7 @@ export default function Consorcios() {
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por situação" className="w-40 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
                 {Object.entries(consorcioStatusLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
@@ -320,28 +316,27 @@ export default function Consorcios() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Tabela (md+) / cartões (abaixo de md) */}
       <Card>
         <CardContent className="p-0">
-          <ScrollArea className="w-full">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Administradora</TableHead>
-                  <TableHead>Grupo/Cota</TableHead>
-                  <TableHead>Bem</TableHead>
-                  <TableHead className="text-right">Crédito</TableHead>
-                  <TableHead className="text-right">Parcela</TableHead>
-                  <TableHead>Progresso</TableHead>
-                  <TableHead>Taxa Adm.</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-20">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map(c => {
-                  const pct = c.prazoMeses > 0 ? Math.round(c.parcelasPagas / c.prazoMeses * 100) : 0;
-                  return (
+          <div className="hidden md:block">
+            <ScrollArea className="w-full">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Administradora</TableHead>
+                    <TableHead>Grupo/Cota</TableHead>
+                    <TableHead>Bem</TableHead>
+                    <TableHead className="text-right">Crédito</TableHead>
+                    <TableHead className="text-right">Parcela</TableHead>
+                    <TableHead>Progresso</TableHead>
+                    <TableHead>Taxa Adm.</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="w-20">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map(c => (
                     <TableRow key={c.id}>
                       <TableCell className="font-medium text-sm">{c.administradora}</TableCell>
                       <TableCell className="text-xs">{c.grupo} / {c.cota}</TableCell>
@@ -350,30 +345,55 @@ export default function Consorcios() {
                       </TableCell>
                       <TableCell className="text-right font-medium">{fmt(c.valorCredito)}</TableCell>
                       <TableCell className="text-right text-sm">{fmt(c.parcelaAtual)}</TableCell>
+                      <TableCell><ProgressoConsorcio c={c} /></TableCell>
+                      <TableCell className="text-xs">{taxaLabel(c)}</TableCell>
+                      <TableCell><StatusConsorcio c={c} /></TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Progress value={pct} className="h-2 w-16" />
-                          <span className="text-xs">{c.parcelasPagas}/{c.prazoMeses}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs">{c.taxaAdministracao}% {c.taxaTipo === "total" ? "total" : "a.m."}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={consorcioStatusColors[c.status] + " border-0 text-xs"}>
-                          {consorcioStatusLabels[c.status]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><Eye className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><Edit className="h-3.5 w-3.5" /></Button>
-                        </div>
+                        <div className="flex gap-1"><EditarConsorcio onClick={() => setEditando(c)} /></div>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </ScrollArea>
+                  ))}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          </div>
+
+          <ul className="md:hidden divide-y divide-border">
+            {filtered.map(c => (
+              <li key={c.id} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm break-words">{c.administradora}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{c.grupo} / {c.cota}</p>
+                  </div>
+                  <StatusConsorcio c={c} />
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <div>
+                    <p className="text-muted-foreground">Crédito</p>
+                    <p className="font-mono-numbers text-sm font-medium">{fmt(c.valorCredito)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Parcela</p>
+                    <p className="font-mono-numbers text-sm">{fmt(c.parcelaAtual)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Bem</p>
+                    <Badge variant="outline" className="text-xs mt-0.5">{bemLabels[c.bemPretendido]}</Badge>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Taxa Adm.</p>
+                    <p>{taxaLabel(c)}</p>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Progresso</p>
+                  <ProgressoConsorcio c={c} cheio />
+                </div>
+                <div className="flex justify-end"><EditarConsorcio onClick={() => setEditando(c)} /></div>
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
 

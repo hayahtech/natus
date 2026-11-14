@@ -1,7 +1,13 @@
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira } from "@/stores/metaStore";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira } from "@/types/financeiro";
 import { formatDate } from "./format";
+import { centavosParaReais } from "./dinheiro";
+
+/** Centavos → "1234,56" para planilha (sem símbolo, vírgula decimal). */
+function reais(centavos: number): string {
+  return centavosParaReais(centavos).toFixed(2).replace(".", ",");
+}
 
 // ── Utilitários de download ───────────────────────────────────────────────────
 
@@ -41,7 +47,7 @@ export function exportarTransacoesCSV(transacoes: Transacao[], filename?: string
     t.categoria,
     t.conta,
     t.tipo,
-    t.valor,
+    reais(t.valor),
     t.status,
   ]);
   const csv = rowsToCSV(headers, rows);
@@ -57,7 +63,7 @@ export function exportarTransacoesJSON(transacoes: Transacao[], filename?: strin
 
 export function exportarContasCSV(contas: Conta[], filename?: string) {
   const headers = ["Banco", "Nome", "Tipo", "Saldo", "Ativa"];
-  const rows = contas.map(c => [c.banco, c.nome, c.tipo, c.saldo, c.ativa ? "Sim" : "Não"]);
+  const rows = contas.map(c => [c.banco, c.nome, c.tipo, reais(c.saldo), c.ativa ? "Sim" : "Não"]);
   const csv = rowsToCSV(headers, rows);
   downloadBlob(csv, filename ?? `contas_${new Date().toISOString().split("T")[0]}.csv`, "text/csv;charset=utf-8;");
 }
@@ -69,8 +75,8 @@ export function exportarMetasCSV(metas: MetaFinanceira[], filename?: string) {
   const rows = metas.map(m => [
     m.nome,
     m.categoria,
-    m.valorAlvo,
-    m.valorAtual,
+    reais(m.valorAlvo),
+    reais(m.valorAtual),
     m.valorAlvo > 0 ? ((m.valorAtual / m.valorAlvo) * 100).toFixed(1) : "0",
     formatDate(m.dataAlvo),
     m.prioridade,
@@ -105,16 +111,16 @@ export function exportarRelatorioCSV(relatorio: RelatorioMensal, filename?: stri
   const resumo = [
     "RESUMO FINANCEIRO",
     `Mês,${relatorio.mes}`,
-    `Receitas,${relatorio.receitas}`,
-    `Despesas,${relatorio.despesas}`,
-    `Saldo,${relatorio.saldo}`,
+    `Receitas,"${reais(relatorio.receitas)}"`,
+    `Despesas,"${reais(relatorio.despesas)}"`,
+    `Saldo,"${reais(relatorio.saldo)}"`,
     "",
     "TRANSAÇÕES",
   ].join("\n");
 
   const txHeaders = ["Data", "Descrição", "Categoria", "Conta", "Tipo", "Valor", "Status"];
   const txRows = relatorio.transacoes.map(t => [
-    formatDate(t.data), t.descricao, t.categoria, t.conta, t.tipo, t.valor, t.status,
+    formatDate(t.data), t.descricao, t.categoria, t.conta, t.tipo, reais(t.valor), t.status,
   ]);
 
   const csvTx = rowsToCSV(txHeaders, txRows);
@@ -124,12 +130,16 @@ export function exportarRelatorioCSV(relatorio: RelatorioMensal, filename?: stri
 // ── Backup completo ───────────────────────────────────────────────────────────
 
 export function exportarBackupCompleto(dados: {
+  titular?: { email: string | null; criadoEm: string | null };
   transacoes: Transacao[];
   contas: Conta[];
   metas: MetaFinanceira[];
+  /** Itens de natus_registros (investimentos, dívidas, família, regras…), com o tipo de cada um. */
+  registros?: Array<{ id: string; tipo: string; dados: unknown }>;
 }) {
   const backup = {
-    versao: "1.0",
+    versao: "2.0",
+    unidadeMonetaria: "centavos de real (inteiro)",
     exportadoEm: new Date().toISOString(),
     app: "Natus — Gestão Financeira Pessoal",
     ...dados,

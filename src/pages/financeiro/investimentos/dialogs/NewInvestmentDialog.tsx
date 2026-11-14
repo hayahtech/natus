@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/hooks/use-toast";
+import { lerCentavosOuZero } from "@/lib/dinheiro";
 import { cn } from "@/lib/utils";
 import { CLASSES, INDEXADORES, IR_TYPES, LIQUIDEZ, type Investment } from "../types";
 
@@ -62,8 +63,8 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
   };
 
   const handleCreate = () => {
-    const applied = parseFloat(fValue) || 0;
-    const current = parseFloat(fCurrent) || applied;
+    const applied = lerCentavosOuZero(fValue);
+    const current = lerCentavosOuZero(fCurrent) || applied;
     if (!fName || applied <= 0) {
       toast({ title: "Preencha nome e valor", variant: "destructive" });
       return;
@@ -86,7 +87,7 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
       maturity_date: fMaturity ? format(fMaturity, "yyyy-MM-dd") : null,
       ir_type: fIr || "Outro",
       auto_aporte: fAutoAporte,
-      aporte_monthly: parseFloat(fAporteVal) || 0,
+      aporte_monthly: lerCentavosOuZero(fAporteVal),
       aporte_day: parseInt(fAporteDay) || 10,
       movements: [
         { date: appliedDate, type: "aporte", value: applied, balance_after: applied, note: "Aplicação inicial" },
@@ -186,12 +187,13 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Valor aplicado (R$)</Label>
-              <Input type="number" value={fValue} onChange={(e) => setFValue(e.target.value)} className="mt-1" />
+              <Input type="text" inputMode="decimal" placeholder="0,00" value={fValue} onChange={(e) => setFValue(e.target.value)} className="mt-1" />
             </div>
             <div>
               <Label>Valor atual (R$)</Label>
               <Input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={fCurrent}
                 onChange={(e) => setFCurrent(e.target.value)}
                 placeholder="Igual ao aplicado"
@@ -280,7 +282,9 @@ export function NewInvestmentDialog({ open, onOpenChange, onCreate }: Props) {
               <div>
                 <Label>Valor mensal (R$)</Label>
                 <Input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0,00"
                   value={fAporteVal}
                   onChange={(e) => setFAporteVal(e.target.value)}
                   className="mt-1"

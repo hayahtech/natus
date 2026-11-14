@@ -1,9 +1,11 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto, capitalizarPrimeira } from "@/lib/format";
+import { arredondar, porcentagemDe, lerCentavos, centavosParaCampo } from "@/lib/dinheiro";
+import { useRegistros } from "@/hooks/useRegistros";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { blocoDe, ICONE_BLOCO } from "@/lib/categorias";
 import { anoMes, mediaMensal, resumoDoMes, ultimosMeses } from "@/lib/painel";
-import type { Transacao } from "@/stores/transacaoStore";
-import { useState, useMemo } from "react";
+import type { Transacao } from "@/types/financeiro";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,17 +17,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from "recharts";
-import { Home, PartyPopper, PiggyBank, AlertTriangle, CheckCircle2, TrendingDown, DollarSign, Edit2, Users } from "lucide-react";
+import { Home, PartyPopper, PiggyBank, AlertTriangle, CheckCircle2, Edit2, Users } from "lucide-react";
 
 // ─── Types & Mock Data ───
 interface FamilyMember {
   id: string;
   name: string;
-  contribution: number; // monthly
+  contribution: number; // mensal, centavos
   contributionPct: number;
 }
 
@@ -33,12 +34,23 @@ interface BudgetCategory {
   id: string;
   name: string;
   block: "necessidades" | "desejos" | "poupanca";
+  /** centavos */
   budgeted: number;
+  /** centavos */
   spent: number;
   icon: string;
 }
 
 type BudgetMethod = "50-30-20" | "base-zero" | "personalizado";
+const METODOS: BudgetMethod[] = ["50-30-20", "base-zero", "personalizado"];
+
+/** Item único gravado em natus_registros (tipo "orcamento"). */
+interface OrcamentoSalvo {
+  id: string;
+  /** centavos; null = usar a renda média calculada */
+  rendaCentavos: number | null;
+  metodo: string;
+}
 
 /** Gasto por categoria no mês; o "orçado" de referência é a média dos 3 meses anteriores. */
 function categoriasDoMes(txs: Transacao[], hoje: Date): BudgetCategory[] {
@@ -54,7 +66,7 @@ function categoriasDoMes(txs: Transacao[], hoje: Date): BudgetCategory[] {
   const nomes = new Set([...gasto.keys(), ...ref.keys()]);
   return [...nomes].map((name) => {
     const block = blocoDe(name);
-    return { id: name, name, block, budgeted: Math.round((ref.get(name) ?? 0) * 100) / 100, spent: gasto.get(name) ?? 0, icon: ICONE_BLOCO[block] };
+    return { id: name, name, block, budgeted: arredondar(ref.get(name) ?? 0), spent: gasto.get(name) ?? 0, icon: ICONE_BLOCO[block] };
   }).sort((a, b) => b.spent - a.spent);
 }
 
@@ -64,7 +76,7 @@ function historico(txs: Transacao[], hoje: Date) {
     const [y, m] = mes.split("-").map(Number);
     const ref = ultimosMeses(new Date(y, m - 2, 1), 3).reduce((s, x) => s + resumoDoMes(txs, x).despesas, 0) / 3;
     const rotulo = new Date(y, m - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
-    return { month: `${rotulo.charAt(0).toUpperCase()}${rotulo.slice(1)}/${String(y).slice(2)}`, orcado: Math.round(ref), gasto: resumoDoMes(txs, mes).despesas };
+    return { month: `${rotulo.charAt(0).toUpperCase()}${rotulo.slice(1)}/${String(y).slice(2)}`, orcado: arredondar(ref), gasto: resumoDoMes(txs, mes).despesas };
   });
 }
 
@@ -76,6 +88,26 @@ export default function OrcamentoFamiliar() {
   const [incomeEditada, setIncome] = useState<number | null>(null);
   const income = incomeEditada ?? rendaMedia;
   const [method, setMethod] = useState<BudgetMethod>("50-30-20");
+  const orcamento = useRegistros<OrcamentoSalvo>("orcamento");
+  const salvo = orcamento.itens[0];
+  const carregouSalvo = useRef(false);
+  // Quando a consulta termina, o que estava gravado vira o estado inicial (uma vez só).
+  useEffect(() => {
+    if (!orcamento.isSuccess || carregouSalvo.current) return;
+    carregouSalvo.current = true;
+    if (!salvo) return;
+    setIncome(salvo.rendaCentavos);
+    if (METODOS.includes(salvo.metodo as BudgetMethod)) setMethod(salvo.metodo as BudgetMethod);
+  }, [orcamento.isSuccess, salvo]);
+
+  async function gravar(rendaCentavos: number | null, metodo: BudgetMethod) {
+    try {
+      if (salvo) await orcamento.atualizar.mutateAsync({ id: salvo.id, rendaCentavos, metodo });
+      else await orcamento.criar.mutateAsync({ rendaCentavos, metodo });
+    } catch (e) {
+      toast({ title: "Não foi possível salvar o orçamento", description: (e as Error).message, variant: "destructive" });
+    }
+  }
   const categories = useMemo(() => categoriasDoMes(txs, new Date()), [txs]);
   const members: FamilyMember[] = [];
   const historicoReal = useMemo(() => historico(txs, new Date()), [txs]);
@@ -137,13 +169,20 @@ export default function OrcamentoFamiliar() {
   };
 
   const factor = memberFactor(selectedMember);
+  // Mesmo cálculo para a tabela (md+) e para os cartões (celular)
+  const linhasCategoria = categories.map(cat => {
+    const spent = arredondar(cat.spent * factor);
+    const remaining = cat.budgeted - spent;
+    const pct = cat.budgeted > 0 ? Math.round((spent / cat.budgeted) * 100) : 0;
+    return { cat, spent, remaining, pct };
+  });
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Orçamento Familiar</h1>
-          <p className="text-muted-foreground capitalize">{hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</p>
+          <p className="text-muted-foreground">{capitalizarPrimeira(hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</p>
         </div>
         {/* Divisão por membro só aparece quando houver de quem dividir (hoje não há fonte de contribuição por membro). */}
         {members.length > 1 && (
@@ -168,15 +207,15 @@ export default function OrcamentoFamiliar() {
 
       {/* Income & Method */}
       <div className="grid md:grid-cols-2 gap-4">
-        <Card className="bg-gradient-to-br from-purple-600 via-pink-500 to-rose-600 border-none shadow-lg">
+        <Card className="bg-gradient-to-br from-primary via-[hsl(var(--chart-2))] to-[hsl(var(--chart-5))] border-none shadow-lg">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-medium text-white/80">Renda familiar total</p>
-              <Button variant="ghost" size="icon" className="h-7 w-7 text-white hover:bg-white/20" onClick={() => { setEditingIncome(true); setTempIncome(String(income)); }}>
+              <p className="text-sm font-medium text-primary-foreground/80">Renda familiar total</p>
+              <Button variant="ghost" size="icon" aria-label="Editar renda familiar" className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/20" onClick={() => { setEditingIncome(true); setTempIncome(centavosParaCampo(income)); }}>
                 <Edit2 className="h-3.5 w-3.5" />
               </Button>
             </div>
-            <p className="text-3xl font-bold text-white">{fmt(income)}</p>
+            <p className="text-3xl font-bold text-primary-foreground">{fmt(income)}</p>
             {members.length > 1 && (
               <div className="flex gap-3 mt-2">
                 {members.map(m => (
@@ -189,8 +228,8 @@ export default function OrcamentoFamiliar() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-muted-foreground mb-2">Método de orçamento</p>
-            <Select value={method} onValueChange={v => setMethod(v as BudgetMethod)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Select value={method} onValueChange={v => { setMethod(v as BudgetMethod); void gravar(incomeEditada, v as BudgetMethod); }}>
+              <SelectTrigger aria-label="Método de orçamento"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="50-30-20">50/30/20 (Necessidades/Desejos/Poupança)</SelectItem>
                 <SelectItem value="base-zero">Orçamento base zero</SelectItem>
@@ -214,8 +253,8 @@ export default function OrcamentoFamiliar() {
               const b = blocks[block];
               const cats = categories.filter(c => c.block === block);
               const budgeted = cats.reduce((s, c) => s + c.budgeted, 0);
-              const spent = cats.reduce((s, c) => s + c.spent, 0) * factor;
-              const ideal = income * (b.pct / 100);
+              const spent = arredondar(cats.reduce((s, c) => s + c.spent, 0) * factor);
+              const ideal = porcentagemDe(income, b.pct);
               const pctUsed = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
               return (
                 <Card key={block}>
@@ -247,9 +286,9 @@ export default function OrcamentoFamiliar() {
                 <PieChart>
                   <Pie
                     data={[
-                      { name: "Necessidades (50%)", value: income * 0.5 },
-                      { name: "Desejos (30%)", value: income * 0.3 },
-                      { name: "Poupança (20%)", value: income * 0.2 },
+                      { name: "Necessidades (50%)", value: porcentagemDe(income, 50) },
+                      { name: "Desejos (30%)", value: porcentagemDe(income, 30) },
+                      { name: "Poupança (20%)", value: porcentagemDe(income, 20) },
                     ]}
                     dataKey="value"
                     cx="50%"
@@ -273,28 +312,28 @@ export default function OrcamentoFamiliar() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-emerald-500/10 via-cyan-500/5 to-teal-600/10 border-emerald-200/30">
+        <Card className="bg-gradient-to-br from-success/10 via-info/5 to-success/10 border-success/30">
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground mb-1">Renda total</p>
-            <p className="text-xl font-bold bg-gradient-to-r from-emerald-600 to-cyan-600 bg-clip-text text-transparent">{fmt(income)}</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-success to-info bg-clip-text text-transparent">{fmt(income)}</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-yellow-600/10 border-amber-200/30">
+        <Card className="bg-gradient-to-br from-warning/10 via-warning/5 to-warning/10 border-warning/30">
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground mb-1">Total orçado</p>
-            <p className="text-xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">{fmt(totalBudgeted)}</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-warning to-warning bg-clip-text text-transparent">{fmt(totalBudgeted)}</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-rose-500/10 via-red-500/5 to-pink-600/10 border-rose-200/30">
+        <Card className="bg-gradient-to-br from-destructive/10 via-destructive/5 to-destructive/10 border-destructive/30">
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground mb-1">Total gasto</p>
-            <p className="text-xl font-bold bg-gradient-to-r from-rose-600 to-pink-600 bg-clip-text text-transparent">{fmt(totalSpent * factor)}</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-destructive to-destructive bg-clip-text text-transparent">{fmt(arredondar(totalSpent * factor))}</p>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-cyan-500/10 via-blue-500/5 to-green-600/10 border-cyan-200/30">
+        <Card className="bg-gradient-to-br from-info/10 via-info/5 to-success/10 border-info/30">
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground mb-1">Saldo livre</p>
-            <p className="text-xl font-bold bg-gradient-to-r from-cyan-600 to-green-600 bg-clip-text text-transparent">{fmt(freeBalance)}</p>
+            <p className="text-xl font-bold bg-gradient-to-r from-info to-success bg-clip-text text-transparent">{fmt(freeBalance)}</p>
           </CardContent>
         </Card>
       </div>
@@ -339,21 +378,26 @@ export default function OrcamentoFamiliar() {
       <Card>
         <CardHeader><CardTitle className="text-base">Insights & Recomendações</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex gap-3 p-3 rounded-lg bg-blue-500/10 border border-blue-200/30">
+          <div className="flex gap-3 p-3 rounded-lg bg-info/10 border border-info/30">
             <div className="text-2xl shrink-0">📊</div>
             <div className="min-w-0">
               <p className="font-medium text-sm text-foreground">Gastos consistentes</p>
               <p className="text-xs text-muted-foreground mt-0.5">Sua variação mensal está controlada (±8% do orçado)</p>
             </div>
           </div>
-          <div className="flex gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-200/30">
-            <div className="text-2xl shrink-0">💡</div>
-            <div className="min-w-0">
-              <p className="font-medium text-sm text-foreground">Oportunidade de economia</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Reduzindo "Restaurantes" em 15% economizaria R$ {fmt(categories.find(c => c.name === "Restaurantes")?.budgeted ? (categories.find(c => c.name === "Restaurantes")?.budgeted || 0) * 0.15 : 120)}/mês</p>
-            </div>
-          </div>
-          <div className="flex gap-3 p-3 rounded-lg bg-green-500/10 border border-green-200/30">
+          {overBudget.length > 0 && (() => {
+            const maior = overBudget.reduce((a, c) => (c.spent - c.budgeted > a.spent - a.budgeted ? c : a));
+            return (
+              <div className="flex gap-3 p-3 rounded-lg bg-warning/10 border border-warning/30">
+                <div className="text-2xl shrink-0">💡</div>
+                <div className="min-w-0">
+                  <p className="font-medium text-sm text-foreground">Oportunidade de economia</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Reduzindo "{maior.name}" em 15% você economizaria {fmt(porcentagemDe(maior.spent, 15))}/mês</p>
+                </div>
+              </div>
+            );
+          })()}
+          <div className="flex gap-3 p-3 rounded-lg bg-success/10 border border-success/30">
             <div className="text-2xl shrink-0">🎯</div>
             <div className="min-w-0">
               <p className="font-medium text-sm text-foreground">Meta atingida</p>
@@ -373,7 +417,7 @@ export default function OrcamentoFamiliar() {
             </p>
           </div>
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-36 h-8 text-sm">
+            <SelectTrigger aria-label="Filtrar por ano" className="w-36 h-8 text-sm">
               <SelectValue placeholder="Todos os anos" />
             </SelectTrigger>
             <SelectContent>
@@ -385,7 +429,25 @@ export default function OrcamentoFamiliar() {
           </Select>
         </CardHeader>
         <CardContent>
-          <Table>
+          <ul className="md:hidden space-y-2">
+            {linhasCategoria.map(({ cat, spent, remaining, pct }) => (
+              <li key={cat.id} className="rounded-lg border border-border/70 bg-card p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-medium text-foreground">{cat.icon} {cat.name}</p>
+                  <p className={cn("font-medium font-mono-numbers", pct > 100 ? "text-destructive" : pct > 80 ? "text-warning" : "text-primary")}>{pct}%</p>
+                </div>
+                <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(pct, 100)}%`, background: getBarColor(spent, cat.budgeted) }} />
+                </div>
+                <dl className="grid grid-cols-3 gap-2 text-xs">
+                  <div><dt className="text-muted-foreground">Orçado</dt><dd className="font-mono-numbers">{fmt(cat.budgeted)}</dd></div>
+                  <div><dt className="text-muted-foreground">Gasto</dt><dd className="font-mono-numbers">{fmt(spent)}</dd></div>
+                  <div><dt className="text-muted-foreground">Restante</dt><dd className={cn("font-medium font-mono-numbers", remaining < 0 ? "text-destructive" : "text-foreground")}>{fmt(remaining)}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Categoria</TableHead>
@@ -397,10 +459,7 @@ export default function OrcamentoFamiliar() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {categories.map(cat => {
-                const spent = cat.spent * factor;
-                const remaining = cat.budgeted - spent;
-                const pct = cat.budgeted > 0 ? Math.round((spent / cat.budgeted) * 100) : 0;
+              {linhasCategoria.map(({ cat, spent, remaining, pct }) => {
                 return (
                   <TableRow key={cat.id} className="cursor-pointer hover:bg-muted/50">
                     <TableCell className="font-medium">{cat.icon} {cat.name}</TableCell>
@@ -428,7 +487,7 @@ export default function OrcamentoFamiliar() {
           <CardContent>
             <div className="space-y-3">
               {members.map(m => {
-                const share = totalSpent * (m.contributionPct / 100);
+                const share = porcentagemDe(totalSpent, m.contributionPct);
                 const diff = m.contribution - share;
                 return (
                   <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
@@ -462,7 +521,7 @@ export default function OrcamentoFamiliar() {
             </CardDescription>
           </div>
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-36 h-8 text-sm">
+            <SelectTrigger aria-label="Filtrar por ano" className="w-36 h-8 text-sm">
               <SelectValue placeholder="Todos os anos" />
             </SelectTrigger>
             <SelectContent>
@@ -478,7 +537,7 @@ export default function OrcamentoFamiliar() {
             <BarChart data={filteredHistory}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={v => fmtCompacto(v)} width={72} fontSize={11} stroke="hsl(var(--muted-foreground))" />
               <Tooltip formatter={(v: number) => fmt(v)} />
               <Legend />
               <Bar dataKey="orcado" name="Orçado" fill="hsl(var(--muted-foreground) / 0.3)" radius={[4, 4, 0, 0]} />
@@ -492,10 +551,16 @@ export default function OrcamentoFamiliar() {
       <Dialog open={editingIncome} onOpenChange={setEditingIncome}>
         <DialogContent>
           <DialogHeader><DialogTitle>Editar Renda Mensal</DialogTitle></DialogHeader>
-          <div><Label>Renda familiar total (R$)</Label><Input type="number" value={tempIncome} onChange={e => setTempIncome(e.target.value)} className="mt-1" /></div>
+          <div><Label>Renda familiar total (R$)</Label><Input type="text" inputMode="decimal" placeholder="0,00" value={tempIncome} onChange={e => setTempIncome(e.target.value)} className="mt-1" /></div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingIncome(false)}>Cancelar</Button>
-            <Button onClick={() => { setIncome(parseFloat(tempIncome) || income); setEditingIncome(false); toast({ title: "Renda atualizada" }); }}>Salvar</Button>
+            <Button onClick={() => {
+              const nova = lerCentavos(tempIncome);
+              const renda = nova && nova > 0 ? nova : income;
+              setIncome(renda); setEditingIncome(false);
+              void gravar(renda, method);
+              toast({ title: "Renda atualizada" });
+            }}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

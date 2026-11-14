@@ -29,7 +29,7 @@ export function DiversificacaoTab({ compositionData, targetAllocation }: Props) 
                     <div className="flex items-center gap-2">
                       <div
                         className="w-3 h-3 rounded-full"
-                        style={{ background: `hsl(${classColors[cls] || "0 0% 50%"})` }}
+                        style={{ background: `hsl(${classColors[cls] || "var(--muted-foreground)"})` }}
                       />
                       <span className="font-medium text-foreground">{cls}</span>
                       {isOff && <AlertTriangle className="h-3.5 w-3.5 text-warning" />}
@@ -54,7 +54,7 @@ export function DiversificacaoTab({ compositionData, targetAllocation }: Props) 
                       className="h-full rounded-full"
                       style={{
                         width: `${Math.min(currentPct, 100)}%`,
-                        background: `hsl(${classColors[cls] || "0 0% 50%"})`,
+                        background: `hsl(${classColors[cls] || "var(--muted-foreground)"})`,
                       }}
                     />
                     <div

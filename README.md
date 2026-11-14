@@ -1,185 +1,90 @@
 # Natus — Gestão Financeira Pessoal
 
-Aplicativo de gestão financeira pessoal construído com React, TypeScript, Supabase e Shadcn UI.
+Aplicativo de finanças pessoais (pessoa física): contas, lançamentos, orçamento, metas, dívidas, investimentos, família e relatórios para o imposto de renda.
+
+Produção: https://natus-lime.vercel.app (deploy manual, `vercel deploy --prod`).
 
 ## Stack
 
-| Camada        | Tecnologia                          |
-|---------------|-------------------------------------|
-| Framework     | React 18 + TypeScript               |
-| Build         | Vite 6                              |
-| Backend       | Supabase (Postgres + Auth + RLS)    |
-| Estado        | Zustand + React Query (TanStack v5) |
-| UI            | Shadcn UI + Radix UI + Tailwind CSS |
-| Formulários   | React Hook Form + Zod               |
-| Gráficos      | Recharts                            |
-| Roteamento    | React Router v6                     |
+| Camada | Tecnologia |
+|---|---|
+| Interface | React 18 + TypeScript + Vite 6 |
+| Dados | Supabase (Postgres + Auth + RLS), tabelas `natus_*` |
+| Estado de servidor | TanStack Query v5 — única fonte de verdade dos dados |
+| UI | shadcn/ui + Radix + Tailwind |
+| Formulários | React Hook Form + Zod 4 |
+| Gráficos | Recharts |
+| Testes | Vitest 5 (unitários) + Playwright (e2e) |
 
-## Setup local
+## Rodar
 
 ```bash
-# 1. Clone e instale
 npm install
-
-# 2. Configure variáveis de ambiente
-cp .env.example .env
-# Preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
-
-# 3. Inicie o servidor de desenvolvimento
-npm run dev
+cp .env.example .env   # preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+npm run dev            # http://localhost:8080
 ```
 
-## Estrutura de pastas
+| Comando | O que faz |
+|---|---|
+| `npm run typecheck` | `tsc -b --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest |
+| `npm run test:e2e` | Playwright (sobe o dev server sozinho) |
+| `npm run build` | typecheck + build de produção |
+
+Nunca rode `npm run build` com o `npm run dev` ativo na mesma pasta.
+
+## Regras que não se quebram
+
+1. **Dinheiro é inteiro em centavos.** Na memória, nos cálculos e no JSON de `natus_registros`. O banco guarda reais em `numeric(14,2)`; a conversão acontece só em `src/api/mappers.ts`. Entrada do usuário passa por `lerCentavos`, exibição por `fmt` — ver `src/lib/dinheiro.ts`.
+2. **Os dados vêm do banco.** Não há cópia em store nem dado de usuário em `localStorage`. Telas leem com `useTransacoes`, `useContas`, `useMetas`, `useRegistros` e gravam com as mutations dos mesmos arquivos.
+3. **Nada é apagado sozinho.** Não existe purga automática. Exclusão só por ação do usuário (`natus_excluir_conta`).
+4. **Banco compartilhado.** O Supabase "rad" serve ~30 apps. Só se mexe em `natus_*`. Leia `supabase/README.md` antes de qualquer DDL.
+5. **Fontes self-hosted, sem modo escuro, sem cor crua do Tailwind** — ver `CLAUDE.md`.
+
+## Estrutura
 
 ```
 src/
-├── api/              # SDK type-safe sobre Supabase
-│   ├── transacoes.ts # CRUD + queries de transações
-│   └── contas.ts     # CRUD + saldo de contas
-│
-├── components/
-│   ├── charts/       # Gráficos reutilizáveis (Recharts)
-│   ├── ui/           # Componentes Shadcn UI
-│   ├── DataTable.tsx          # Tabela genérica parametrizada
-│   ├── FiltroTransacoes.tsx   # Painel de filtros avançados
-│   ├── AppLayout.tsx          # Layout principal com sidebar
-│   └── HeroCard.tsx           # Card de destaque com KPIs
-│
-├── contexts/
-│   ├── ThemeContext.tsx        # Dark/light mode
-│   ├── ProfileContext.tsx      # Perfil pessoal vs empresarial
-│   └── NotificationContext.tsx # Sistema de notificações
-│
-├── hooks/
-│   ├── useAuth.tsx             # Autenticação Supabase
-│   ├── useTransacoes.ts        # React Query + store sync
-│   ├── useContas.ts            # React Query + store sync
-│   ├── useMetas.ts             # React Query + store sync
-│   ├── useAlertasOrcamento.ts  # Alertas inteligentes de orçamento
-│   └── useOfflineSync.ts       # Fila offline + sync automático
-│
+├── api/mappers.ts        # banco (reais, snake_case) ↔ app (centavos, camelCase)
+├── types/financeiro.ts   # Transacao, Conta, MetaFinanceira…
+├── hooks/                # useTransacoes, useContas, useMetas, useRegistros, useRecorrentes,
+│                         # useRegrasCategoria, useAuth, useAuditLog, usePessoas
 ├── lib/
-│   ├── format.ts       # Formatação de moeda, data, etc.
-│   ├── schemas.ts      # Schemas Zod centralizados
-│   ├── validators.ts   # Validação CPF/CNPJ
-│   ├── export.ts       # Exportação CSV/JSON/backup
-│   ├── supabase.ts     # Cliente Supabase configurado
-│   └── utils.ts        # Utilitários gerais (cn, etc.)
-│
-├── pages/
-│   ├── Dashboard.tsx
-│   └── financeiro/
-│       ├── Movimentacoes.tsx
-│       ├── Contas.tsx
-│       ├── MetasFinanceiras.tsx
-│       ├── Investimentos.tsx
-│       ├── Dividas.tsx
-│       ├── AnaliseGastos.tsx
-│       └── ...
-│
-└── stores/
-    ├── transacaoStore.ts  # Estado global de transações
-    ├── contaStore.ts      # Estado global de contas
-    └── metaStore.ts       # Estado global de metas
+│   ├── dinheiro.ts       # centavos: ler, arredondar, dividir
+│   ├── extrato.ts        # leitura de OFX e CSV (extrato e fatura)
+│   ├── recorrentes.ts    # ocorrências de lançamentos recorrentes
+│   ├── auto-categorizacao.ts
+│   ├── irpf.ts · saude.ts · painel.ts   # cálculos puros, com teste
+│   ├── export.ts         # CSV e backup completo em JSON
+│   ├── secure-storage.ts # AES-GCM para o pouco que fica no aparelho
+│   └── rate-limiter.ts
+├── components/           # AppLayout, AppSidebar, HeroCard, StatCard, charts/, ui/ (shadcn)
+├── contexts/             # Theme (Linho/Grafite), Profile, Notification
+├── pages/                # Dashboard, Login, MinhaConta, Privacidade, financeiro/*, relatorios/*
+└── test/                 # espelha lib/, hooks/ e components/
+supabase/migrations/      # schema versionado
+e2e/                      # Playwright
 ```
 
-## Como adicionar uma nova página financeira
+## Onde cada dado mora
 
-1. Crie `src/pages/financeiro/NovaPagina.tsx`
-2. Adicione a rota em `src/App.tsx`:
-   ```tsx
-   <Route path="/nova-pagina" element={<NovaPagina />} />
-   ```
-3. Adicione o link no sidebar em `src/components/AppSidebar.tsx`
-4. Use `HeroCard` para o banner principal e `DataTable` para listas
+| Dado | Tabela |
+|---|---|
+| Lançamentos, contas, metas e aportes | `natus_transacoes`, `natus_contas`, `natus_metas_financeiras`, `natus_aportes_meta` |
+| Investimentos, consórcios, dívidas, compras planejadas, família, seguros, garantias, documentos, regras de recorrência e de categoria, cenários de aposentadoria, orçamento | `natus_registros` (um item por linha, `dados jsonb`, separado por `tipo`) |
+| Histórico de atividade | `natus_audit_log` (preenchido por trigger) |
+| No aparelho | só preferências (tema, filtro de pessoa, checklist dispensado, notificações) |
 
-## Como adicionar um novo gráfico
+## Importar extrato
 
-1. Crie `src/components/charts/GraficoNovo.tsx`
-2. Exporte no barrel `src/components/charts/index.ts`
-3. Use Recharts com os gradientes e tooltips definidos nos outros gráficos como referência
+`/importar-extrato` lê **OFX** e **CSV** no próprio navegador (`src/lib/extrato.ts`), aplica as regras de auto-categorização, ignora o que já existe na conta e grava em lote. PDF e Excel não são lidos. Nota de corretagem aceita CSV, TXT e HTML.
 
-## Schemas e validação
+## Segurança
 
-Todos os schemas Zod estão centralizados em `src/lib/schemas.ts`.
-Use-os diretamente com React Hook Form:
+- RLS em todas as tabelas, por `auth.uid() = user_id`.
+- CSP, HSTS e demais cabeçalhos em `vercel.json` (`font-src 'self'`: fonte por CDN não carrega).
+- Rate limit de login no banco (`natus_check_auth_rate_limit`) e de escrita por trigger.
+- Exportação e exclusão de dados em Minha Conta (LGPD art. 18).
 
-```tsx
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { transacaoSchema, type TransacaoForm } from "@/lib/schemas";
-
-const form = useForm<TransacaoForm>({
-  resolver: zodResolver(transacaoSchema),
-  defaultValues: { tipo: "despesa", status: "confirmada" },
-});
-```
-
-## Exportação de dados
-
-```ts
-import { exportarTransacoesCSV, exportarBackupCompleto } from "@/lib/export";
-
-// Exportar transações do mês
-exportarTransacoesCSV(transacoes, "abril_2026.csv");
-
-// Backup completo
-exportarBackupCompleto({ transacoes, contas, metas });
-```
-
-## Alertas inteligentes
-
-```tsx
-import { useAlertasOrcamento } from "@/hooks/useAlertasOrcamento";
-
-const { alertasCategoria, alertaMensal, transacoesPendentes } = useAlertasOrcamento({
-  limitesCategoria: [
-    { categoria: "Alimentação", limite: 1500 },
-    { categoria: "Lazer", limite: 600 },
-  ],
-  limiteGastoMensal: 8000,
-});
-```
-
-## Modo offline
-
-```tsx
-import { useOfflineSync } from "@/hooks/useOfflineSync";
-
-const { online, operacoesPendentes, enfileirar } = useOfflineSync({
-  onSync: async (fila) => {
-    for (const op of fila) await processarOperacao(op);
-  },
-});
-```
-
-## Scripts
-
-```bash
-# Desenvolvimento
-npm run dev            # Servidor em http://localhost:8080
-npm run preview        # Preview do build de producao
-
-# Qualidade
-npm run build          # TypeScript check + Vite build
-npm run typecheck      # Apenas verificacao de tipos (tsc --noEmit)
-npm run lint           # ESLint
-npm run format         # Prettier (formatar)
-npm run format:check   # Prettier (verificar sem alterar)
-
-# Testes
-npm test               # Vitest (unitarios, run once)
-npm run test:watch     # Vitest (watch mode)
-npm run test:coverage  # Vitest + coverage report
-npm run test:e2e       # Playwright (E2E headless)
-npm run test:e2e:ui    # Playwright (E2E com UI interativa)
-```
-
-## Documentacao
-
-| Arquivo | Conteudo |
-|---------|----------|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Diagrama de fluxo, camadas, decisoes arquiteturais |
-| [TYPESCRIPT_STRICT.md](./TYPESCRIPT_STRICT.md) | Status do strict mode e proximas flags |
-| [CHANGELOG.md](./CHANGELOG.md) | Historico de mudancas por versao |
-| [supabase/README.md](./supabase/README.md) | Migrations, RLS audit, RPCs, verificacao pos-deploy |
+Avaliação e fila de pendências: `SCORECARD.md`.

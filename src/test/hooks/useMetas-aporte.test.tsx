@@ -33,7 +33,7 @@ describe("useAddAporte", () => {
   it("envia user_id do usuário logado no insert do aporte", async () => {
     rpc.mockResolvedValue({ error: null });
     const { result } = renderHook(() => useAddAporte(), { wrapper });
-    await result.current.mutateAsync({ metaId: "meta-1", aporte: { data: "2026-10-31", valor: 100, instrumento: "" } });
+    await result.current.mutateAsync({ metaId: "meta-1", aporte: { data: "2026-10-31", valor: 10000, instrumento: "" } });
     expect(insert).toHaveBeenCalledWith([expect.objectContaining({ user_id: "user-1", meta_id: "meta-1", valor: 100 })]);
     expect(rpc).toHaveBeenCalledWith("natus_incrementar_valor_meta", { p_meta_id: "meta-1", p_valor: 100 });
   });
@@ -42,7 +42,7 @@ describe("useAddAporte", () => {
     rpc.mockResolvedValue({ error: { message: "sem permissão" } });
     const { result } = renderHook(() => useAddAporte(), { wrapper });
     await expect(
-      result.current.mutateAsync({ metaId: "meta-1", aporte: { data: "2026-10-31", valor: 100, instrumento: "" } }),
+      result.current.mutateAsync({ metaId: "meta-1", aporte: { data: "2026-10-31", valor: 10000, instrumento: "" } }),
     ).rejects.toThrow("sem permissão");
     await waitFor(() => expect(result.current.isError).toBe(true));
   });

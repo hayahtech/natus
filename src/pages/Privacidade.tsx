@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Shield, Database, Clock, UserCheck, Trash2, Globe, Lock } from "lucide-react";
+import { formatDate } from "@/lib/format";
 
 const LAST_UPDATED = "2026-05-24";
 const APP_NAME = "Natus";
@@ -42,7 +43,7 @@ export default function Privacidade() {
             Política de Privacidade
           </h1>
           <p className="text-sm text-muted-foreground mt-2">
-            Última atualização: {LAST_UPDATED}
+            Última atualização: {formatDate(LAST_UPDATED)}
           </p>
         </div>
 
@@ -95,18 +96,18 @@ export default function Privacidade() {
         </Section>
 
         {/* 3. Base Legal */}
-        <Section icon={UserCheck} title="3. Base legal (Art. 7o LGPD)">
+        <Section icon={UserCheck} title="3. Base legal (Art. 7º LGPD)">
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Consentimento (Art. 7o, I):</strong> ao criar sua conta, você consente com o
+              <strong>Consentimento (Art. 7º, I):</strong> ao criar sua conta, você consente com o
               tratamento dos dados conforme descrito nesta política.
             </li>
             <li>
-              <strong>Execução de contrato (Art. 7o, V):</strong> o tratamento e necessário para
+              <strong>Execução de contrato (Art. 7º, V):</strong> o tratamento é necessário para
               prestar o serviço contratado.
             </li>
             <li>
-              <strong>Legítimo interesse (Art. 7o, IX):</strong> para segurança da plataforma
+              <strong>Legítimo interesse (Art. 7º, IX):</strong> para segurança da plataforma
               (prevenção de fraude, rate limiting, logs de acesso).
             </li>
           </ul>
@@ -143,7 +144,7 @@ export default function Privacidade() {
         <Section icon={Globe} title="5. Transferência internacional de dados">
           <p>
             Seus dados são armazenados em servidores do <strong>Supabase</strong> (AWS),
-            que podem estar localizados fora do Brasil. A transferência e amparada por:
+            que podem estar localizados fora do Brasil. A transferência é amparada por:
           </p>
           <ul className="list-disc pl-5 space-y-1">
             <li>
@@ -166,19 +167,17 @@ export default function Privacidade() {
           </p>
         </Section>
 
-        {/* 6. Retencao */}
-        <Section icon={Clock} title="6. Prazo de retencao">
+        {/* 6. Guarda dos dados */}
+        <Section icon={Clock} title="6. Por quanto tempo guardamos">
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              Seus dados financeiros são mantidos por até <strong>5 (cinco) anos</strong> a
-              partir da data de criação, ou enquanto sua conta estiver ativa — o que for maior.
+              Seus dados financeiros ficam guardados <strong>enquanto sua conta existir</strong>.
+              Nada é apagado automaticamente: o histórico é seu e serve, por exemplo, para a
+              declaração de imposto de renda.
             </li>
             <li>
-              Transações com mais de 5 anos são automaticamente excluídas, salvo se você
-              optar por mantém-las.
-            </li>
-            <li>
-              Ao excluir sua conta, todos os dados são removidos em até 30 dias.
+              Você pode exportar tudo ou excluir todos os seus dados a qualquer momento em
+              Minha Conta. A exclusão é imediata e não pode ser desfeita.
             </li>
             <li>
               Logs de segurança são mantidos por 12 meses para fins de auditoria e
@@ -192,18 +191,18 @@ export default function Privacidade() {
           <p>Você tem direito a:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Acessar</strong> seus dados — disponivel em Minha Conta {"->"} Exportar Dados.
+              <strong>Acessar</strong> seus dados — disponível em Minha Conta {"→"} Exportar Dados.
             </li>
             <li>
               <strong>Corrigir</strong> dados incompletos ou desatualizados diretamente na
               interface.
             </li>
             <li>
-              <strong>Eliminar</strong> seus dados — disponivel em Minha Conta {"->"} Excluir Conta.
+              <strong>Eliminar</strong> seus dados — disponível em Minha Conta {"→"} Excluir Conta.
             </li>
             <li>
-              <strong>Portar</strong> seus dados em formato aberto (JSON/CSV) — disponivel em
-              Minha Conta {"->"} Exportar Dados.
+              <strong>Portar</strong> seus dados em formato aberto (JSON/CSV) — disponível em
+              Minha Conta {"→"} Exportar Dados.
             </li>
             <li>
               <strong>Revogar consentimento</strong> a qualquer momento, excluindo sua conta.
@@ -226,7 +225,7 @@ export default function Privacidade() {
         <Section icon={Trash2} title="8. Exclusão de dados">
           <p>
             Você pode excluir sua conta e todos os dados a qualquer momento em{" "}
-            <strong>Minha Conta {"->"} Excluir minha conta</strong>. A exclusão e irreversível e
+            <strong>Minha Conta {"→"} Excluir minha conta</strong>. A exclusão e irreversível e
             abrange:
           </p>
           <ul className="list-disc pl-5 space-y-1">

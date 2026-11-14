@@ -22,3 +22,13 @@ Regras gerais do Natus estão na linha `natus/` do `on/CLAUDE.md` (workspace). A
 - A sidebar usa a mesma família de cor do modo (`--sidebar-background`). Os componentes `SidebarHeader`/`SidebarContent`/`SidebarFooter` não podem pintar fundo próprio.
 - ⛔ **Nada de borda/faixa lateral colorida em card.** Cor semântica = luz tingida no canto (`--tone` em `.neon-card-*`, `--k*` em `.kpi-*`).
 - Efeitos centralizados no `src/index.css`: holofote que segue o cursor (`src/lib/holofote.ts` → `--mx/--my`), sombra tingida em 3 camadas, grão global, hero com malha de cor (`.hero-surface`, matizes em `HeroCard.tsx`), botão com relevo (`.btn-relevo`). `prefers-reduced-motion` desliga o movimento.
+
+## Dados e dinheiro (14/11/2026)
+
+- ⛔ **Dinheiro é inteiro em centavos** na memória, nos cálculos e no JSON de `natus_registros`. O banco guarda reais em `numeric(14,2)` e a conversão acontece **só** em `src/api/mappers.ts`. Campo de formulário lê com `lerCentavosOuZero`, tela mostra com `fmt(centavos)` — `src/lib/dinheiro.ts`. `parseFloat`/`toFixed` em valor monetário é regressão.
+- ⛔ **Sem store de dados.** O Zustand foi removido: ele espelhava o TanStack Query e gerou relatório zerado, backup vazio e lançamento que não gravava. Dado de servidor só por `useTransacoes`/`useContas`/`useMetas`/`useRegistros`; mutation invalida a consulta, não mexe em cópia local.
+- ⛔ **Nada do usuário em `localStorage`**, só preferência do aparelho (tema, filtro de pessoa, checklist, notificações). Recorrentes e regras de categoria já migraram para `natus_registros`; o código que lê a cópia antiga do aparelho (`carregarRegrasDoAparelho`) é a rede de proteção de quem tinha regra salva, não sobra.
+- ⛔ **Sem purga automática.** A rotina que apagava transações com mais de 5 anos a cada login foi removida — o histórico serve ao IRPF.
+- **Exclusão de dados** é a RPC `natus_excluir_conta()`; ela não apaga `auth.users` de propósito (login compartilhado com os outros apps do banco).
+- **Importar Extrato** lê OFX e CSV no navegador (`src/lib/extrato.ts`). PDF e Excel não são lidos — não voltar a anunciar formato que não existe.
+- O trigger do banco aceita 1000 lançamentos por minuto por usuário; gravação em lote usa `useCreateTransacoesLote`.

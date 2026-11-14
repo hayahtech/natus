@@ -1,14 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { useContaStore } from "@/stores/contaStore";
-import type { Conta } from "@/stores/contaStore";
+import type { Conta } from "@/types/financeiro";
 import { contaFromRow, contaToRow, contaPartialToRow } from "@/api/mappers";
 import { checkRateLimit } from "@/lib/rate-limiter";
-import { useEffect } from "react";
 
 const QUERY_KEY = "contas";
 
-async function fetchContas(): Promise<Conta[]> {
+export async function fetchContas(): Promise<Conta[]> {
   const { data, error } = await supabase
     .from("natus_contas")
     .select("*")
@@ -18,25 +16,15 @@ async function fetchContas(): Promise<Conta[]> {
 }
 
 export function useContas() {
-  const { setContas } = useContaStore();
-
-  const query = useQuery({
+  return useQuery({
     queryKey: [QUERY_KEY],
     queryFn: fetchContas,
     staleTime: 1000 * 60 * 5,
   });
-
-  useEffect(() => {
-    if (query.data) setContas(query.data);
-  }, [query.data, setContas]);
-
-  return query;
 }
 
 export function useCreateConta() {
   const qc = useQueryClient();
-  const { addConta } = useContaStore();
-
   return useMutation({
     mutationFn: async (dados: Omit<Conta, "id">) => {
       checkRateLimit("api:write");
@@ -50,17 +38,12 @@ export function useCreateConta() {
       if (error) throw new Error(error.message);
       return contaFromRow(data);
     },
-    onSuccess: (conta) => {
-      addConta(conta);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY] }),
   });
 }
 
 export function useUpdateConta() {
   const qc = useQueryClient();
-  const { updateConta } = useContaStore();
-
   return useMutation({
     mutationFn: async ({ id, dados }: { id: string; dados: Partial<Conta> }) => {
       checkRateLimit("api:write");
@@ -73,17 +56,12 @@ export function useUpdateConta() {
       if (error) throw new Error(error.message);
       return contaFromRow(data);
     },
-    onSuccess: (conta) => {
-      updateConta(conta.id, conta);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY] }),
   });
 }
 
 export function useDeleteConta() {
   const qc = useQueryClient();
-  const { removeConta } = useContaStore();
-
   return useMutation({
     mutationFn: async (id: string) => {
       checkRateLimit("api:delete");
@@ -91,10 +69,7 @@ export function useDeleteConta() {
       if (error) throw new Error(error.message);
       return id;
     },
-    onSuccess: (id) => {
-      removeConta(id);
-      qc.invalidateQueries({ queryKey: [QUERY_KEY] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY] }),
   });
 }
 

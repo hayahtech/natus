@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { Plus, Repeat, Pencil, Trash2, Power, CalendarClock, PlayCircle } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { EmptyState } from "@/components/EmptyState";
@@ -16,7 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useRecorrentes } from "@/hooks/useRecorrentes";
-import { useTransacaoStore } from "@/stores/transacaoStore";
+import { useCreateTransacoesLote } from "@/hooks/useTransacoes";
 import {
   FREQUENCIAS,
   recorrenteSchema,
@@ -25,9 +26,13 @@ import {
   type TransacaoRecorrente,
   proximaData,
 } from "@/lib/recorrentes";
-import { CATEGORIAS, CONTAS_LISTA } from "@/lib/schemas";
-import { fmt, formatDate, generateId } from "@/lib/format";
+import { CATEGORIAS } from "@/lib/schemas";
+import { useContas } from "@/hooks/useContas";
+import { arredondar, lerCentavosOuZero, centavosParaCampo } from "@/lib/dinheiro";
+import { fmt, formatDate } from "@/lib/format";
 import { toast } from "sonner";
+import { mensagemAmigavel } from "@/lib/erros";
+import { TOAST_FALHA_GRAVAR } from "@/lib/query-client";
 
 const FREQ_LABEL: Record<Frequencia, string> = {
   semanal: "Semanal",
@@ -38,13 +43,13 @@ const FREQ_LABEL: Record<Frequencia, string> = {
   anual: "Anual",
 };
 
-function defaultValues(): RecorrenteForm {
+function defaultValues(conta: string): RecorrenteForm {
   return {
     descricao: "",
     valor: 0,
     tipo: "despesa",
     categoria: "Assinaturas",
-    conta: CONTAS_LISTA[0],
+    conta,
     status: "confirmada",
     frequencia: "mensal",
     dataInicio: new Date().toISOString().slice(0, 10),
@@ -57,14 +62,17 @@ export default function Recorrentes() {
     regras, adicionar, atualizar, remover, alternarAtiva,
     previewOcorrencias, marcarGerada,
   } = useRecorrentes();
-  const { addTransacao } = useTransacaoStore();
+  const criarLote = useCreateTransacoesLote();
+  const { data: contas = [] } = useContas();
+  const nomesContas = useMemo(() => contas.filter((c) => c.ativa).map((c) => c.nome), [contas]);
 
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<TransacaoRecorrente | null>(null);
+  const [valorTxt, setValorTxt] = useState("");
 
-  const form = useForm<RecorrenteForm>({
+  const form = useForm<z.input<typeof recorrenteSchema>, unknown, RecorrenteForm>({
     resolver: zodResolver(recorrenteSchema),
-    defaultValues: defaultValues(),
+    defaultValues: defaultValues(""),
   });
 
   const ocorrenciasPendentes = useMemo(() => previewOcorrencias(), [previewOcorrencias]);
@@ -77,18 +85,20 @@ export default function Recorrentes() {
         bimestral: 0.5, trimestral: 0.33, anual: 1 / 12,
       };
       const sinal = r.tipo === "receita" ? 1 : -1;
-      return s + sinal * r.valor * peso[r.frequencia];
+      return s + sinal * arredondar(r.valor * peso[r.frequencia]);
     }, 0);
   }, [regras]);
 
   function abrirNova() {
     setEditando(null);
-    form.reset(defaultValues());
+    form.reset(defaultValues(nomesContas[0] ?? ""));
+    setValorTxt("");
     setDialogAberto(true);
   }
 
   function abrirEdicao(r: TransacaoRecorrente) {
     setEditando(r);
+    setValorTxt(centavosParaCampo(r.valor));
     form.reset({
       descricao: r.descricao,
       valor: r.valor,
@@ -107,40 +117,56 @@ export default function Recorrentes() {
     setDialogAberto(true);
   }
 
-  function onSubmit(dados: RecorrenteForm) {
-    if (editando) {
-      atualizar(editando.id, dados);
-      toast.success("Regra atualizada");
-    } else {
-      adicionar(dados);
-      toast.success("Regra criada");
+  async function onSubmit(dados: RecorrenteForm) {
+    try {
+      if (editando) {
+        await atualizar(editando.id, dados);
+        toast.success("Regra atualizada");
+      } else {
+        await adicionar(dados);
+        toast.success("Regra criada");
+      }
+      setDialogAberto(false);
+    } catch (e) {
+      toast.error(mensagemAmigavel(e, "Não foi possível salvar a regra"), { id: TOAST_FALHA_GRAVAR });
     }
-    setDialogAberto(false);
   }
 
-  function lancarPendentes() {
+  /** Mostra o erro de uma gravação que falhou (a tela não muda sozinha: os dados vêm do banco). */
+  function avisar(acao: Promise<unknown>) {
+    acao.catch((e) => toast.error(mensagemAmigavel(e, "Não foi possível salvar"), { id: TOAST_FALHA_GRAVAR }));
+  }
+
+  async function lancarPendentes() {
     if (!ocorrenciasPendentes.length) {
       toast.info("Nenhuma ocorrência pendente");
       return;
     }
+    // Última data gerada por regra — só é marcada depois que o banco confirmou a gravação.
     const porRegra = new Map<string, string>();
-    ocorrenciasPendentes.forEach(({ regraId, transacao }) => {
-      addTransacao({ ...transacao, id: generateId() });
-      porRegra.set(regraId, transacao.data);
-    });
-    porRegra.forEach((data, regraId) => marcarGerada(regraId, data));
-    toast.success(`${ocorrenciasPendentes.length} lançamento(s) gerados`);
+    ocorrenciasPendentes.forEach(({ regraId, transacao }) => porRegra.set(regraId, transacao.data));
+    try {
+      const gravadas = await criarLote.mutateAsync(ocorrenciasPendentes.map((o) => o.transacao));
+      for (const [regraId, data] of porRegra) await marcarGerada(regraId, data);
+      toast.success(`${gravadas} lançamento(s) gerados`);
+    } catch (e) {
+      toast.error(mensagemAmigavel(e, "Não foi possível gerar os lançamentos"), { id: TOAST_FALHA_GRAVAR });
+    }
   }
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-foreground">Recorrentes</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Receitas e despesas que se repetem, com lançamento automático</p>
+      </div>
       <HeroCard
         variant="blue-violet"
         label="Transações recorrentes"
         value={
           <>
             {regras.length} regra{regras.length === 1 ? "" : "s"}
-            <span className="ml-3 text-base font-medium text-white/85">
+            <span className="ml-3 text-base font-medium text-primary-foreground/85">
               ({totalAtivas} ativa{totalAtivas === 1 ? "" : "s"})
             </span>
           </>
@@ -156,7 +182,7 @@ export default function Recorrentes() {
                 size="sm"
                 variant="secondary"
                 onClick={lancarPendentes}
-                className="bg-white/20 hover:bg-white/30 text-white border-white/10"
+                className="bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground border-primary-foreground/10"
               >
                 <PlayCircle className="mr-1.5 h-4 w-4" />
                 Lançar pendentes
@@ -165,7 +191,7 @@ export default function Recorrentes() {
             <Button
               size="sm"
               onClick={abrirNova}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/10"
+              className="bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground border-primary-foreground/10"
             >
               <Plus className="mr-1.5 h-4 w-4" />
               Nova regra
@@ -200,19 +226,19 @@ export default function Recorrentes() {
                       {!r.ativa && <Badge variant="outline">pausada</Badge>}
                     </div>
                     <p className="text-2xl font-bold mt-1 font-mono-numbers">
-                      <span className={r.tipo === "receita" ? "text-emerald-600" : "text-rose-600"}>
+                      <span className={r.tipo === "receita" ? "text-success" : "text-destructive"}>
                         {r.tipo === "receita" ? "+" : "−"}{fmt(r.valor)}
                       </span>
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" onClick={() => alternarAtiva(r.id)} title={r.ativa ? "Pausar" : "Reativar"}>
+                    <Button variant="ghost" size="icon" onClick={() => avisar(alternarAtiva(r.id))} title={r.ativa ? "Pausar" : "Reativar"}>
                       <Power className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => abrirEdicao(r)} title="Editar">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => remover(r.id)} title="Remover">
+                    <Button variant="ghost" size="icon" onClick={() => avisar(remover(r.id))} title="Remover">
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
@@ -266,10 +292,18 @@ export default function Recorrentes() {
                 <Label htmlFor="valor">Valor (R$)</Label>
                 <Input
                   id="valor"
-                  type="number"
-                  step="0.01"
-                  {...form.register("valor", { valueAsNumber: true })}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={valorTxt}
+                  onChange={(e) => {
+                    setValorTxt(e.target.value);
+                    form.setValue("valor", lerCentavosOuZero(e.target.value), { shouldValidate: form.formState.isSubmitted });
+                  }}
                 />
+                {form.formState.errors.valor && (
+                  <p className="text-xs text-destructive mt-1">Informe um valor maior que zero</p>
+                )}
               </div>
               <div>
                 <Label>Tipo</Label>
@@ -309,11 +343,17 @@ export default function Recorrentes() {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {CONTAS_LISTA.map((c) => (
+                    {nomesContas.length === 0 && (
+                      <SelectItem value="__sem_conta__" disabled>Cadastre uma conta em Contas</SelectItem>
+                    )}
+                    {nomesContas.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {form.formState.errors.conta && (
+                  <p className="text-xs text-destructive mt-1">Escolha a conta</p>
+                )}
               </div>
             </div>
 

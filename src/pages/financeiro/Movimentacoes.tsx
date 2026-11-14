@@ -1,9 +1,5 @@
 import { useState } from "react";
-import {
-  Plus, Upload, ArrowUpRight, ArrowDownLeft, ArrowLeftRight,
-  Search, ChevronDown, MoreHorizontal, TrendingUp, TrendingDown, Minus,
-  Pencil, Trash2,
-} from "lucide-react";
+import { Plus, Upload, ArrowUpRight, ArrowDownLeft, ArrowLeftRight, Search, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,9 +22,11 @@ import { useTransacoes, useCreateTransacao, useUpdateTransacao, useDeleteTransac
 import { useContas } from "@/hooks/useContas";
 import { useFiltroPessoa, usePessoas } from "@/hooks/usePessoas";
 import { CampoPessoa } from "@/components/Pessoa";
+import { capitalizarPrimeira, fmtNumero } from "@/lib/format";
+import { lerCentavosOuZero, centavosParaCampo } from "@/lib/dinheiro";
 import { filtrarPorPessoa } from "@/lib/pessoa";
 import { anoMes, hojeLocal } from "@/lib/painel";
-import type { Transacao, TipoTx } from "@/stores/transacaoStore";
+import type { Transacao, TipoTx } from "@/types/financeiro";
 
 const categoriaEmoji: Record<string, string> = {
   Salário: "💼", Freelance: "💻", Investimentos: "📈",
@@ -46,9 +44,7 @@ const TIPOS: { key: TipoTx | "todas"; label: string }[] = [
   { key: "transferencia",label: "Transferências"},
 ];
 
-function fmtVal(v: number) {
-  return v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+const fmtVal = fmtNumero;
 function fmtData(d: string) {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
@@ -74,7 +70,71 @@ function formVazio(conta: string, pessoaId: string | null): FormTx {
   return { descricao: "", categoria: "Alimentação", conta, tipo: "despesa", valor: 0, data: hojeLocal(), status: "confirmada", pessoaId };
 }
 
+function sinalValor(tipo: TipoTx) {
+  return tipo === "receita" ? "+" : tipo === "despesa" ? "−" : "";
+}
+function corValor(tipo: TipoTx) {
+  return tipo === "receita" ? "text-success" : tipo === "despesa" ? "text-destructive" : "text-foreground";
+}
+function rotuloTipo(tipo: TipoTx) {
+  return tipo === "receita" ? "Receita" : tipo === "despesa" ? "Despesa" : "Transferência";
+}
+function IconeTipo({ tipo }: { tipo: TipoTx }) {
+  return tipo === "receita" ? <ArrowUpRight className="h-3.5 w-3.5" /> :
+    tipo === "despesa" ? <ArrowDownLeft className="h-3.5 w-3.5" /> :
+    <ArrowLeftRight className="h-3.5 w-3.5" />;
+}
 
+/** Editar/excluir — usado na linha da tabela e no cartão do celular. */
+function AcoesTransacao({ tx, onEditar, onExcluir, className }: {
+  tx: Transacao; onEditar: (t: Transacao) => void; onExcluir: (id: string) => void; className?: string;
+}) {
+  return (
+    <div className={className}>
+      <button onClick={() => onEditar(tx)} title="Editar" aria-label={`Editar ${tx.descricao}`}
+        className="w-9 h-9 md:w-6 md:h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10">
+        <Pencil className="h-3.5 w-3.5 md:h-3 md:w-3" />
+      </button>
+      <button onClick={() => onExcluir(tx.id)} title="Excluir" aria-label={`Excluir ${tx.descricao}`}
+        className="w-9 h-9 md:w-6 md:h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+        <Trash2 className="h-3.5 w-3.5 md:h-3 md:w-3" />
+      </button>
+    </div>
+  );
+}
+
+/** Cartão de lançamento (abaixo de md). */
+function CartaoTransacao({ tx, pessoa, onEditar, onExcluir }: {
+  tx: Transacao; pessoa: string; onEditar: (t: Transacao) => void; onExcluir: (id: string) => void;
+}) {
+  return (
+    <li className="rounded-lg border border-border/70 bg-card p-3 space-y-1.5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-medium text-foreground break-words">{tx.descricao}</p>
+          <p className="text-xs text-muted-foreground">{fmtData(tx.data)}</p>
+        </div>
+        <p className={`font-semibold whitespace-nowrap font-mono-numbers ${corValor(tx.tipo)}`}>
+          {sinalValor(tx.tipo)}R$ {fmtVal(tx.valor)}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span><span className="mr-1">{categoriaEmoji[tx.categoria] ?? "📦"}</span>{tx.categoria}</span>
+        <span>{tx.conta}</span>
+        <span>{pessoa}</span>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className={`inline-flex items-center gap-1 text-xs font-medium ${tx.tipo === "receita" ? "text-success" : tx.tipo === "despesa" ? "text-destructive" : "text-primary"}`}>
+            <IconeTipo tipo={tx.tipo} />{rotuloTipo(tx.tipo)}
+          </span>
+          <Badge variant="outline" className="text-xs font-normal">{tx.status === "pendente" ? "Pendente" : "Confirmada"}</Badge>
+        </div>
+        <AcoesTransacao tx={tx} onEditar={onEditar} onExcluir={onExcluir} className="flex gap-1 justify-end" />
+      </div>
+    </li>
+  );
+}
 
 export default function Movimentacoes() {
   const navigate = useNavigate();
@@ -97,6 +157,7 @@ export default function Movimentacoes() {
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<Transacao | null>(null);
   const [form, setForm] = useState<FormTx>(() => formVazio("", null));
+  const [valorTxt, setValorTxt] = useState("");
   const [deletandoId, setDeletandoId] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<{ chave: ChaveOrdem; dir: "asc" | "desc" }>({ chave: "data", dir: "desc" });
 
@@ -128,12 +189,14 @@ export default function Movimentacoes() {
   function abrirNova() {
     setEditando(null);
     setForm(formVazio(nomesContas[0] ?? "", donoPadrao));
+    setValorTxt("");
     setDialogAberto(true);
   }
   function abrirEditar(t: Transacao) {
     setEditando(t);
     const { id: _id, ...rest } = t;
     setForm(rest);
+    setValorTxt(centavosParaCampo(rest.valor));
     setDialogAberto(true);
   }
   async function salvar() {
@@ -145,13 +208,14 @@ export default function Movimentacoes() {
       toast({ title: "Escolha a conta", description: "Cadastre uma conta em Contas se ainda não tiver.", variant: "destructive" });
       return;
     }
-    if (!(form.valor > 0)) {
+    const valorCentavos = lerCentavosOuZero(valorTxt);
+    if (!(valorCentavos > 0)) {
       toast({ title: "Informe um valor maior que zero", variant: "destructive" });
       return;
     }
     try {
-      if (editando) await atualizar.mutateAsync({ id: editando.id, dados: form });
-      else await criar.mutateAsync(form);
+      if (editando) await atualizar.mutateAsync({ id: editando.id, dados: { ...form, valor: valorCentavos } });
+      else await criar.mutateAsync({ ...form, valor: valorCentavos });
       setDialogAberto(false);
     } catch (e) {
       toast({ title: "Não foi possível salvar", description: (e as Error).message, variant: "destructive" });
@@ -177,7 +241,7 @@ export default function Movimentacoes() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">Movimentações</h1>
-          <p className="text-sm text-muted-foreground mt-0.5 capitalize">{NOME_MES} · {doMes.length} transações no mês</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{capitalizarPrimeira(NOME_MES)} · {doMes.length} transações no mês</p>
         </div>
         <div className="flex gap-2">
           {/* Importar — destaque secundário mas visível */}
@@ -188,14 +252,14 @@ export default function Movimentacoes() {
             className="border-primary/40 text-primary hover:bg-primary/8 hover:border-primary gap-1.5 font-medium"
           >
             <Upload className="h-4 w-4" />
-            Importar PDF / CSV
+            Importar extrato
           </Button>
 
           {/* Nova Movimentação — CTA principal */}
           <Button
             size="sm"
             onClick={abrirNova}
-            className="bg-primary text-white hover:bg-primary/90 gap-1.5 font-semibold shadow-lg shadow-primary/20"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 font-semibold shadow-lg shadow-primary/20"
           >
             <Plus className="h-4 w-4" />
             Nova Movimentação
@@ -220,7 +284,7 @@ export default function Movimentacoes() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Buscar descrição ou categoria…"
+            aria-label="Buscar movimentações" placeholder="Buscar descrição ou categoria…"
             value={busca}
             onChange={e => setBusca(e.target.value)}
             className="pl-9 h-9 text-sm"
@@ -243,12 +307,33 @@ export default function Movimentacoes() {
         </div>
       </div>
 
+      {/* Cartões (celular) */}
+      <div className="md:hidden space-y-2">
+        {ordenadas.length === 0 ? (
+          <p className="neon-card rounded-xl p-8 text-center text-muted-foreground">
+            {isLoading ? "Carregando…" : isError ? "Não foi possível carregar as movimentações." : todas.length === 0 ? "Nenhuma movimentação ainda. Clique em \"Nova Movimentação\"." : "Nenhuma transação encontrada."}
+          </p>
+        ) : (
+          <>
+            <ul className="space-y-2">
+              {ordenadas.map(tx => (
+                <CartaoTransacao key={tx.id} tx={tx} pessoa={nomeDe(tx.pessoaId)} onEditar={abrirEditar} onExcluir={setDeletandoId} />
+              ))}
+            </ul>
+            <p className="flex justify-between rounded-lg bg-muted px-3 py-2.5 text-xs font-semibold">
+              <span className="uppercase tracking-wider text-muted-foreground">Saldo ({ordenadas.length} linhas)</span>
+              <span className="font-mono-numbers">R$ {fmtVal(saldoFiltrado)}</span>
+            </p>
+          </>
+        )}
+      </div>
+
       {/* Tabela estilo planilha */}
-      <div className="neon-card rounded-xl overflow-hidden">
+      <div className="neon-card rounded-xl overflow-hidden hidden md:block">
         <div className="overflow-auto max-h-[60vh]">
           <table className="w-full border-collapse text-sm tabular-nums">
             <thead className="sticky top-0 z-10 bg-muted">
-              <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                 {COLUNAS.map(c => (
                   <th
                     key={c.key}
@@ -287,37 +372,24 @@ export default function Movimentacoes() {
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap text-muted-foreground">{nomeDe(tx.pessoaId)}</td>
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
                     <span className={`inline-flex items-center gap-1 text-xs font-medium ${
-                      tx.tipo === "receita" ? "text-emerald-600" :
-                      tx.tipo === "despesa" ? "text-red-500" : "text-primary"
+                      tx.tipo === "receita" ? "text-success" :
+                      tx.tipo === "despesa" ? "text-destructive" : "text-primary"
                     }`}>
-                      {tx.tipo === "receita" ? <ArrowUpRight className="h-3.5 w-3.5" /> :
-                       tx.tipo === "despesa" ? <ArrowDownLeft className="h-3.5 w-3.5" /> :
-                       <ArrowLeftRight className="h-3.5 w-3.5" />}
-                      {tx.tipo === "receita" ? "Receita" : tx.tipo === "despesa" ? "Despesa" : "Transferência"}
+                      <IconeTipo tipo={tx.tipo} />
+                      {rotuloTipo(tx.tipo)}
                     </span>
                   </td>
                   <td className="px-3 py-2 border-r border-border/70 whitespace-nowrap">
-                    <Badge variant="outline" className="text-[10px] font-normal">
+                    <Badge variant="outline" className="text-xs font-normal">
                       {tx.status === "pendente" ? "Pendente" : "Confirmada"}
                     </Badge>
                   </td>
-                  <td className={`px-3 py-2 border-r border-border/70 text-right whitespace-nowrap font-semibold ${
-                    tx.tipo === "receita" ? "text-emerald-600" :
-                    tx.tipo === "despesa" ? "text-red-500" : "text-foreground"
-                  }`}>
-                    {tx.tipo === "receita" ? "+" : tx.tipo === "despesa" ? "−" : ""}R$ {fmtVal(tx.valor)}
+                  <td className={`px-3 py-2 border-r border-border/70 text-right whitespace-nowrap font-semibold ${corValor(tx.tipo)}`}>
+                    {sinalValor(tx.tipo)}R$ {fmtVal(tx.valor)}
                   </td>
                   <td className="px-2 py-2 w-[72px]">
-                    <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex gap-1 justify-end">
-                      <button onClick={() => abrirEditar(tx)} title="Editar"
-                        className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10">
-                        <Pencil className="h-3 w-3" />
-                      </button>
-                      <button onClick={() => setDeletandoId(tx.id)} title="Excluir"
-                        className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10">
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
+                    <AcoesTransacao tx={tx} onEditar={abrirEditar} onExcluir={setDeletandoId}
+                      className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex gap-1 justify-end" />
                   </td>
                 </tr>
               ))}
@@ -382,8 +454,8 @@ export default function Movimentacoes() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="mov-valor">Valor (R$)</Label>
-              <Input id="mov-valor" type="number" min={0} step={0.01} placeholder="0,00"
-                value={form.valor || ""} onChange={e => setF("valor", parseFloat(e.target.value) || 0)} />
+              <Input id="mov-valor" type="text" inputMode="decimal" placeholder="0,00"
+                value={valorTxt} onChange={e => setValorTxt(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="mov-data">Data</Label>
@@ -405,7 +477,7 @@ export default function Movimentacoes() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogAberto(false)}>Cancelar</Button>
-            <Button onClick={salvar} className="bg-primary text-white hover:bg-primary/90">
+            <Button onClick={salvar} className="bg-primary text-primary-foreground hover:bg-primary/90">
               {editando ? "Salvar" : "Adicionar"}
             </Button>
           </DialogFooter>
@@ -438,7 +510,7 @@ export default function Movimentacoes() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground">Importar extrato bancário ou fatura</p>
-          <p className="text-xs text-muted-foreground">PDF, CSV, Excel, OFX — categorização automática</p>
+          <p className="text-xs text-muted-foreground">OFX ou CSV — categorização pelas suas regras</p>
         </div>
         <ChevronDown className="h-4 w-4 text-muted-foreground rotate-[-90deg] shrink-0 group-hover:text-primary transition-colors" />
       </div>

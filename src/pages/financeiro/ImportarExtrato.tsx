@@ -1,355 +1,337 @@
-import { useState, useCallback, useRef, useEffect } from "react";
-import { Upload, FileText, FileSpreadsheet, File, X, CheckCircle2, AlertCircle, CreditCard, Building2, TrendingUp } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Upload, FileSpreadsheet, File as FileIcon, X, CheckCircle2, AlertCircle,
+  CreditCard, Building2, TrendingUp, Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { mensagemAmigavel } from "@/lib/erros";
+import { TOAST_FALHA_GRAVAR } from "@/lib/query-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import VisualizadorNotaCorretagem from "@/components/VisualizadorNotaCorretagem";
-import { parseCSV, parseHTML, parsePDFText, ehNotaCorretagem } from "@/lib/parseNotaCorretagem";
+import { parseCSV, parseHTML, parsePDFText } from "@/lib/parseNotaCorretagem";
 import type { OperacaoBolsaForm } from "@/lib/schemas";
+import { decodificar, lerExtrato, paraTransacoes, separarDuplicadas, type LancamentoExtrato } from "@/lib/extrato";
+import { fmt, formatDate } from "@/lib/format";
+import { useContas } from "@/hooks/useContas";
+import { useRegrasCategoria } from "@/hooks/useRegrasCategoria";
+import { useCreateTransacoesLote, useTransacoes } from "@/hooks/useTransacoes";
+import type { Transacao } from "@/types/financeiro";
 
-type FileStatus = "idle" | "parsing" | "done" | "error";
 type DocType = "extrato" | "fatura" | "nota_corretagem";
 
-interface ImportFile {
+interface Arquivo {
   id: string;
-  file: File;
-  status: FileStatus;
-  progress: number;
-  rows?: number;
-  error?: string;
+  nome: string;
+  tamanho: number;
+  status: "lendo" | "pronto" | "erro";
+  erro?: string;
+  avisos: string[];
+  /** Extrato e fatura */
+  lancamentos: LancamentoExtrato[];
+  /** Nota de corretagem */
   operacoes?: OperacaoBolsaForm[];
   dataOperacao?: string;
-  errosParser?: string[];
 }
 
-const ACCEPTED = ".pdf,.csv,.xlsx,.xls,.ofx,.qif,.txt";
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const TIPOS: Array<{ id: DocType; rotulo: string; icone: typeof Building2; aceita: string; formatos: string[] }> = [
+  { id: "extrato", rotulo: "Extrato bancário", icone: Building2, aceita: ".ofx,.qfx,.csv", formatos: ["OFX", "CSV"] },
+  { id: "fatura", rotulo: "Fatura de cartão", icone: CreditCard, aceita: ".ofx,.qfx,.csv", formatos: ["OFX", "CSV"] },
+  { id: "nota_corretagem", rotulo: "Nota de corretagem", icone: TrendingUp, aceita: ".csv,.txt,.html,.htm", formatos: ["CSV", "TXT", "HTML"] },
+];
 
-function fileIcon(name: string) {
-  if (name.endsWith(".pdf")) return <FileText className="h-5 w-5 text-red-400" />;
-  if (name.match(/\.(xlsx|xls)$/)) return <FileSpreadsheet className="h-5 w-5 text-emerald-400" />;
-  if (name.endsWith(".csv")) return <FileSpreadsheet className="h-5 w-5 text-green-400" />;
-  return <File className="h-5 w-5 text-blue-400" />;
-}
+const CORRETORAS = [
+  "BTG Pactual", "XP Investimentos", "Itaú Corretora", "Bradesco Corretora",
+  "Clear", "Avenue", "Inter Invest", "Nu Invest", "Outra",
+];
 
-function formatSize(bytes: number) {
+const TAMANHO_MAXIMO = 20 * 1024 * 1024; // 20 MB
+const LINHAS_PREVIA = 50;
+
+function tamanhoLegivel(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function lerArquivo(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => resolve(e.target?.result as string);
-    reader.onerror = () => reject(new Error("Erro ao ler arquivo"));
-    reader.readAsText(file);
-  });
+function extensao(nome: string) {
+  return nome.split(".").pop()?.toLowerCase() ?? "";
 }
 
-function simulateParse(id: string, file: File, docType: DocType, corretora: string | null, setFiles: React.Dispatch<React.SetStateAction<ImportFile[]>>) {
-  let progress = 0;
-
-  if (docType === "nota_corretagem" && corretora) {
-    // Parser de nota de corretagem
-    lerArquivo(file).then(conteudo => {
-      let resultado;
-      const ext = file.name.split(".").pop()?.toLowerCase();
-
-      if (ext === "pdf" || ext === "txt") {
-        resultado = parsePDFText(conteudo, corretora);
-      } else if (ext === "csv") {
-        resultado = parseCSV(conteudo, corretora);
-      } else {
-        resultado = parseHTML(conteudo, corretora);
-      }
-
-      setFiles(prev => prev.map(f =>
-        f.id === id
-          ? {
-              ...f,
-              status: "done",
-              progress: 100,
-              rows: resultado.operacoes.length,
-              operacoes: resultado.operacoes,
-              dataOperacao: resultado.data,
-              errosParser: resultado.erros,
-            }
-          : f
-      ));
-    }).catch(err => {
-      setFiles(prev => prev.map(f =>
-        f.id === id
-          ? { ...f, status: "error", error: err.message }
-          : f
-      ));
-    });
-  } else {
-    // Parser genérico de extrato/fatura
-    const interval = setInterval(() => {
-      progress += Math.random() * 25 + 5;
-      if (progress >= 100) {
-        clearInterval(interval);
-        setFiles(prev => prev.map(f =>
-          f.id === id
-            ? { ...f, status: "done", progress: 100, rows: Math.floor(Math.random() * 80) + 20 }
-            : f
-        ));
-      } else {
-        setFiles(prev => prev.map(f =>
-          f.id === id ? { ...f, progress: Math.min(progress, 95) } : f
-        ));
-      }
-    }, 150);
-  }
+/** Operações da nota viram lançamentos: compra é saída de dinheiro, venda é entrada. */
+function operacoesParaTransacoes(
+  operacoes: OperacaoBolsaForm[], conta: string, corretora: string, dataPadrao: string,
+): Array<Omit<Transacao, "id">> {
+  return operacoes.map((op) => ({
+    data: op.data || dataPadrao,
+    descricao: `${op.tipo === "compra" ? "Compra" : "Venda"} ${op.quantidade} ${op.ativo} (${corretora})`.slice(0, 100),
+    categoria: "Investimentos",
+    conta,
+    tipo: op.tipo === "compra" ? "despesa" : "receita",
+    valor: op.valor,
+    status: "confirmada",
+    pessoaId: null,
+  }));
 }
-
-const banks = [
-  { name: "Nubank", color: "bg-purple-500", letter: "N" },
-  { name: "Itaú", color: "bg-orange-500", letter: "I" },
-  { name: "Bradesco", color: "bg-red-500", letter: "B" },
-  { name: "Santander", color: "bg-red-700", letter: "S" },
-  { name: "Caixa", color: "bg-blue-700", letter: "C" },
-  { name: "BB", color: "bg-yellow-500", letter: "B" },
-  { name: "Inter", color: "bg-orange-400", letter: "I" },
-  { name: "C6", color: "bg-zinc-800", letter: "C" },
-];
-
-const brokers = [
-  { name: "BTG Pactual", color: "bg-blue-600", letter: "B" },
-  { name: "XP Investimentos", color: "bg-orange-600", letter: "X" },
-  { name: "Itaú Corretora", color: "bg-orange-500", letter: "I" },
-  { name: "Bradesco Corretora", color: "bg-red-500", letter: "B" },
-  { name: "Clear", color: "bg-cyan-500", letter: "C" },
-  { name: "Avenue", color: "bg-indigo-600", letter: "A" },
-  { name: "InterInvest", color: "bg-orange-400", letter: "I" },
-  { name: "Easynvest", color: "bg-green-500", letter: "E" },
-];
 
 export default function ImportarExtrato() {
-  const [files, setFiles] = useState<ImportFile[]>([]);
-  const [dragging, setDragging] = useState(false);
-  const [selectedBank, setSelectedBank] = useState<string | null>(null);
-  const [selectedBroker, setSelectedBroker] = useState<string | null>(null);
   const [docType, setDocType] = useState<DocType>("extrato");
+  const [conta, setConta] = useState("");
+  const [corretora, setCorretora] = useState("");
+  const [arquivos, setArquivos] = useState<Arquivo[]>([]);
+  const [arrastando, setArrastando] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const addFiles = useCallback((incoming: FileList | null) => {
-    if (!incoming) return;
-    const newFiles: ImportFile[] = Array.from(incoming)
-      .filter(f => {
-        const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-        if (!["pdf", "csv", "xlsx", "xls", "ofx", "qif", "txt"].includes(ext)) return false;
-        if (f.size > MAX_FILE_SIZE) return false;
-        return true;
-      })
-      .map(f => ({
-        id: `${f.name}-${Date.now()}-${Math.random()}`,
-        file: f,
-        status: "parsing" as FileStatus,
-        progress: 0,
-      }));
+  const { data: contas = [] } = useContas();
+  const { data: existentes = [] } = useTransacoes();
+  const { regras } = useRegrasCategoria();
+  const criarLote = useCreateTransacoesLote();
 
-    if (!newFiles.length) return;
-    setFiles(prev => [...prev, ...newFiles]);
-    newFiles.forEach(f => {
-      const corretora = docType === "nota_corretagem" ? selectedBroker : selectedBank;
-      simulateParse(f.id, f.file, docType, corretora, setFiles);
-    });
-  }, [docType, selectedBank, selectedBroker]);
+  const nomesContas = useMemo(() => contas.filter((c) => c.ativa).map((c) => c.nome), [contas]);
+  const tipo = TIPOS.find((t) => t.id === docType)!;
+  const ehNota = docType === "nota_corretagem";
+  const hoje = new Date().toISOString().slice(0, 10);
 
-  const onDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    addFiles(e.dataTransfer.files);
-  }, [addFiles]);
+  const trocarTipo = (t: DocType) => {
+    setDocType(t);
+    setArquivos([]); // o mesmo arquivo é lido de forma diferente em cada tipo
+  };
 
-  const remove = (id: string) => setFiles(prev => prev.filter(f => f.id !== id));
+  const lerArquivos = useCallback(async (lista: FileList | null) => {
+    if (!lista) return;
+    const aceitos = tipo.aceita.split(",").map((e) => e.slice(1));
 
-  const doneCount = files.filter(f => f.status === "done").length;
-  const totalRows = files.filter(f => f.status === "done").reduce((s, f) => s + (f.rows ?? 0), 0);
+    for (const file of Array.from(lista)) {
+      const id = `${file.name}-${file.size}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const base: Arquivo = { id, nome: file.name, tamanho: file.size, status: "lendo", avisos: [], lancamentos: [] };
+
+      if (!aceitos.includes(extensao(file.name))) {
+        setArquivos((p) => [...p, { ...base, status: "erro", erro: `Formato não lido aqui. Use ${tipo.formatos.join(" ou ")}.` }]);
+        continue;
+      }
+      if (file.size > TAMANHO_MAXIMO) {
+        setArquivos((p) => [...p, { ...base, status: "erro", erro: "Arquivo maior que 20 MB." }]);
+        continue;
+      }
+
+      setArquivos((p) => [...p, base]);
+      try {
+        const texto = decodificar(await file.arrayBuffer());
+        let pronto: Arquivo;
+        if (ehNota) {
+          const ext = extensao(file.name);
+          const nota = ext === "csv" ? parseCSV(texto, corretora) : ext === "txt" ? parsePDFText(texto, corretora) : parseHTML(texto, corretora);
+          pronto = { ...base, status: "pronto", operacoes: nota.operacoes, dataOperacao: nota.data, avisos: nota.erros };
+        } else {
+          const r = lerExtrato(file.name, texto);
+          pronto = { ...base, status: "pronto", lancamentos: r.lancamentos, avisos: r.avisos };
+        }
+        setArquivos((p) => p.map((a) => (a.id === id ? pronto : a)));
+      } catch (e) {
+        const erro = e instanceof Error ? e.message : "Não foi possível ler o arquivo.";
+        setArquivos((p) => p.map((a) => (a.id === id ? { ...a, status: "erro", erro } : a)));
+      }
+    }
+    if (inputRef.current) inputRef.current.value = "";
+  }, [tipo, ehNota, corretora]);
+
+  const remover = (id: string) => setArquivos((p) => p.filter((a) => a.id !== id));
+
+  // Tudo o que foi lido, já no formato de transação, separado do que já existe no Natus.
+  const { importar, repetidas } = useMemo(() => {
+    const prontos = arquivos.filter((a) => a.status === "pronto");
+    const novas = ehNota
+      ? prontos.flatMap((a) => operacoesParaTransacoes(a.operacoes ?? [], conta, corretora || "corretora", a.dataOperacao ?? hoje))
+      : paraTransacoes(prontos.flatMap((a) => a.lancamentos), { conta, fatura: docType === "fatura", regras });
+    return separarDuplicadas(novas, existentes);
+  }, [arquivos, ehNota, conta, corretora, hoje, docType, regras, existentes]);
+
+  const totalEntradas = importar.filter((t) => t.tipo === "receita").reduce((s, t) => s + t.valor, 0);
+  const totalSaidas = importar.filter((t) => t.tipo === "despesa").reduce((s, t) => s + t.valor, 0);
+  const faltaConta = !conta;
+  const faltaCorretora = ehNota && !corretora;
+
+  async function confirmar() {
+    if (faltaConta) { toast.error("Escolha a conta que recebe os lançamentos."); return; }
+    try {
+      const gravadas = await criarLote.mutateAsync(importar);
+      toast.success(`${gravadas} lançamento(s) importados para ${conta}`);
+      setArquivos([]);
+    } catch (e) {
+      toast.error(mensagemAmigavel(e, "Não foi possível importar."), { id: TOAST_FALHA_GRAVAR });
+    }
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground">Importar Extrato</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Importe extratos bancários e faturas de cartão para análise automática de gastos.
+          Traga os lançamentos do banco, do cartão ou da corretora. O arquivo é lido neste aparelho; só os lançamentos são gravados.
         </p>
       </div>
 
-      {/* Tipo do documento */}
+      {/* 1. O que é e para onde vai */}
       <div className="neon-card rounded-xl p-4 space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tipo de documento</p>
-        <div className="flex gap-3">
-          {(["extrato", "fatura", "nota_corretagem"] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => {
-                setDocType(t);
-                if (t === "nota_corretagem") setSelectedBank(null);
-                else setSelectedBroker(null);
-              }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-all ${
-                docType === t
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border text-muted-foreground hover:border-primary/40"
-              }`}
-            >
-              {t === "extrato" && <Building2 className="h-4 w-4" />}
-              {t === "fatura" && <CreditCard className="h-4 w-4" />}
-              {t === "nota_corretagem" && <TrendingUp className="h-4 w-4" />}
-              {t === "extrato" ? "Extrato Bancário" : t === "fatura" ? "Fatura Cartão" : "Nota de Corretagem"}
-            </button>
-          ))}
-        </div>
-
-        {/* Banco ou Corretora */}
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-            {docType === "nota_corretagem" ? "Corretora" : "Banco / Instituição"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {docType === "nota_corretagem" ? (
-              <>
-                {brokers.map(b => (
-                  <button
-                    key={b.name}
-                    onClick={() => setSelectedBroker(prev => prev === b.name ? null : b.name)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                      selectedBroker === b.name
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border text-muted-foreground hover:border-primary/40"
-                    }`}
-                  >
-                    <span className={`w-4 h-4 rounded-full ${b.color} text-white text-[8px] flex items-center justify-center font-bold`}>
-                      {b.letter}
-                    </span>
-                    {b.name}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setSelectedBroker("outra")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                    selectedBroker === "outra"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:border-primary/40"
-                  }`}
-                >
-                  Outra
-                </button>
-              </>
-            ) : (
-              <>
-                {banks.map(b => (
-                  <button
-                    key={b.name}
-                    onClick={() => setSelectedBank(prev => prev === b.name ? null : b.name)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                      selectedBank === b.name
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border text-muted-foreground hover:border-primary/40"
-                    }`}
-                  >
-                    <span className={`w-4 h-4 rounded-full ${b.color} text-white text-[8px] flex items-center justify-center font-bold`}>
-                      {b.letter}
-                    </span>
-                    {b.name}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setSelectedBank("outro")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                    selectedBank === "outro"
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:border-primary/40"
-                  }`}
-                >
-                  Outro
-                </button>
-              </>
-            )}
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Tipo de documento</p>
+          <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Tipo de documento">
+            {TIPOS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={docType === t.id}
+                onClick={() => trocarTipo(t.id)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium transition-all ${
+                  docType === t.id
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:border-primary/40"
+                }`}
+              >
+                <t.icone className="h-4 w-4" />
+                {t.rotulo}
+              </button>
+            ))}
           </div>
         </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="imp-conta">Conta que recebe os lançamentos</Label>
+            <Select value={conta} onValueChange={setConta}>
+              <SelectTrigger id="imp-conta"><SelectValue placeholder="Escolha a conta" /></SelectTrigger>
+              <SelectContent>
+                {nomesContas.length === 0 && <SelectItem value="__sem" disabled>Nenhuma conta cadastrada</SelectItem>}
+                {nomesContas.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {nomesContas.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Cadastre uma conta em <Link to="/contas" className="text-primary underline">Contas Bancárias</Link> antes de importar.
+              </p>
+            )}
+          </div>
+
+          {ehNota && (
+            <div className="space-y-1.5">
+              <Label htmlFor="imp-corretora">Corretora</Label>
+              <Select value={corretora} onValueChange={setCorretora}>
+                <SelectTrigger id="imp-corretora"><SelectValue placeholder="Escolha a corretora" /></SelectTrigger>
+                <SelectContent>
+                  {CORRETORAS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
+
+        {docType === "fatura" && (
+          <p className="text-xs text-muted-foreground">
+            Na fatura, as compras vêm como valor positivo no arquivo e entram aqui como despesa; estornos entram como receita.
+          </p>
+        )}
       </div>
 
-      {/* Drop zone */}
+      {/* 2. Arquivo */}
       <div
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        onClick={() => inputRef.current?.click()}
-        className={`drop-zone${dragging ? " active" : ""} rounded-xl p-10 flex flex-col items-center gap-3 cursor-pointer transition-all`}
+        role="button"
+        tabIndex={0}
+        aria-label={`Selecionar arquivos ${tipo.formatos.join(" ou ")}`}
+        aria-disabled={faltaCorretora}
+        onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+        onDragLeave={() => setArrastando(false)}
+        onDrop={(e) => { e.preventDefault(); setArrastando(false); if (!faltaCorretora) void lerArquivos(e.dataTransfer.files); }}
+        onClick={() => { if (!faltaCorretora) inputRef.current?.click(); }}
+        onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !faltaCorretora) { e.preventDefault(); inputRef.current?.click(); } }}
+        className={`drop-zone${arrastando ? " active" : ""} rounded-xl p-10 flex flex-col items-center gap-3 transition-all ${faltaCorretora ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
       >
         <input
           ref={inputRef}
           type="file"
           multiple
-          accept={ACCEPTED}
+          accept={tipo.aceita}
           className="hidden"
-          onChange={e => addFiles(e.target.files)}
+          onChange={(e) => void lerArquivos(e.target.files)}
         />
         <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all ${
-          dragging ? "bg-primary text-white scale-110" : "bg-primary/10 text-primary"
+          arrastando ? "bg-primary text-primary-foreground scale-110" : "bg-primary/10 text-primary"
         }`}>
           <Upload className="h-7 w-7" />
         </div>
         <div className="text-center">
           <p className="font-semibold text-foreground">
-            {dragging ? "Solte os arquivos aqui" : "Arraste arquivos ou clique para selecionar"}
+            {faltaCorretora ? "Escolha a corretora primeiro" : arrastando ? "Solte os arquivos aqui" : "Arraste arquivos ou clique para selecionar"}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">PDF, CSV, XLSX, OFX, QIF, TXT • Máx. 20 MB por arquivo</p>
+          <p className="text-xs text-muted-foreground mt-1">Até 20 MB por arquivo</p>
         </div>
         <div className="flex flex-wrap gap-2 mt-1 justify-center">
-          {["PDF", "CSV", "XLSX", "OFX", "TXT"].map(ext => (
-            <Badge key={ext} variant="secondary" className="text-[10px] font-mono">{ext}</Badge>
-          ))}
+          {tipo.formatos.map((f) => <Badge key={f} variant="secondary" className="text-xs font-mono">{f}</Badge>)}
         </div>
       </div>
 
-      {/* File list */}
-      {files.length > 0 && (
+      {/* 3. O que foi lido */}
+      {arquivos.length > 0 && (
         <div className="space-y-2">
-          {files.map(f => (
-            <div key={f.id} className="space-y-2">
-              <div className="neon-card rounded-xl p-4 flex items-center gap-3">
-                <div className="shrink-0">{fileIcon(f.file.name)}</div>
+          {arquivos.map((a) => (
+            <div key={a.id} className="space-y-2">
+              <div className="neon-card rounded-xl p-4 flex items-start gap-3">
+                <div className="shrink-0 mt-0.5 text-muted-foreground">
+                  {extensao(a.nome) === "csv" ? <FileSpreadsheet className="h-5 w-5" /> : <FileIcon className="h-5 w-5" />}
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <p className="text-sm font-medium text-foreground truncate">{f.file.name}</p>
-                    <span className="text-xs text-muted-foreground shrink-0">{formatSize(f.file.size)}</span>
+                    <p className="text-sm font-medium text-foreground truncate">{a.nome}</p>
+                    <span className="text-xs text-muted-foreground shrink-0">{tamanhoLegivel(a.tamanho)}</span>
                   </div>
-                  {f.status === "parsing" && (
-                    <Progress value={f.progress} className="h-1.5" />
-                  )}
-                  {f.status === "done" && (
-                    <p className="text-xs text-emerald-500 flex items-center gap-1">
-                      <CheckCircle2 className="h-3 w-3" /> {f.rows} {docType === "nota_corretagem" ? "operações" : "transações"} identificadas
+                  {a.status === "lendo" && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Lendo…
                     </p>
                   )}
-                  {f.status === "error" && (
+                  {a.status === "pronto" && (
+                    <p className="text-xs text-success flex items-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {ehNota ? `${a.operacoes?.length ?? 0} operações lidas` : `${a.lancamentos.length} lançamentos lidos`}
+                    </p>
+                  )}
+                  {a.status === "erro" && (
                     <p className="text-xs text-destructive flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3" /> {f.error ?? "Erro ao processar"}
+                      <AlertCircle className="h-3 w-3" /> {a.erro}
                     </p>
+                  )}
+                  {!ehNota && a.avisos.length > 0 && (
+                    <details className="mt-1 text-xs text-warning">
+                      <summary className="cursor-pointer">{a.avisos.length} linha(s) não lida(s)</summary>
+                      <ul className="mt-1 list-disc pl-5 space-y-0.5 text-muted-foreground">
+                        {a.avisos.slice(0, 20).map((av, i) => <li key={i}>{av}</li>)}
+                        {a.avisos.length > 20 && <li>… e mais {a.avisos.length - 20}</li>}
+                      </ul>
+                    </details>
                   )}
                 </div>
-                <button onClick={() => remove(f.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0">
+                <button
+                  type="button"
+                  onClick={() => remover(a.id)}
+                  aria-label={`Remover ${a.nome}`}
+                  className="h-9 w-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-muted transition-colors shrink-0"
+                >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Visualizador de Nota de Corretagem */}
-              {docType === "nota_corretagem" && f.status === "done" && f.operacoes && (
+              {ehNota && a.status === "pronto" && a.operacoes && (
                 <VisualizadorNotaCorretagem
-                  operacoes={f.operacoes}
-                  corretora={selectedBroker || "N/A"}
-                  data={f.dataOperacao || new Date().toISOString().split("T")[0]}
-                  erros={f.errosParser}
-                  onAtualizarOperacoes={ops => {
-                    setFiles(prev => prev.map(file =>
-                      file.id === f.id ? { ...file, operacoes: ops, rows: ops.length } : file
-                    ));
-                  }}
+                  operacoes={a.operacoes}
+                  corretora={corretora || "N/A"}
+                  data={a.dataOperacao || hoje}
+                  erros={a.avisos}
+                  onAtualizarOperacoes={(ops) => setArquivos((p) => p.map((x) => (x.id === a.id ? { ...x, operacoes: ops } : x)))}
                 />
               )}
             </div>
@@ -357,40 +339,77 @@ export default function ImportarExtrato() {
         </div>
       )}
 
-      {/* Summary + CTA */}
-      {doneCount > 0 && (
-        <div className="neon-card-emerald rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <p className="font-semibold text-foreground">
-              {doneCount} arquivo{doneCount > 1 ? "s" : ""} processado{doneCount > 1 ? "s" : ""}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {totalRows} {docType === "nota_corretagem" ? "operações" : "transações"} pronta{totalRows !== 1 ? "s" : ""} para importação
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm">Revisar</Button>
-            <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
-              {docType === "nota_corretagem" ? "Importar Operações" : "Importar e Categorizar"}
+      {/* 4. Conferir e gravar */}
+      {(importar.length > 0 || repetidas.length > 0) && (
+        <div className="neon-card rounded-xl p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold text-foreground">
+                {importar.length} lançamento{importar.length === 1 ? "" : "s"} novo{importar.length === 1 ? "" : "s"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Entradas <span className="font-mono-numbers text-success">{fmt(totalEntradas)}</span>
+                {" · "}Saídas <span className="font-mono-numbers text-destructive">{fmt(totalSaidas)}</span>
+                {repetidas.length > 0 && ` · ${repetidas.length} já existia${repetidas.length === 1 ? "" : "m"} e ${repetidas.length === 1 ? "foi ignorado" : "foram ignorados"}`}
+              </p>
+            </div>
+            <Button onClick={confirmar} disabled={importar.length === 0 || faltaConta || criarLote.isPending}>
+              {criarLote.isPending ? "Importando…" : faltaConta ? "Escolha a conta" : `Importar ${importar.length} lançamento${importar.length === 1 ? "" : "s"}`}
             </Button>
           </div>
+
+          {importar.length > 0 && (
+            <div className="overflow-x-auto rounded-lg border border-border/70">
+              <table className="w-full text-sm">
+                <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-3 py-2 text-left">Data</th>
+                    <th scope="col" className="px-3 py-2 text-left">Descrição</th>
+                    <th scope="col" className="px-3 py-2 text-left">Categoria</th>
+                    <th scope="col" className="px-3 py-2 text-right">Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {importar.slice(0, LINHAS_PREVIA).map((t, i) => (
+                    <tr key={i} className="border-t border-border/60">
+                      <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{formatDate(t.data)}</td>
+                      <td className="px-3 py-2 min-w-[12rem]">{t.descricao}</td>
+                      <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{t.categoria}</td>
+                      <td className={`px-3 py-2 text-right whitespace-nowrap font-mono-numbers ${t.tipo === "receita" ? "text-success" : "text-destructive"}`}>
+                        {t.tipo === "receita" ? "+" : "−"}{fmt(t.valor)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {importar.length > LINHAS_PREVIA && (
+                <p className="px-3 py-2 text-xs text-muted-foreground border-t border-border/60">
+                  Mostrando os primeiros {LINHAS_PREVIA}. Todos os {importar.length} serão importados.
+                </p>
+              )}
+            </div>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            A categoria vem das suas regras de <Link to="/regras-categoria" className="text-primary underline">auto-categorização</Link>; o que não casar com nenhuma regra entra como “Outros” e pode ser ajustado depois em Movimentações.
+          </p>
         </div>
       )}
 
-      {/* Instructions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { title: "PDF", desc: "Extratos, faturas e notas em PDF — OCR automático.", icon: FileText, color: "text-red-400" },
-          { title: "CSV / Excel", desc: "Formatos tabulares — selecione colunas de valor e data.", icon: FileSpreadsheet, color: "text-emerald-400" },
-          { title: "OFX / QIF", desc: "Formato nativo dos bancos — importação 100% fiel.", icon: File, color: "text-blue-400" },
-          { title: "Notas de Corretagem", desc: "Automaticamente detecta ativos, quantidade e preço.", icon: TrendingUp, color: "text-amber-400" },
-        ].map(item => (
-          <div key={item.title} className="neon-card rounded-xl p-4 space-y-1.5">
-            <item.icon className={`h-5 w-5 ${item.color}`} />
-            <p className="text-sm font-semibold text-foreground">{item.title}</p>
-            <p className="text-xs text-muted-foreground">{item.desc}</p>
-          </div>
-        ))}
+      {/* Formatos */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="neon-card rounded-xl p-4">
+          <p className="text-sm font-semibold text-foreground">OFX</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Formato do próprio banco (em geral “Exportar extrato → OFX / Money”). É o mais fiel: use sempre que o banco oferecer.
+          </p>
+        </div>
+        <div className="neon-card rounded-xl p-4">
+          <p className="text-sm font-semibold text-foreground">CSV</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Precisa ter no cabeçalho data, descrição e valor (ou crédito e débito). PDF e planilha Excel não são lidos: exporte em CSV.
+          </p>
+        </div>
       </div>
     </div>
   );

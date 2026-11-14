@@ -1,4 +1,4 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto, capitalizarPrimeira } from "@/lib/format";
 import { Link } from "react-router-dom";
 import { useContas } from "@/hooks/useContas";
 import { useTransacoes } from "@/hooks/useTransacoes";
@@ -24,12 +24,12 @@ import {
 } from "recharts";
 
 const PIE_COLORS = [
-  "hsl(239,84%,62%)",
-  "hsl(262,80%,64%)",
-  "hsl(38,100%,58%)",
-  "hsl(168,76%,42%)",
-  "hsl(330,75%,60%)",
-  "hsl(215,20%,55%)",
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+  "hsl(var(--muted-foreground))",
 ];
 
 const atalhos = [
@@ -84,17 +84,17 @@ function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentCl
   const isUp = variation != null && variation > 0;
   const TrendIcon = variation == null ? Minus : isUp ? TrendingUp : TrendingDown;
 
-  const labelCls  = solid ? "text-white/70 dark:text-muted-foreground" : "text-muted-foreground";
-  const valueCls  = solid ? "text-white dark:text-foreground" : accentClass;
-  const subCls    = solid ? "text-white/65 dark:text-muted-foreground" : "text-muted-foreground";
+  const labelCls  = solid ? "text-primary-foreground/70 dark:text-muted-foreground" : "text-muted-foreground";
+  const valueCls  = solid ? "text-primary-foreground dark:text-foreground" : accentClass;
+  const subCls    = solid ? "text-primary-foreground/65 dark:text-muted-foreground" : "text-muted-foreground";
   const trendCls  = solid
-    ? "text-white"
-    : (variation == null ? "text-muted-foreground" : isUp ? "text-emerald-500" : "text-rose-500");
-  const spark     = solid ? "rgba(255,255,255,0.55)" : sparkColor;
+    ? "text-primary-foreground"
+    : (variation == null ? "text-muted-foreground" : isUp ? "text-success" : "text-destructive");
+  const spark     = solid ? "hsl(var(--primary-foreground) / 0.55)" : sparkColor;
 
   return (
     <div className={`rounded-xl p-5 ${neonClass} flex flex-col gap-3`}>
-      <p className={`text-[11px] uppercase tracking-widest font-semibold ${labelCls}`}>{label}</p>
+      <p className={`text-xs uppercase tracking-widest font-semibold ${labelCls}`}>{label}</p>
       <p className={`font-mono-numbers text-number-xl font-bold ${valueCls}`}>{value}</p>
       <div className="flex items-end justify-between">
         <div className="flex flex-col gap-0.5">
@@ -104,7 +104,7 @@ function KpiCard({ label, value, sub, variation, sparkData, sparkColor, accentCl
               <span>{isUp ? "+" : ""}{variation}%</span>
             </div>
           )}
-          <span className={`text-[11px] ${subCls}`}>{sub}</span>
+          <span className={`text-xs ${subCls}`}>{sub}</span>
         </div>
         <Sparkline data={sparkData} color={spark} />
       </div>
@@ -128,7 +128,7 @@ function PrimeiroAcesso() {
       <div className="flex flex-col sm:flex-row gap-3">
         <Link
           to="/contas"
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-colors"
         >
           <PiggyBank className="h-4 w-4" />
           Cadastrar primeira conta
@@ -211,7 +211,7 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Calendar className="h-4 w-4 text-muted-foreground" />
-          <Badge variant="outline" className="text-xs font-medium capitalize">{nomeMes}</Badge>
+          <Badge variant="outline" className="text-xs font-medium">{capitalizarPrimeira(nomeMes)}</Badge>
         </div>
       </div>
 
@@ -220,27 +220,27 @@ export default function Dashboard() {
 
         {/* Saldo somado das contas ativas */}
         <div className="kpi-blue rounded-xl p-5 col-span-2 lg:col-span-1 flex flex-col justify-center gap-1 animate-fade-in-up animation-delay-50">
-          <p className="text-[10px] uppercase tracking-widest text-white/70 dark:text-muted-foreground font-semibold">Saldo em contas</p>
-          <p className="font-mono-numbers text-2xl font-black text-white dark:text-foreground">{fmt(saldoContas)}</p>
-          <p className="text-xs text-white/70 dark:text-muted-foreground">{contasVisiveis.length} conta{contasVisiveis.length !== 1 ? "s" : ""} ativa{contasVisiveis.length !== 1 ? "s" : ""}</p>
+          <p className="text-xs uppercase tracking-widest text-primary-foreground/70 dark:text-muted-foreground font-semibold">Saldo em contas</p>
+          <p className="font-mono-numbers text-2xl font-black text-primary-foreground dark:text-foreground">{fmt(saldoContas)}</p>
+          <p className="text-xs text-primary-foreground/70 dark:text-muted-foreground">{contasVisiveis.length} conta{contasVisiveis.length !== 1 ? "s" : ""} ativa{contasVisiveis.length !== 1 ? "s" : ""}</p>
         </div>
 
         <div className="animate-fade-in-up animation-delay-100">
           <KpiCard label="Receitas" value={fmt(resumoMes.receitas)} sub="este mês"
             variation={arred(variacaoPct(resumoMes.receitas, resumoAnterior.receitas))} sparkData={serieMensal(txs, hoje, "receita")}
-            sparkColor="hsl(168,76%,42%)" accentClass="text-emerald-600" neonClass="kpi-emerald" solid />
+            sparkColor="hsl(var(--success))" accentClass="text-success" neonClass="kpi-emerald" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-200">
           <KpiCard label="Despesas" value={fmt(resumoMes.despesas)} sub="este mês"
             variation={arred(variacaoPct(resumoMes.despesas, resumoAnterior.despesas))} sparkData={serieMensal(txs, hoje, "despesa")}
-            sparkColor="hsl(0,84%,60%)" accentClass="text-rose-600" neonClass="kpi-rose" solid />
+            sparkColor="hsl(var(--destructive))" accentClass="text-destructive" neonClass="kpi-rose" solid />
         </div>
 
         <div className="animate-fade-in-up animation-delay-300">
           <KpiCard label="Poupança" value={resumoMes.poupancaPct == null ? "—" : `${Math.round(resumoMes.poupancaPct)}%`} sub={`${fmt(resumoMes.saldo)} de sobra no mês`}
             variation={null} sparkData={evolucaoMensal.map((e) => e.receitas - e.despesas)}
-            sparkColor="hsl(215,82%,62%)" accentClass="text-white" neonClass="kpi-blue" solid />
+            sparkColor="hsl(var(--info))" accentClass="text-primary-foreground" neonClass="kpi-blue" solid />
         </div>
       </div>
 
@@ -257,20 +257,20 @@ export default function Dashboard() {
               <AreaChart data={evolucaoMensal} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="gRec" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="hsl(239,84%,62%)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="hsl(239,84%,62%)" stopOpacity={0.02} />
+                    <stop offset="5%"  stopColor="hsl(var(--primary))" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="gDesp" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="hsl(0,84%,60%)" stopOpacity={0.30} />
-                    <stop offset="95%" stopColor="hsl(0,84%,60%)" stopOpacity={0.02} />
+                    <stop offset="5%"  stopColor="hsl(var(--destructive))" stopOpacity={0.30} />
+                    <stop offset="95%" stopColor="hsl(var(--destructive))" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} opacity={0.6} />
                 <XAxis dataKey="mes" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11, fontFamily: "'Switzer', sans-serif" }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'IBM Plex Mono Variable', 'IBM Plex Mono', monospace" }} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={(v) => fmtCompacto(v)} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10, fontFamily: "'IBM Plex Mono Variable', 'IBM Plex Mono', monospace" }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => [fmt(v), ""]} />
-                <Area type="monotone" dataKey="receitas" name="Receitas" stroke="hsl(239,84%,62%)" strokeWidth={2.5} fill="url(#gRec)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
-                <Area type="monotone" dataKey="despesas" name="Despesas" stroke="hsl(0,84%,60%)" strokeWidth={2.5} fill="url(#gDesp)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+                <Area type="monotone" dataKey="receitas" name="Receitas" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#gRec)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+                <Area type="monotone" dataKey="despesas" name="Despesas" stroke="hsl(var(--destructive))" strokeWidth={2.5} fill="url(#gDesp)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -299,8 +299,8 @@ export default function Dashboard() {
               {despesasPorCategoria.map((cat, i) => (
                 <div key={cat.name} className="flex items-center gap-1.5">
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ background: PIE_COLORS[i] }} />
-                  <span className="text-[10px] text-muted-foreground truncate">{cat.name}</span>
-                  <span className="text-[10px] font-semibold text-foreground ml-auto">
+                  <span className="text-xs text-muted-foreground truncate">{cat.name}</span>
+                  <span className="text-xs font-semibold text-foreground ml-auto">
                     {Math.round((cat.value / totalDespesasCat) * 100)}%
                   </span>
                 </div>
@@ -316,7 +316,7 @@ export default function Dashboard() {
       <div className="animate-fade-in-up animation-delay-300">
         <div className="flex items-center gap-2.5 mb-4">
           <h2 className="font-display text-base font-semibold text-foreground">Receitas por categoria</h2>
-          <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold badge-success">
+          <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold badge-success">
             {fmt(totalRendimentos)} no ano
           </span>
         </div>
@@ -329,11 +329,11 @@ export default function Dashboard() {
               <p className="text-[12px] font-bold text-foreground leading-tight">{r.categoria}</p>
               <div className="space-y-1.5 border-t border-border/40 pt-2.5">
                 <div className="flex justify-between items-baseline gap-1">
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">Este mês</span>
+                  <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Este mês</span>
                   <span className="font-mono-numbers text-xs font-bold">{r.mesAtual > 0 ? fmt(r.mesAtual) : "—"}</span>
                 </div>
                 <div className="flex justify-between items-baseline gap-1">
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">No ano</span>
+                  <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">No ano</span>
                   <span className="font-mono-numbers text-xs font-semibold text-foreground">{fmt(r.acumuladoAno)}</span>
                 </div>
               </div>
@@ -350,7 +350,7 @@ export default function Dashboard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-foreground">Importe seus extratos</p>
-          <p className="text-xs text-muted-foreground mt-0.5">PDF, CSV ou Excel — banco e cartão de crédito</p>
+          <p className="text-xs text-muted-foreground mt-0.5">OFX ou CSV — banco e cartão de crédito</p>
         </div>
         <Button size="sm" className="shrink-0 gradient-primary border-0 hover:opacity-90 transition-opacity" asChild>
           <Link to="/importar-extrato">Importar</Link>
@@ -385,11 +385,11 @@ export default function Dashboard() {
               <Progress value={meta.progresso} className="h-1.5 mb-3" />
               <div className="flex justify-between">
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Atual</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Atual</p>
                   <p className="font-mono-numbers text-xs font-bold text-foreground mt-0.5">{fmt(meta.atual)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Meta</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Meta</p>
                   <p className="font-mono-numbers text-xs font-semibold text-muted-foreground mt-0.5">{fmt(meta.meta)}</p>
                 </div>
               </div>

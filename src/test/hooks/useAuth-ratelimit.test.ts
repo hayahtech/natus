@@ -56,7 +56,7 @@ describe("useAuth + rate limit server-side", () => {
       resp = await result.current.signInWithEmail("a@b.com", "senha");
     });
     expect(resp!.error).not.toBeNull();
-    expect(resp!.error?.message).toContain("Rate limit");
+    expect(resp!.error?.message).toContain("Muitas ações");
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 

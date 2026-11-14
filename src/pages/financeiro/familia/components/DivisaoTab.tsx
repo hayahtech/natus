@@ -35,7 +35,7 @@ export function DivisaoTab({ splitCalc, splitMethod, onSplitMethodChange, hasEno
         </CardHeader>
         <CardContent>
           <Select value={splitMethod} onValueChange={(v) => onSplitMethodChange(v as SplitMethod)}>
-            <SelectTrigger className="w-64">
+            <SelectTrigger aria-label="Método de divisão" className="w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

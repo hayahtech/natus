@@ -2,10 +2,11 @@ import { useRegistros } from "@/hooks/useRegistros";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { mediaMensal } from "@/lib/painel";
 import { fmt } from "@/lib/format";
+import { arredondar, lerCentavosOuZero } from "@/lib/dinheiro";
 import { useMemo, useState } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { HeroCard } from "@/components/HeroCard";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +26,7 @@ interface PlannedPurchase {
   id: string;
   name: string;
   category: string;
+  /** centavos */
   value: number;
   priority: "necessario" | "desejado" | "sonho";
   target_date: string | null;
@@ -90,7 +92,7 @@ export default function ComprasPlanejadas() {
 
   const getImpact = (value: number, installments: number, paymentMethod: string) => {
     const pctIncome = (value / MONTHLY_INCOME) * 100;
-    const monthlyImpact = paymentMethod === "avista" ? value : value / installments;
+    const monthlyImpact = paymentMethod === "avista" ? value : arredondar(value / installments);
     const pctMonthly = (monthlyImpact / MONTHLY_INCOME) * 100;
     const monthsToSave = MONTHLY_SAVINGS_CAPACITY > 0 ? Math.ceil(value / MONTHLY_SAVINGS_CAPACITY) : 0;
     const signal: "green" | "yellow" | "red" = pctMonthly <= 5 ? "green" : pctMonthly <= 15 ? "yellow" : "red";
@@ -98,7 +100,7 @@ export default function ComprasPlanejadas() {
   };
 
   const handleCreate = () => {
-    const value = parseFloat(fValue) || 0;
+    const value = lerCentavosOuZero(fValue);
     if (!fName || value <= 0) { toast({ title: "Preencha nome e valor", variant: "destructive" }); return; }
     const newPurchase: Omit<PlannedPurchase, "id"> = {
       name: fName, category: fCategory || "Outro", value,
@@ -152,7 +154,7 @@ export default function ComprasPlanejadas() {
   };
 
   // Form impact simulation
-  const formValue = parseFloat(fValue) || 0;
+  const formValue = lerCentavosOuZero(fValue);
   const formInstallments = parseInt(fInstallments) || 1;
   const formImpact = formValue > 0 ? getImpact(formValue, formInstallments, fPayment) : null;
 
@@ -210,7 +212,7 @@ export default function ComprasPlanejadas() {
                       <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                         <span>{purchase.category}</span>
                         <span className="font-medium text-foreground">{fmt(purchase.value)}</span>
-                        <span>{purchase.payment_method === "avista" ? "À vista" : `${purchase.installments}x de ${fmt(purchase.value / purchase.installments)}`}</span>
+                        <span>{purchase.payment_method === "avista" ? "À vista" : `${purchase.installments}x de ${fmt(arredondar(purchase.value / purchase.installments))}`}</span>
                         {months !== null && <span>Em {months} meses</span>}
                       </div>
                       {/* Impact indicator */}
@@ -275,7 +277,7 @@ export default function ComprasPlanejadas() {
                 <Select value={fCategory} onValueChange={setFCategory}><SelectTrigger className="mt-1"><SelectValue placeholder="Selecione" /></SelectTrigger>
                   <SelectContent>{purchaseCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
               </div>
-              <div><Label>Valor estimado (R$)</Label><Input type="number" value={fValue} onChange={e => setFValue(e.target.value)} placeholder="0,00" className="mt-1" /></div>
+              <div><Label>Valor estimado (R$)</Label><Input type="text" inputMode="decimal" value={fValue} onChange={e => setFValue(e.target.value)} placeholder="0,00" className="mt-1" /></div>
             </div>
             <div><Label>Prioridade</Label>
               <Select value={fPriority} onValueChange={v => setFPriority(v as any)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>

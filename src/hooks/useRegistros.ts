@@ -1,10 +1,10 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { checkRateLimit } from "@/lib/rate-limiter";
 
 /**
- * Acesso à tabela natus_registros (módulos guardados como JSON: investimentos,
- * consórcios e família). O `id` do item é sempre o id da linha no banco.
+ * Acesso à tabela natus_registros (módulos guardados como JSON, um item por linha). O `id` do item é sempre o id da linha no banco.
  */
 export type TipoRegistro =
   | "investimento"
@@ -18,7 +18,11 @@ export type TipoRegistro =
   | "compra_planejada"
   | "garantia"
   | "seguro"
-  | "documento";
+  | "documento"
+  | "recorrente"
+  | "regra_categoria"
+  | "cenario_aposentadoria"
+  | "orcamento";
 
 type ComId = { id: string };
 
@@ -35,6 +39,13 @@ async function listar<T extends ComId>(tipo: TipoRegistro): Promise<T[]> {
   return ((data ?? []) as { id: string; dados: Omit<T, "id"> }[]).map(
     (r) => ({ ...r.dados, id: r.id }) as T,
   );
+}
+
+/** Todos os registros do usuário, de todos os tipos (backup/portabilidade). */
+export async function fetchTodosRegistros(): Promise<Array<{ id: string; tipo: string; dados: unknown }>> {
+  const { data, error } = await tabela().select("id, tipo, dados").order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 function semId<T extends ComId>(item: T | Omit<T, "id">): Omit<T, "id"> {
@@ -83,4 +94,33 @@ export function useRegistros<T extends ComId>(tipo: TipoRegistro) {
   });
 
   return { ...query, itens: query.data ?? [], criar, atualizar, remover };
+}
+
+/**
+ * Leva para o banco o que versões antigas guardavam só no aparelho (localStorage cifrado).
+ * Roda uma vez por montagem, só quando o banco ainda não tem nenhum item do tipo.
+ * A cópia local só é apagada depois que tudo foi gravado; se falhar, tenta de novo na próxima visita.
+ */
+export function useMigrarDoAparelho<T extends ComId>(
+  registros: { isSuccess: boolean; itens: T[]; criar: { mutateAsync: (item: T) => Promise<string> } },
+  carregarLocal: () => Promise<T[]>,
+  limparLocal: () => void,
+) {
+  const tentou = useRef(false);
+  const { isSuccess, itens, criar } = registros;
+
+  useEffect(() => {
+    if (!isSuccess || tentou.current) return;
+    tentou.current = true;
+    if (itens.length > 0) return;
+
+    (async () => {
+      const locais = await carregarLocal();
+      if (!locais.length) return;
+      for (const item of locais) await criar.mutateAsync(item);
+      limparLocal();
+    })().catch((erro) => {
+      console.warn("Natus: migração dos dados do aparelho não concluída", erro);
+    });
+  }, [isSuccess, itens.length, criar, carregarLocal, limparLocal]);
 }

@@ -7,9 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { useTransacaoStore } from "@/stores/transacaoStore";
+import { useTransacoes } from "@/hooks/useTransacoes";
 import { calcularResumoIRPF, detalheMensalIRPF } from "@/lib/irpf";
 import { fmt, getMonthName } from "@/lib/format";
+import { centavosParaReais } from "@/lib/dinheiro";
+
+/** Centavos → "1234,56" para o CSV. */
+const csvValor = (c: number) => centavosParaReais(c).toFixed(2).replace(".", ",");
 
 const ANO_ATUAL = new Date().getFullYear();
 const ANOS = [ANO_ATUAL, ANO_ATUAL - 1, ANO_ATUAL - 2, ANO_ATUAL - 3];
@@ -25,7 +29,7 @@ function baixarCSV(filename: string, conteudo: string) {
 }
 
 export default function IRPF() {
-  const { transacoes } = useTransacaoStore();
+  const { data: transacoes = [] } = useTransacoes();
   const [anoBase, setAnoBase] = useState(ANO_ATUAL - 1);
 
   const resumo = useMemo(() => calcularResumoIRPF(transacoes, anoBase), [transacoes, anoBase]);
@@ -37,32 +41,36 @@ export default function IRPF() {
       `Relatório IRPF — Ano-base ${anoBase}`,
       "",
       "INDICADORES,VALOR",
-      `Rendimentos tributáveis,${resumo.rendimentosTributaveis.toFixed(2)}`,
-      `Rendimentos isentos,${resumo.rendimentosIsentos.toFixed(2)}`,
-      `Doações,${resumo.doacoes.toFixed(2)}`,
-      `Total pagamentos dedutíveis,${resumo.totalPagamentosDedutiveis.toFixed(2)}`,
-      `Base de cálculo estimada,${resumo.baseCalculo.toFixed(2)}`,
+      `Rendimentos tributáveis,"${csvValor(resumo.rendimentosTributaveis)}"`,
+      `Rendimentos isentos,"${csvValor(resumo.rendimentosIsentos)}"`,
+      `Doações,"${csvValor(resumo.doacoes)}"`,
+      `Total pagamentos dedutíveis,"${csvValor(resumo.totalPagamentosDedutiveis)}"`,
+      `Base de cálculo estimada,"${csvValor(resumo.baseCalculo)}"`,
       "",
       "PAGAMENTOS DEDUTÍVEIS POR CATEGORIA",
       "Categoria,Total",
-      ...resumo.pagamentosDedutiveis.map((p) => `${p.categoria},${p.total.toFixed(2)}`),
+      ...resumo.pagamentosDedutiveis.map((p) => `${p.categoria},"${csvValor(p.total)}"`),
       "",
       "DETALHE MENSAL",
       "Mês,Rendimentos,Pagamentos Dedutíveis",
-      ...detalheMensal.map((l) => `${getMonthName(l.mes - 1)},${l.rendimentos.toFixed(2)},${l.pagamentosDedutiveis.toFixed(2)}`),
+      ...detalheMensal.map((l) => `${getMonthName(l.mes - 1)},"${csvValor(l.rendimentos)}","${csvValor(l.pagamentosDedutiveis)}"`),
     ].join("\n");
     baixarCSV(`irpf_${anoBase}.csv`, linhas);
   }
 
   return (
     <div className="space-y-6 font-relatorio">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-foreground">Relatório IRPF</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Resumo do ano-base para a declaração do Imposto de Renda</p>
+      </div>
       <HeroCard
         variant="indigo-blue"
         label="Relatório IRPF"
         value={
           <>
             Ano-base <span className="font-mono">{anoBase}</span>
-            <span className="ml-3 text-base font-medium text-white/85">
+            <span className="ml-3 text-base font-medium text-primary-foreground/85">
               Base de cálculo {fmt(resumo.baseCalculo)}
             </span>
           </>
@@ -75,7 +83,7 @@ export default function IRPF() {
         action={
           <div className="flex items-center gap-2">
             <Select value={String(anoBase)} onValueChange={(v) => setAnoBase(Number(v))}>
-              <SelectTrigger className="w-28 bg-white/15 text-white border-white/20">
+              <SelectTrigger aria-label="Ano-base" className="w-28 bg-primary-foreground/15 text-primary-foreground border-primary-foreground/20">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -87,7 +95,7 @@ export default function IRPF() {
             <Button
               size="sm"
               onClick={exportar}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/10"
+              className="bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground border-primary-foreground/10"
             >
               <Download className="mr-1.5 h-4 w-4" />
               CSV
@@ -107,7 +115,7 @@ export default function IRPF() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border bg-card p-5">
               <h3 className="font-semibold mb-3">Rendimentos isentos e não-tributáveis</h3>
-              <p className="text-3xl font-bold font-mono-numbers text-emerald-600">
+              <p className="text-3xl font-bold font-mono-numbers text-success">
                 {fmt(resumo.rendimentosIsentos)}
               </p>
               <p className="text-sm text-muted-foreground mt-2">
@@ -118,7 +126,7 @@ export default function IRPF() {
 
             <div className="rounded-xl border bg-card p-5">
               <h3 className="font-semibold mb-3">Doações do exercício</h3>
-              <p className="text-3xl font-bold font-mono-numbers text-amber-600">
+              <p className="text-3xl font-bold font-mono-numbers text-warning">
                 {fmt(resumo.doacoes)}
               </p>
               <p className="text-sm text-muted-foreground mt-2">
@@ -177,10 +185,10 @@ export default function IRPF() {
                 {detalheMensal.map((l) => (
                   <tr key={l.mes} className="border-t">
                     <td className="p-3">{getMonthName(l.mes - 1)}</td>
-                    <td className="p-3 text-right font-mono-numbers text-emerald-600">
+                    <td className="p-3 text-right font-mono-numbers text-success">
                       {l.rendimentos > 0 ? fmt(l.rendimentos) : "—"}
                     </td>
-                    <td className="p-3 text-right font-mono-numbers text-rose-600">
+                    <td className="p-3 text-right font-mono-numbers text-destructive">
                       {l.pagamentosDedutiveis > 0 ? fmt(l.pagamentosDedutiveis) : "—"}
                     </td>
                   </tr>

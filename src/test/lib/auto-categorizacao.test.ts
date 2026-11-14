@@ -5,7 +5,7 @@ import {
   categorizarTransacao,
   type RegraCategoria,
 } from "@/lib/auto-categorizacao";
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 function makeRegra(over: Partial<RegraCategoria> = {}): RegraCategoria {
   return {

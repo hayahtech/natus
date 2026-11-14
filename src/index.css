@@ -426,7 +426,7 @@ html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue,
 .kpi-teal [class*="icon-container"],   .kpi-blue [class*="icon-container"] {
   background: rgba(255 255 255 / 0.20);
   border-color: rgba(255 255 255 / 0.28);
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
 .kpi-indigo .badge-success, .kpi-emerald .badge-success,
@@ -437,7 +437,7 @@ html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue,
 .kpi-teal .badge-danger,    .kpi-blue .badge-danger {
   background: rgba(255 255 255 / 0.22);
   border-color: rgba(255 255 255 / 0.32);
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
 /* ── Hero das páginas: malha de cor, curvas de nível, grão e brilho ────────
@@ -490,7 +490,7 @@ html:not(.dark) :is(.kpi-indigo, .kpi-emerald, .kpi-rose, .kpi-amber, .kpi-blue,
 /* gradiente de marca (botões de destaque pontuais) */
 .gradient-primary {
   background: linear-gradient(135deg, hsl(196 92% 46%) 0%, hsl(203 96% 36%) 55%, hsl(214 78% 26%) 100%);
-  color: white;
+  color: hsl(var(--primary-foreground));
 }
 
 /* ── Botões: relevo sutil + resposta tátil ─────────────────────────────── */

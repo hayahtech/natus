@@ -22,10 +22,7 @@ export const neonByTipo: Record<TipoConta, string> = {
   cartao:       "neon-card-violet",
 };
 
-/** Recebe centavos. */
-export function fmtVal(v: number) {
-  return (Math.round(v) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
-}
+export { fmtNumero as fmtVal } from "@/lib/format";
 
 export const BANCOS_LISTA = ["Nubank", "Itaú", "Bradesco", "Santander", "Caixa", "BB", "Inter", "C6", "XP", "BTG", "Outro"];
 

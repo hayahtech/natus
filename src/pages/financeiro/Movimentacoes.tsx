@@ -22,7 +22,7 @@ import { useTransacoes, useCreateTransacao, useUpdateTransacao, useDeleteTransac
 import { useContas } from "@/hooks/useContas";
 import { useFiltroPessoa, usePessoas } from "@/hooks/usePessoas";
 import { CampoPessoa } from "@/components/Pessoa";
-import { capitalizarPrimeira } from "@/lib/format";
+import { capitalizarPrimeira, fmtNumero } from "@/lib/format";
 import { lerCentavosOuZero, centavosParaCampo } from "@/lib/dinheiro";
 import { filtrarPorPessoa } from "@/lib/pessoa";
 import { anoMes, hojeLocal } from "@/lib/painel";
@@ -44,10 +44,7 @@ const TIPOS: { key: TipoTx | "todas"; label: string }[] = [
   { key: "transferencia",label: "Transferências"},
 ];
 
-/** Recebe centavos. */
-function fmtVal(v: number) {
-  return (Math.round(v) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+const fmtVal = fmtNumero;
 function fmtData(d: string) {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;

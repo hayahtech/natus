@@ -6,6 +6,11 @@ export function formatCurrency(centavos: number): string {
   return (Math.round(centavos) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/** Centavos → "1.234,56", sem o símbolo (para quando o "R$" é escrito à parte). */
+export function fmtNumero(centavos: number): string {
+  return (Math.round(centavos) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 /** Como `fmt`, sem os centavos — para eixo de gráfico e número grande (123456 → "R$ 1.235"). */
 export function fmtInteiro(centavos: number): string {
   return (Math.round(centavos) / 100).toLocaleString('pt-BR', {

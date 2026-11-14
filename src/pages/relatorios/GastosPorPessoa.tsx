@@ -15,7 +15,7 @@ import { useTransacoes } from "@/hooks/useTransacoes";
 import { usePessoas } from "@/hooks/usePessoas";
 import { RELATION_LABELS } from "@/pages/financeiro/familia/types";
 import { exportarTransacoesCSV } from "@/lib/export";
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 // Lançamentos reais por dono; "Casal" agrupa o que não tem dono individual
 interface PersonTransaction {

@@ -1,6 +1,6 @@
 import { fmt } from "@/lib/format";
 import { useTransacoes } from "@/hooks/useTransacoes";
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

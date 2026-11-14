@@ -3,10 +3,8 @@ import { SeletorPessoa } from "@/components/Pessoa";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { purgarDadosAntigos } from "@/lib/data-retention";
-import { toast } from "sonner";
 import {
   Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink,
   BreadcrumbSeparator, BreadcrumbPage,
@@ -38,22 +36,6 @@ export function AppLayout() {
   const crumb = breadcrumbMap[location.pathname];
   const { user, loading } = useAuth();
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const retentionRan = useRef(false);
-
-  // Purga automatica de dados alem do prazo de retencao (5 anos)
-  // Roda uma vez por sessao apos autenticacao
-  useEffect(() => {
-    if (!user || retentionRan.current) return;
-    retentionRan.current = true;
-
-    purgarDadosAntigos().then((result) => {
-      if (result.transacoesRemovidas > 0) {
-        toast.info(
-          `${result.transacoesRemovidas} transacao(oes) com mais de 5 anos foram removidas conforme a politica de retencao.`
-        );
-      }
-    });
-  }, [user]);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {

@@ -1,6 +1,6 @@
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira } from "@/stores/metaStore";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira } from "@/types/financeiro";
 import { hojeLocal, mediaMensal, ultimosMeses } from "@/lib/painel";
 
 /**

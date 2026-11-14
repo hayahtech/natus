@@ -17,7 +17,7 @@ const DEFAULTS: Record<string, RateLimitConfig> = {
   "auth:signup":    { maxRequests: 3,  windowMs: 300_000 },
   "auth:magiclink": { maxRequests: 3,  windowMs: 120_000 },
   "api:read":       { maxRequests: 60, windowMs: 60_000 },
-  "api:write":      { maxRequests: 20, windowMs: 60_000 },
+  "api:write":      { maxRequests: 120,windowMs: 60_000 },
   "api:delete":     { maxRequests: 10, windowMs: 60_000 },
   "export":         { maxRequests: 5,  windowMs: 60_000 },
   "upload":         { maxRequests: 10, windowMs: 60_000 },
@@ -26,7 +26,7 @@ const DEFAULTS: Record<string, RateLimitConfig> = {
 export class RateLimitError extends Error {
   retryAfterMs: number;
   constructor(retryAfterMs: number) {
-    super(`Rate limit exceeded. Try again in ${Math.ceil(retryAfterMs / 1000)}s`);
+    super(`Muitas ações em sequência. Tente de novo em ${Math.ceil(retryAfterMs / 1000)}s.`);
     this.name = "RateLimitError";
     this.retryAfterMs = retryAfterMs;
   }

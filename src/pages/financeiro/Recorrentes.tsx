@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { Plus, Repeat, Pencil, Trash2, Power, CalendarClock, PlayCircle } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { EmptyState } from "@/components/EmptyState";
@@ -16,7 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useRecorrentes } from "@/hooks/useRecorrentes";
-import { useTransacaoStore } from "@/stores/transacaoStore";
+import { useCreateTransacoesLote } from "@/hooks/useTransacoes";
 import {
   FREQUENCIAS,
   recorrenteSchema,
@@ -57,12 +58,12 @@ export default function Recorrentes() {
     regras, adicionar, atualizar, remover, alternarAtiva,
     previewOcorrencias, marcarGerada,
   } = useRecorrentes();
-  const { addTransacao } = useTransacaoStore();
+  const criarLote = useCreateTransacoesLote();
 
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<TransacaoRecorrente | null>(null);
 
-  const form = useForm<RecorrenteForm>({
+  const form = useForm<z.input<typeof recorrenteSchema>, unknown, RecorrenteForm>({
     resolver: zodResolver(recorrenteSchema),
     defaultValues: defaultValues(),
   });
@@ -107,29 +108,41 @@ export default function Recorrentes() {
     setDialogAberto(true);
   }
 
-  function onSubmit(dados: RecorrenteForm) {
-    if (editando) {
-      atualizar(editando.id, dados);
-      toast.success("Regra atualizada");
-    } else {
-      adicionar(dados);
-      toast.success("Regra criada");
+  async function onSubmit(dados: RecorrenteForm) {
+    try {
+      if (editando) {
+        await atualizar(editando.id, dados);
+        toast.success("Regra atualizada");
+      } else {
+        await adicionar(dados);
+        toast.success("Regra criada");
+      }
+      setDialogAberto(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar a regra");
     }
-    setDialogAberto(false);
   }
 
-  function lancarPendentes() {
+  /** Mostra o erro de uma gravação que falhou (a tela não muda sozinha: os dados vêm do banco). */
+  function avisar(acao: Promise<unknown>) {
+    acao.catch((e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar"));
+  }
+
+  async function lancarPendentes() {
     if (!ocorrenciasPendentes.length) {
       toast.info("Nenhuma ocorrência pendente");
       return;
     }
+    // Última data gerada por regra — só é marcada depois que o banco confirmou a gravação.
     const porRegra = new Map<string, string>();
-    ocorrenciasPendentes.forEach(({ regraId, transacao }) => {
-      addTransacao({ ...transacao, id: generateId() });
-      porRegra.set(regraId, transacao.data);
-    });
-    porRegra.forEach((data, regraId) => marcarGerada(regraId, data));
-    toast.success(`${ocorrenciasPendentes.length} lançamento(s) gerados`);
+    ocorrenciasPendentes.forEach(({ regraId, transacao }) => porRegra.set(regraId, transacao.data));
+    try {
+      const gravadas = await criarLote.mutateAsync(ocorrenciasPendentes.map((o) => o.transacao));
+      for (const [regraId, data] of porRegra) await marcarGerada(regraId, data);
+      toast.success(`${gravadas} lançamento(s) gerados`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível gerar os lançamentos");
+    }
   }
 
   return (
@@ -206,13 +219,13 @@ export default function Recorrentes() {
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" onClick={() => alternarAtiva(r.id)} title={r.ativa ? "Pausar" : "Reativar"}>
+                    <Button variant="ghost" size="icon" onClick={() => avisar(alternarAtiva(r.id))} title={r.ativa ? "Pausar" : "Reativar"}>
                       <Power className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => abrirEdicao(r)} title="Editar">
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => remover(r.id)} title="Remover">
+                    <Button variant="ghost" size="icon" onClick={() => avisar(remover(r.id))} title="Remover">
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>

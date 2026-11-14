@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularResumoIRPF, detalheMensalIRPF } from "@/lib/irpf";
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 function tx(over: Partial<Transacao>): Transacao {
   return {

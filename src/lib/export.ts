@@ -1,6 +1,6 @@
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira } from "@/stores/metaStore";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira } from "@/types/financeiro";
 import { formatDate } from "./format";
 
 // ── Utilitários de download ───────────────────────────────────────────────────
@@ -124,12 +124,15 @@ export function exportarRelatorioCSV(relatorio: RelatorioMensal, filename?: stri
 // ── Backup completo ───────────────────────────────────────────────────────────
 
 export function exportarBackupCompleto(dados: {
+  titular?: { email: string | null; criadoEm: string | null };
   transacoes: Transacao[];
   contas: Conta[];
   metas: MetaFinanceira[];
+  /** Itens de natus_registros (investimentos, dívidas, família, regras…), com o tipo de cada um. */
+  registros?: Array<{ id: string; tipo: string; dados: unknown }>;
 }) {
   const backup = {
-    versao: "1.0",
+    versao: "2.0",
     exportadoEm: new Date().toISOString(),
     app: "Natus — Gestão Financeira Pessoal",
     ...dados,

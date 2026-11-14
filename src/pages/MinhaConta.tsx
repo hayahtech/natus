@@ -2,125 +2,97 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User, Download, Trash2, Shield, AlertTriangle,
-  FileJson, FileSpreadsheet, Clock, Database, LogOut, History,
+  FileJson, FileSpreadsheet, LogOut, History,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { useTransacaoStore } from "@/stores/transacaoStore";
-import { useContaStore } from "@/stores/contaStore";
-import { useMetaStore } from "@/stores/metaStore";
-import { exportarTransacoesCSV, exportarTransacoesJSON, exportarBackupCompleto } from "@/lib/export";
+import { useTransacoes, fetchTransacoes } from "@/hooks/useTransacoes";
+import { useContas, fetchContas } from "@/hooks/useContas";
+import { useMetas, fetchMetas } from "@/hooks/useMetas";
+import { fetchTodosRegistros } from "@/hooks/useRegistros";
+import { exportarTransacoesCSV, exportarBackupCompleto } from "@/lib/export";
 import { supabase } from "@/lib/supabase";
-import { secureRemoveItem, secureWipeAll } from "@/lib/secure-storage";
+import { secureWipeAll } from "@/lib/secure-storage";
 import { toast } from "sonner";
 import { useAuditLog } from "@/hooks/useAuditLog";
 import { formatarOperacao, formatarTabela } from "@/lib/audit-log";
 
-const RETENTION_YEARS = 5;
+function mensagem(e: unknown, padrao: string): string {
+  return e instanceof Error ? e.message : padrao;
+}
 
 export default function MinhaConta() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
-  const { transacoes } = useTransacaoStore();
-  const { contas } = useContaStore();
-  const { metas } = useMetaStore();
+  // Só para os totais da tela; a exportação busca tudo de novo no banco.
+  const { data: transacoes = [] } = useTransacoes();
+  const { data: contas = [] } = useContas();
+  const { data: metas = [] } = useMetas();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exportando, setExportando] = useState(false);
   const [deleteInput, setDeleteInput] = useState("");
   const { entries: auditEntries, loading: auditLoading, error: auditError } = useAuditLog(30);
 
   // -- Exportar dados (portabilidade LGPD Art. 18, V) --
-  const exportarJSON = useCallback(() => {
-    exportarBackupCompleto({ transacoes, contas, metas });
-    toast.success("Backup exportado em JSON");
-  }, [transacoes, contas, metas]);
+  // Lê direto do banco no momento do clique: o arquivo nunca sai vazio nem parcial.
+  const exportarJSON = useCallback(async () => {
+    setExportando(true);
+    try {
+      const [txs, cts, mts, registros] = await Promise.all([
+        fetchTransacoes(), fetchContas(), fetchMetas(), fetchTodosRegistros(),
+      ]);
+      exportarBackupCompleto({
+        titular: { email: user?.email ?? null, criadoEm: user?.created_at ?? null },
+        transacoes: txs, contas: cts, metas: mts, registros,
+      });
+      toast.success("Backup completo exportado");
+    } catch (e) {
+      toast.error(`Não foi possível exportar: ${mensagem(e, "tente novamente")}`);
+    } finally {
+      setExportando(false);
+    }
+  }, [user]);
 
-  const exportarCSV = useCallback(() => {
-    exportarTransacoesCSV(transacoes);
-    toast.success("Transacoes exportadas em CSV");
-  }, [transacoes]);
+  const exportarCSV = useCallback(async () => {
+    setExportando(true);
+    try {
+      exportarTransacoesCSV(await fetchTransacoes());
+      toast.success("Transações exportadas em CSV");
+    } catch (e) {
+      toast.error(`Não foi possível exportar: ${mensagem(e, "tente novamente")}`);
+    } finally {
+      setExportando(false);
+    }
+  }, []);
 
-  const exportarPortabilidade = useCallback(() => {
-    const dados = {
-      versao: "1.0",
-      formato: "portabilidade-lgpd",
-      exportadoEm: new Date().toISOString(),
-      titular: {
-        email: user?.email ?? "desconhecido",
-        criadoEm: user?.created_at ?? null,
-      },
-      dados: {
-        transacoes,
-        contas,
-        metas,
-      },
-      metadados: {
-        totalTransacoes: transacoes.length,
-        totalContas: contas.length,
-        totalMetas: metas.length,
-        retencaoAnos: RETENTION_YEARS,
-      },
-    };
-    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `natus_portabilidade_${new Date().toISOString().split("T")[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Dados de portabilidade exportados");
-  }, [transacoes, contas, metas, user]);
-
-  // -- Excluir conta (LGPD Art. 18, VI) --
+  // -- Excluir dados (LGPD Art. 18, VI) --
   const excluirConta = useCallback(async () => {
     if (deleteInput !== "EXCLUIR") return;
     setDeleting(true);
 
     try {
-      // 1. Apagar dados das tabelas Supabase (order matters for FK)
-      const userId = user?.id;
-      if (userId) {
-        // Aportes de meta primeiro (FK para metas)
-        await supabase.from("natus_aportes_meta").delete().eq("user_id", userId);
-        // Depois as entidades principais
-        await Promise.all([
-          supabase.from("natus_transacoes").delete().eq("user_id", userId),
-          supabase.from("natus_contas").delete().eq("user_id", userId),
-          supabase.from("natus_metas_financeiras").delete().eq("user_id", userId),
-        ]);
-      }
+      // 1. Apaga tudo no banco numa transação só (ou apaga tudo, ou não apaga nada).
+      // O client tipado ainda não conhece a função; isola o cast aqui.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase as any).rpc("natus_excluir_conta");
+      if (error) throw new Error(error.message);
 
-      // 2. Limpar dados locais (criptografados e plain)
-      const localKeys = [
-        "natus:recorrentes:v1",
-        "natus:regras-categoria:v1",
-        "natus_offline_queue",
-        "natus_cache_transacoes",
-      ];
-      for (const key of localKeys) {
-        secureRemoveItem(key);
-        localStorage.removeItem(key); // plain fallback
-      }
-      // Limpa todos os sec_* + master key no IndexedDB
+      // 2. Limpa o que ficou no aparelho (itens cifrados + chave mestra).
       await secureWipeAll();
 
-      // 3. Deslogar
+      // 3. Encerra a sessão.
       await signOut();
 
-      toast.success("Conta e dados excluidos com sucesso");
+      toast.success("Seus dados do Natus foram excluídos");
       navigate("/login", { replace: true });
     } catch (err) {
-      toast.error(
-        `Erro ao excluir conta: ${err instanceof Error ? err.message : "tente novamente"}`
-      );
+      toast.error(`Erro ao excluir os dados: ${mensagem(err, "tente novamente")}`);
     } finally {
       setDeleting(false);
     }
-  }, [deleteInput, user, signOut, navigate]);
-
-  const dataRetencao = new Date();
-  dataRetencao.setFullYear(dataRetencao.getFullYear() - RETENTION_YEARS);
+  }, [deleteInput, signOut, navigate]);
 
   return (
     <div className="space-y-8 animate-fade-in max-w-2xl">
@@ -130,14 +102,14 @@ export default function MinhaConta() {
           <User className="h-6 w-6 text-primary" /> Minha Conta
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Gerencie seus dados pessoais, exporte informacoes e exerca seus direitos previstos na LGPD.
+          Gerencie seus dados pessoais, exporte informações e exerça seus direitos previstos na LGPD.
         </p>
       </div>
 
-      {/* Informacoes da conta */}
+      {/* Informações da conta */}
       <section className="neon-card rounded-xl p-5 space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <Shield className="h-4 w-4" /> Informacoes da conta
+          <Shield className="h-4 w-4" /> Informações da conta
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
@@ -155,14 +127,12 @@ export default function MinhaConta() {
           <div>
             <span className="text-muted-foreground">Total de dados</span>
             <p className="font-medium text-foreground">
-              {transacoes.length} transacoes, {contas.length} contas, {metas.length} metas
+              {transacoes.length} transações, {contas.length} contas, {metas.length} metas
             </p>
           </div>
           <div>
-            <span className="text-muted-foreground">Retencao de dados</span>
-            <p className="font-medium text-foreground flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" /> {RETENTION_YEARS} anos
-            </p>
+            <span className="text-muted-foreground">Guarda dos dados</span>
+            <p className="font-medium text-foreground">Enquanto a conta existir</p>
           </div>
         </div>
       </section>
@@ -173,20 +143,16 @@ export default function MinhaConta() {
           <Download className="h-4 w-4" /> Exportar seus dados (Art. 18, V LGPD)
         </h2>
         <p className="text-sm text-muted-foreground">
-          Exporte todos os seus dados em formato aberto para portabilidade ou backup pessoal.
+          Exporte todos os seus dados em formato aberto: transações, contas, metas, investimentos, dívidas, família, documentos e regras.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" size="sm" onClick={exportarPortabilidade}>
-            <Database className="h-4 w-4 mr-1.5" />
-            Portabilidade completa (JSON)
-          </Button>
-          <Button variant="outline" size="sm" onClick={exportarJSON}>
+          <Button variant="outline" size="sm" onClick={exportarJSON} disabled={exportando}>
             <FileJson className="h-4 w-4 mr-1.5" />
-            Backup JSON
+            Backup completo (JSON)
           </Button>
-          <Button variant="outline" size="sm" onClick={exportarCSV}>
+          <Button variant="outline" size="sm" onClick={exportarCSV} disabled={exportando}>
             <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-            Transacoes CSV
+            Transações (CSV)
           </Button>
         </div>
       </section>
@@ -255,7 +221,7 @@ export default function MinhaConta() {
       {/* Sair */}
       <section className="neon-card rounded-xl p-5 space-y-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-          <LogOut className="h-4 w-4" /> Sessao
+          <LogOut className="h-4 w-4" /> Sessão
         </h2>
         <Button
           variant="outline"
@@ -273,21 +239,25 @@ export default function MinhaConta() {
       {/* Zona de perigo — excluir conta */}
       <section className="rounded-xl border-2 border-destructive/30 p-5 space-y-4">
         <h2 className="text-sm font-bold uppercase tracking-wider text-destructive flex items-center gap-2">
-          <Trash2 className="h-4 w-4" /> Excluir conta e dados (Art. 18, VI LGPD)
+          <Trash2 className="h-4 w-4" /> Excluir meus dados (Art. 18, VI LGPD)
         </h2>
         <div className="flex items-start gap-3 bg-destructive/5 rounded-lg p-3">
           <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
           <div className="text-sm text-muted-foreground space-y-1">
             <p>
-              <strong className="text-destructive">Acao irreversivel.</strong> Todos os seus dados
-              serao permanentemente excluidos:
+              <strong className="text-destructive">Ação irreversível.</strong> Todos os seus dados
+              do Natus serão excluídos para sempre:
             </p>
             <ul className="list-disc pl-5 space-y-0.5 text-xs">
-              <li>Transacoes, contas bancarias e metas financeiras</li>
-              <li>Regras de categorizacao e recorrencia</li>
-              <li>Cache offline e dados locais criptografados</li>
-              <li>Conta de autenticacao e sessoes ativas</li>
+              <li>Transações, contas bancárias, metas e aportes</li>
+              <li>Investimentos, consórcios, dívidas, compras planejadas, família, seguros e documentos</li>
+              <li>Regras de categorização e de recorrência, e o histórico de atividade</li>
+              <li>Dados guardados neste aparelho</li>
             </ul>
+            <p className="text-xs">
+              O seu acesso (e-mail e senha) é o mesmo de outros aplicativos HayaH e continua existindo.
+              Para removê-lo também, peça pelo contato da Política de Privacidade.
+            </p>
           </div>
         </div>
 
@@ -299,7 +269,7 @@ export default function MinhaConta() {
             onClick={() => setConfirmDelete(true)}
           >
             <Trash2 className="h-4 w-4 mr-1.5" />
-            Quero excluir minha conta
+            Quero excluir meus dados
           </Button>
         ) : (
           <div className="space-y-3">
@@ -321,7 +291,7 @@ export default function MinhaConta() {
                 disabled={deleteInput !== "EXCLUIR" || deleting}
                 onClick={excluirConta}
               >
-                {deleting ? "Excluindo..." : "Confirmar exclusao"}
+                {deleting ? "Excluindo..." : "Confirmar exclusão"}
               </Button>
             </div>
             <Button

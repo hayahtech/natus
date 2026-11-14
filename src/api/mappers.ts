@@ -1,6 +1,6 @@
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira, AporteMeta } from "@/stores/metaStore";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira, AporteMeta } from "@/types/financeiro";
 import type { Database } from "@/integrations/supabase/types";
 
 type ContaUpdate = Database["public"]["Tables"]["natus_contas"]["Update"];

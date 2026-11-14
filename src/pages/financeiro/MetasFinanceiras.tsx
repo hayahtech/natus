@@ -30,7 +30,7 @@ import { metaEmojis, metaCategories, metaColors, type MetaFinanceira } from "@/d
 import { useMetas, useCreateMeta, useAddAporte, useUpdateMeta } from "@/hooks/useMetas";
 import { useContas } from "@/hooks/useContas";
 import { useTransacoes } from "@/hooks/useTransacoes";
-import type { MetaFinanceira as MetaDb } from "@/stores/metaStore";
+import type { MetaFinanceira as MetaDb } from "@/types/financeiro";
 
 // Converte a meta do banco para o formato que a tela usa
 function toView(m: MetaDb): MetaFinanceira {

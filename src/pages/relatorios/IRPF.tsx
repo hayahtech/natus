@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { useTransacaoStore } from "@/stores/transacaoStore";
+import { useTransacoes } from "@/hooks/useTransacoes";
 import { calcularResumoIRPF, detalheMensalIRPF } from "@/lib/irpf";
 import { fmt, getMonthName } from "@/lib/format";
 
@@ -25,7 +25,7 @@ function baixarCSV(filename: string, conteudo: string) {
 }
 
 export default function IRPF() {
-  const { transacoes } = useTransacaoStore();
+  const { data: transacoes = [] } = useTransacoes();
   const [anoBase, setAnoBase] = useState(ANO_ATUAL - 1);
 
   const resumo = useMemo(() => calcularResumoIRPF(transacoes, anoBase), [transacoes, anoBase]);

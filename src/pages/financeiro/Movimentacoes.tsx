@@ -28,7 +28,7 @@ import { useFiltroPessoa, usePessoas } from "@/hooks/usePessoas";
 import { CampoPessoa } from "@/components/Pessoa";
 import { filtrarPorPessoa } from "@/lib/pessoa";
 import { anoMes, hojeLocal } from "@/lib/painel";
-import type { Transacao, TipoTx } from "@/stores/transacaoStore";
+import type { Transacao, TipoTx } from "@/types/financeiro";
 
 const categoriaEmoji: Record<string, string> = {
   Salário: "💼", Freelance: "💻", Investimentos: "📈",

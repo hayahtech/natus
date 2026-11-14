@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { calcularSaude, nota, type EntradaSaude } from "@/lib/saude";
-import type { Transacao } from "@/stores/transacaoStore";
-import type { Conta } from "@/stores/contaStore";
-import type { MetaFinanceira } from "@/stores/metaStore";
+import type { Transacao } from "@/types/financeiro";
+import type { Conta } from "@/types/financeiro";
+import type { MetaFinanceira } from "@/types/financeiro";
 
 let seq = 0;
 const tx = (data: string, tipo: Transacao["tipo"], valor: number): Transacao => ({

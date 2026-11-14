@@ -27,7 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useContas, useCreateConta, useUpdateConta, useDeleteConta } from "@/hooks/useContas";
-import type { Conta, TipoConta } from "@/stores/contaStore";
+import type { Conta, TipoConta } from "@/types/financeiro";
 
 const tipoLabel: Record<TipoConta, string> = {
   corrente:     "Corrente",

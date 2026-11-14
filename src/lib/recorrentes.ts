@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CATEGORIAS, STATUS_TX } from "./schemas";
-import type { Transacao, TipoTx } from "@/stores/transacaoStore";
+import type { Transacao, TipoTx } from "@/types/financeiro";
 
 export const FREQUENCIAS = ["semanal", "quinzenal", "mensal", "bimestral", "trimestral", "anual"] as const;
 export type Frequencia = (typeof FREQUENCIAS)[number];
@@ -126,23 +126,20 @@ export function gerarOcorrencias(
   return ocorrencias;
 }
 
+// As regras moram no banco (natus_registros). O que segue só existe para trazer
+// as regras que versões antigas guardaram cifradas no aparelho.
 export const STORAGE_KEY = "natus:recorrentes:v1";
 
-export async function carregarRegras(): Promise<TransacaoRecorrente[]> {
+export async function carregarRegrasDoAparelho(): Promise<TransacaoRecorrente[]> {
   if (typeof localStorage === "undefined") return [];
-  try {
-    const { secureGetItem } = await import("./secure-storage");
-    const raw = await secureGetItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as TransacaoRecorrente[]) : [];
-  } catch {
-    return [];
-  }
+  const { secureGetItem } = await import("./secure-storage");
+  const raw = await secureGetItem(STORAGE_KEY);
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  return Array.isArray(parsed) ? (parsed as TransacaoRecorrente[]) : [];
 }
 
-export async function salvarRegras(regras: TransacaoRecorrente[]): Promise<void> {
+export function limparRegrasDoAparelho(): void {
   if (typeof localStorage === "undefined") return;
-  const { secureSetItem } = await import("./secure-storage");
-  await secureSetItem(STORAGE_KEY, JSON.stringify(regras));
+  void import("./secure-storage").then(({ secureRemoveItem }) => secureRemoveItem(STORAGE_KEY));
 }

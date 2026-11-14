@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { anoMes, evolucaoMensal, mediaMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 let seq = 0;
 const tx = (data: string, tipo: Transacao["tipo"], valor: number, categoria = "Outros"): Transacao => ({

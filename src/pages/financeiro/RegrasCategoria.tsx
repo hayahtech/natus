@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { Plus, Tag, Pencil, Trash2, Power, Sparkles, CheckCircle2 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { EmptyState } from "@/components/EmptyState";
@@ -48,7 +49,7 @@ export default function RegrasCategoria() {
   const [dialogAberto, setDialogAberto] = useState(false);
   const [editando, setEditando] = useState<RegraCategoria | null>(null);
 
-  const form = useForm<RegraCategoriaForm>({
+  const form = useForm<z.input<typeof regraCategoriaSchema>, unknown, RegraCategoriaForm>({
     resolver: zodResolver(regraCategoriaSchema),
     defaultValues: defaultValues(),
   });
@@ -78,21 +79,34 @@ export default function RegrasCategoria() {
     setDialogAberto(true);
   }
 
-  function onSubmit(dados: RegraCategoriaForm) {
-    if (editando) {
-      atualizar(editando.id, dados);
-      toast.success("Regra atualizada");
-    } else {
-      adicionar(dados);
-      toast.success("Regra criada");
+  async function onSubmit(dados: RegraCategoriaForm) {
+    try {
+      if (editando) {
+        await atualizar(editando.id, dados);
+        toast.success("Regra atualizada");
+      } else {
+        await adicionar(dados);
+        toast.success("Regra criada");
+      }
+      setDialogAberto(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar a regra");
     }
-    setDialogAberto(false);
   }
 
-  function aplicar() {
-    const n = aplicarTodas();
-    if (n === 0) toast.info("Nada para recategorizar");
-    else toast.success(`${n} transação(ões) recategorizada(s)`);
+  /** Mostra o erro de uma gravação que falhou (a tela não muda sozinha: os dados vêm do banco). */
+  function avisar(acao: Promise<unknown>) {
+    acao.catch((e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar"));
+  }
+
+  async function aplicar() {
+    try {
+      const n = await aplicarTodas();
+      if (n === 0) toast.info("Nada para recategorizar");
+      else toast.success(`${n} transação(ões) recategorizada(s)`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível recategorizar");
+    }
   }
 
   return (
@@ -180,13 +194,13 @@ export default function RegrasCategoria() {
                       </span>
                     </td>
                     <td className="p-3 text-right">
-                      <Button variant="ghost" size="icon" onClick={() => alternarAtiva(r.id)} title={r.ativa ? "Pausar" : "Reativar"}>
+                      <Button variant="ghost" size="icon" onClick={() => avisar(alternarAtiva(r.id))} title={r.ativa ? "Pausar" : "Reativar"}>
                         <Power className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => abrirEdicao(r)} title="Editar">
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => remover(r.id)} title="Remover">
+                      <Button variant="ghost" size="icon" onClick={() => avisar(remover(r.id))} title="Remover">
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </td>

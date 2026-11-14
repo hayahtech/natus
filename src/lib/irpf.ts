@@ -1,4 +1,4 @@
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 /** Categorias consideradas rendimentos tributáveis para fins de IRPF. */
 export const CATEGORIAS_TRIBUTAVEIS = ["Salário", "Freelance"] as const;

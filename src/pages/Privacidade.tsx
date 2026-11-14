@@ -166,19 +166,17 @@ export default function Privacidade() {
           </p>
         </Section>
 
-        {/* 6. Retencao */}
-        <Section icon={Clock} title="6. Prazo de retencao">
+        {/* 6. Guarda dos dados */}
+        <Section icon={Clock} title="6. Por quanto tempo guardamos">
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              Seus dados financeiros são mantidos por até <strong>5 (cinco) anos</strong> a
-              partir da data de criação, ou enquanto sua conta estiver ativa — o que for maior.
+              Seus dados financeiros ficam guardados <strong>enquanto sua conta existir</strong>.
+              Nada é apagado automaticamente: o histórico é seu e serve, por exemplo, para a
+              declaração de imposto de renda.
             </li>
             <li>
-              Transações com mais de 5 anos são automaticamente excluídas, salvo se você
-              optar por mantém-las.
-            </li>
-            <li>
-              Ao excluir sua conta, todos os dados são removidos em até 30 dias.
+              Você pode exportar tudo ou excluir todos os seus dados a qualquer momento em
+              Minha Conta. A exclusão é imediata e não pode ser desfeita.
             </li>
             <li>
               Logs de segurança são mantidos por 12 meses para fins de auditoria e

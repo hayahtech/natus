@@ -1,4 +1,4 @@
-import type { Transacao } from "@/stores/transacaoStore";
+import type { Transacao } from "@/types/financeiro";
 
 /** "AAAA-MM" de uma data local. */
 export function anoMes(d: Date): string {

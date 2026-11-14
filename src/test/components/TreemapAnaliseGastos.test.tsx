@@ -16,7 +16,7 @@ describe("CustomTreemapContent", () => {
 
   it("desenha a folha usando `value` calculado pelo gráfico", () => {
     const { container } = svg(
-      <CustomTreemapContent depth={1} x={0} y={0} width={200} height={120} name="🏠 Mercado" value={1500} fill="red" />,
+      <CustomTreemapContent depth={1} x={0} y={0} width={200} height={120} name="🏠 Mercado" value={150000} fill="red" />,
     );
     expect(container.querySelector("rect")).not.toBeNull();
     expect(container.textContent).toContain("Mercado");

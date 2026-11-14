@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { fmt, formatCurrency, formatDate, formatDateFull, generateId, getGrowthEmoji, getMonthName } from "@/lib/format";
 
 describe("formatCurrency / fmt", () => {
-  it("formata valor inteiro", () => {
-    expect(fmt(1000)).toMatch(/1\.000,00/);
+  it("recebe centavos e formata em reais", () => {
+    expect(fmt(100000)).toMatch(/1\.000,00/);
   });
 
   it("formata valor com centavos", () => {
-    expect(fmt(1234.5)).toMatch(/1\.234,50/);
+    expect(fmt(123450)).toMatch(/1\.234,50/);
   });
 
   it("inclui símbolo R$", () => {
@@ -20,6 +20,11 @@ describe("formatCurrency / fmt", () => {
 
   it("formata zero", () => {
     expect(fmt(0)).toMatch(/0,00/);
+  });
+
+  it("um centavo não some nem vira real", () => {
+    expect(fmt(1)).toMatch(/0,01/);
+    expect(fmt(1999)).toMatch(/19,99/);
   });
 
   it("formata valor negativo", () => {

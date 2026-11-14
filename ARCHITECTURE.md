@@ -1,223 +1,84 @@
 # Arquitetura — Natus
 
-Visao de alto nivel de como as camadas se conectam.
+Reescrito em 14/11/2026. A versão anterior descrevia Zustand, fila offline e uma camada `api/` de CRUD que não existem mais.
 
-## C4 Level 1 — Contexto do Sistema
-
-Quem usa o Natus e com quais sistemas ele se integra.
+## Visão geral
 
 ```mermaid
-C4Context
-    title Natus — Diagrama de Contexto
-
-    Person(usuario, "Usuario", "Pessoa fisica que gerencia suas financas pessoais")
-
-    System(natus, "Natus", "Aplicativo PWA de gestao financeira pessoal")
-
-    System_Ext(supabase, "Supabase Cloud", "PostgreSQL + Auth + RLS + Edge Functions")
-    System_Ext(pwa_cache, "Browser Cache", "Service Worker + IndexedDB para offline")
-
-    Rel(usuario, natus, "Usa via browser/PWA", "HTTPS")
-    Rel(natus, supabase, "Dados, autenticacao, RPCs", "HTTPS/WSS")
-    Rel(natus, pwa_cache, "Persiste fila offline", "IndexedDB API")
+flowchart LR
+    U[Navegador / PWA] -->|HTTPS + JWT| SB[Supabase]
+    subgraph App[React SPA na Vercel]
+      P[Páginas] --> H[Hooks de dados<br/>TanStack Query]
+      H --> M[api/mappers.ts<br/>reais ↔ centavos]
+      P --> L[lib/ — cálculo puro]
+    end
+    U --- App
+    M --> SB
+    subgraph SB[Supabase 'rad' — compartilhado]
+      A[Auth] --- R[RLS por auth.uid]
+      R --- T[(natus_*)]
+      T --> G[Triggers: auditoria, rate limit, user_id]
+    end
 ```
 
-## C4 Level 2 — Containers
-
-Os grandes blocos tecnico dentro do sistema.
-
-```mermaid
-C4Container
-    title Natus — Diagrama de Containers
-
-    Person(usuario, "Usuario")
-
-    Container_Boundary(frontend, "Frontend (SPA)") {
-        Container(spa, "React SPA", "React 18, TypeScript 5.8, Vite 6", "Interface do usuario com lazy-loading por rota")
-        Container(sw, "Service Worker", "Workbox/vite-plugin-pwa", "Cache offline, background sync")
-        Container(idb, "IndexedDB", "fake-indexeddb (dev)", "Fila de operacoes offline")
-    }
-
-    Container_Boundary(backend, "Backend (Supabase)") {
-        ContainerDb(pg, "PostgreSQL", "Supabase Postgres", "5 tabelas natus_*, RLS, triggers de audit")
-        Container(auth, "Supabase Auth", "GoTrue", "JWT, email/senha, magic link")
-        Container(rpc, "RPCs", "PL/pgSQL", "rate_limit, incrementar_meta, purgar_audit")
-    }
-
-    Rel(usuario, spa, "Navega", "Browser")
-    Rel(spa, sw, "Registra + intercepta fetch")
-    Rel(spa, idb, "Enfileira ops offline")
-    Rel(spa, auth, "Login/signup", "HTTPS")
-    Rel(spa, pg, "CRUD via PostgREST", "HTTPS")
-    Rel(spa, rpc, "Rate limit, metas", "HTTPS")
-    Rel(pg, pg, "Triggers → audit_log")
-```
-
-## C4 Level 3 — Componentes (Frontend)
-
-Detalhamento das camadas internas do SPA.
-
-```mermaid
-C4Component
-    title Natus Frontend — Componentes
-
-    Container_Boundary(spa, "React SPA") {
-        Component(pages, "Pages", "React lazy", "18 paginas financeiras + 3 relatorios + Dashboard")
-        Component(components, "Components", "Shadcn/Radix", "45+ componentes reutilizaveis, DataTable, HeroCard, Charts")
-        Component(hooks, "Hooks Layer", "React hooks", "useTransacoes, useContas, useMetas, useAuth, useAuditLog")
-        Component(zustand, "Zustand Stores", "Zustand 5", "transacaoStore, contaStore, metaStore — estado derivado")
-        Component(rq, "React Query", "TanStack v5", "Cache do servidor, refetch, mutations, stale/fresh")
-        Component(api, "API Layer", "TypeScript", "transacoesApi, contasApi + mappers (DB ↔ App)")
-        Component(lib, "Lib", "TypeScript", "supabase client, rate-limiter, validators, schemas Zod, format")
-    }
-
-    ContainerDb(pg, "Supabase PostgreSQL")
-
-    Rel(pages, hooks, "Consome dados via")
-    Rel(pages, components, "Renderiza com")
-    Rel(hooks, rq, "Fetch + mutations")
-    Rel(hooks, zustand, "Sync estado derivado")
-    Rel(rq, api, "Chama")
-    Rel(api, lib, "Usa supabase client + mappers")
-    Rel(lib, pg, "PostgREST / RPCs", "HTTPS")
-```
-
-## Fluxo de Dados (sequencia simplificada)
-
-```mermaid
-sequenceDiagram
-    participant U as Usuario
-    participant P as Page
-    participant H as Hook (useTransacoes)
-    participant RQ as React Query
-    participant API as transacoesApi
-    participant SB as Supabase (PostgREST)
-    participant DB as PostgreSQL
-    participant AL as Audit Trigger
-
-    U->>P: Cria transacao no form
-    P->>H: mutation.mutate(dados)
-    H->>RQ: useMutation → onMutate
-    RQ->>API: transacoesApi.criar(dados)
-    API->>SB: supabase.from('natus_transacoes').insert()
-    SB->>DB: INSERT com RLS check (auth.uid())
-    DB->>AL: AFTER INSERT trigger
-    AL->>DB: INSERT em natus_audit_log
-    DB-->>SB: row inserida
-    SB-->>API: { data, error: null }
-    API-->>RQ: Transacao mapeada
-    RQ-->>H: onSuccess → invalidateQueries
-    H->>RQ: refetch lista
-    RQ-->>P: dados atualizados
-    P-->>U: UI atualizada
-```
+Não há servidor próprio: o navegador fala direto com o Supabase, e quem protege os dados é a RLS, não o código do app.
 
 ## Camadas
 
-### 1. UI (Pages + Components)
+| Camada | Onde | Regra |
+|---|---|---|
+| Páginas | `src/pages` | Leem com hooks, calculam com `lib/`, nunca chamam o Supabase direto (exceção: `MinhaConta` chama a RPC de exclusão) |
+| Hooks de dados | `src/hooks` | Um `useQuery` por entidade + mutations que só invalidam a consulta. Sem cópia local do resultado |
+| Fronteira com o banco | `src/api/mappers.ts` | Único lugar que converte nome de coluna e unidade monetária |
+| Cálculo | `src/lib` | Funções puras, sem React nem rede, cobertas por teste |
+| Banco | `supabase/migrations` | Toda mudança de schema vira arquivo; ver `supabase/README.md` |
 
-- **Pages** consomem hooks e renderizam dados
-- **Components** sao reutilizaveis e nao fazem fetch direto
-- Lazy-loading via `React.lazy()` com code-splitting por rota
-- Fallback com Skeleton durante carregamento
+## Fluxo de uma gravação
 
-### 2. State Management (dupla camada)
+1. A tela chama a mutation (`useCreateTransacao`, `criar` de `useRegistros`…).
+2. A mutation confere o rate limit do cliente (só para dar resposta rápida) e envia ao Supabase.
+3. O banco aplica RLS, o trigger de rate limit preenche `user_id`, o trigger de auditoria grava em `natus_audit_log`.
+4. No sucesso a consulta é invalidada e a tela se redesenha com o que o banco devolveu.
 
-| Camada | Responsabilidade | Persistencia |
-|--------|-----------------|--------------|
-| **Zustand** | Estado derivado (totais, filtros ativos, UI state) | Em memoria |
-| **React Query** | Cache do servidor, refetch, stale/fresh, mutations | Em memoria (cache 5min) |
+A tela nunca mostra como gravado algo que o banco não confirmou.
 
-**Como sincronizam:** Os hooks (`useTransacoes`, etc.) usam React Query para fetch e, no `onSuccess`, atualizam o Zustand store. Componentes leem do Zustand para derivados (totalReceitas, saldo) e do RQ para listas.
+## Dinheiro
 
-### 3. API Layer (`src/api/`)
+Inteiro em centavos em todo o app (`src/lib/dinheiro.ts`). O banco guarda reais em `numeric(14,2)`, que é decimal exato; `mappers.ts` multiplica por 100 na leitura e divide na escrita. Em `natus_registros.dados` (JSON) o valor já é gravado em centavos. Conta com taxa ou percentual termina em `arredondar()`.
 
-- SDK type-safe que encapsula chamadas ao Supabase
-- **Mappers** (`transacaoFromRow`, `transacaoToRow`) convertem entre formato DB e formato app
-- Filtros encadeaveis via query builder do Supabase
+## Dois modelos de armazenamento
 
-### 4. Backend (Supabase)
+| Modelo | Tabelas | Quando usar |
+|---|---|---|
+| Colunas tipadas | `natus_transacoes`, `natus_contas`, `natus_metas_financeiras`, `natus_aportes_meta` | Dado consultado e filtrado no banco |
+| JSON por item | `natus_registros` (`tipo` + `dados jsonb`) | Módulo de uso pessoal cujo formato ainda muda e que não precisa de consulta no banco |
 
-| Recurso | Uso |
-|---------|-----|
-| **PostgreSQL** | Armazenamento (5 tabelas natus_*) |
-| **Auth** | Login email/senha, magic link, session JWT |
-| **RLS** | Isolamento por `auth.uid() = user_id` em TODAS as tabelas |
-| **RPC** | `natus_check_rate_limit`, `natus_incrementar_valor_meta` |
-| **Triggers** | Audit log automatico em INSERT/UPDATE/DELETE |
+Quando um módulo de `natus_registros` precisar de relatório no banco, ele migra para tabela própria.
 
-### 5. Seguranca
+## Segurança em camadas
 
-```mermaid
-flowchart TD
-    A[Requisicao do usuario] --> B{Rate Limit Client}
-    B -->|OK| C{Rate Limit Server}
-    B -->|Bloqueado| X1[Erro: tente em N segundos]
-    C -->|OK| D[Supabase Auth - JWT]
-    C -->|Bloqueado| X2[Erro: rate limit atingido]
-    D -->|Autenticado| E[RLS Policy]
-    D -->|Falha| X3[Erro: credenciais invalidas]
-    E -->|auth.uid = user_id| F[Query executada]
-    E -->|uid diferente| X4[Zero rows retornadas]
-    F --> G[Trigger audit_log]
-    G --> H[Registro em natus_audit_log]
+| Camada | Onde roda | Dá para burlar? |
+|---|---|---|
+| Rate limit do cliente | navegador | Sim — é só conforto |
+| Rate limit de login e de escrita | Postgres (RPC e trigger) | Não |
+| Identidade | Supabase Auth (JWT) | Não |
+| Isolamento de dados | RLS por `auth.uid()` | Não |
+| Auditoria | trigger `AFTER` | Não |
+| Cabeçalhos (CSP, HSTS) | Vercel | Não |
 
-    style B fill:#fef3c7,stroke:#f59e0b
-    style C fill:#fef3c7,stroke:#f59e0b
-    style D fill:#dbeafe,stroke:#3b82f6
-    style E fill:#dcfce7,stroke:#22c55e
-    style G fill:#f3e8ff,stroke:#a855f7
-```
+`auth.users` é compartilhada com os outros apps do mesmo banco: o Natus não envia metadata no cadastro e não apaga o usuário na exclusão de dados.
 
-| Camada | Onde roda | Bypassavel? | Proposito |
-|--------|-----------|-------------|-----------|
-| Rate Limit Client | Browser (localStorage) | Sim (DevTools) | UX imediata, sem latencia |
-| Rate Limit Server | PostgreSQL (RPC) | Nao | Seguranca real |
-| Auth (JWT) | Supabase GoTrue | Nao | Identidade verificada |
-| RLS | PostgreSQL (por query) | Nao | Isolamento de dados |
-| Audit Trigger | PostgreSQL (AFTER) | Nao | Rastreabilidade LGPD |
+## PWA
 
-### 6. PWA / Offline
+`vite-plugin-pwa` guarda os arquivos estáticos para o app abrir sem rede. **Não há gravação offline**: sem conexão, lançar ou editar falha com aviso.
 
-- Service Worker via `vite-plugin-pwa` (Workbox)
-- Strategy: `autoUpdate` com `skipWaiting`
-- Cache: arquivos estaticos (CacheFirst), fontes (StaleWhileRevalidate)
-- Fila offline: operacoes enfileiradas em IndexedDB, sync ao reconectar
+## Decisões
 
-## Decisoes Arquiteturais
-
-| Decisao | Motivo |
-|---------|--------|
-| Zustand + React Query (nao Redux) | Separacao clara entre server state e client state, menos boilerplate |
-| Supabase (nao API propria) | Backend completo sem manter servidor, RLS nativo, auth pronto |
-| Lazy routes (nao eager) | Bundle inicial <100KB, carrega paginas sob demanda |
-| Mappers na API layer | Desacoplamento entre schema do banco e tipos do app |
-| Rate limit duplo (client+server) | Client para UX rapida, server para seguranca real |
-| Audit via trigger (nao app code) | Impossivel esquecer de logar — trigger pega tudo |
-| Code-splitting manual (vendor, router, charts, ui) | Chunks preditiveis, cache HTTP eficiente |
-
-## Variaveis de Ambiente
-
-| Variavel | Descricao | Obrigatoria |
-|----------|-----------|-------------|
-| `VITE_SUPABASE_URL` | URL do projeto Supabase | Sim |
-| `VITE_SUPABASE_ANON_KEY` | Chave publica (anon) | Sim |
-
-## Rotas
-
-| Path | Pagina | Lazy |
-|------|--------|------|
-| `/` | Dashboard | Nao |
-| `/login` | Login | Nao |
-| `/movimentacoes` | CRUD transacoes | Sim |
-| `/contas` | CRUD contas | Sim |
-| `/metas` | Metas financeiras | Sim |
-| `/investimentos` | Carteira | Sim |
-| `/orcamento-familiar` | Orcamento | Sim |
-| `/analise-gastos` | Graficos por categoria | Sim |
-| `/familia` | Divisao gastos familia | Sim |
-| `/relatorios/irpf` | Relatorio IRPF | Sim |
-| `/relatorios/doacoes` | Doacoes do exercicio | Sim |
-| `/relatorios/gastos-por-pessoa` | Gastos por pessoa | Sim |
-| `/minha-conta` | Perfil + Audit Log | Sim |
-| `/privacidade` | Politica LGPD | Sim |
+| Decisão | Motivo |
+|---|---|
+| Só TanStack Query, sem store de dados | A cópia em Zustand causou relatório zerado, backup vazio e lançamento que não gravava (scorecard de 14/11/2026) |
+| Supabase direto, sem API própria | Um a menos para manter; RLS resolve o isolamento |
+| `natus_registros` em JSON | Dez módulos pessoais sem consulta cruzada não justificam dez tabelas |
+| Sem purga automática | O histórico é do usuário e serve ao IRPF; apagar sozinho era o maior risco de perda de dado |
+| Leitura de extrato no navegador | O arquivo do banco não precisa sair do aparelho |
+| Rotas lazy + chunks manuais | Pacote inicial menor; gráficos só carregam onde são usados |

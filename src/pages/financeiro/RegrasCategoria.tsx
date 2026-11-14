@@ -26,6 +26,8 @@ import {
 } from "@/lib/auto-categorizacao";
 import { CATEGORIAS } from "@/lib/schemas";
 import { toast } from "sonner";
+import { mensagemAmigavel } from "@/lib/erros";
+import { TOAST_FALHA_GRAVAR } from "@/lib/query-client";
 
 function defaultValues(): RegraCategoriaForm {
   return {
@@ -90,13 +92,13 @@ export default function RegrasCategoria() {
       }
       setDialogAberto(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível salvar a regra");
+      toast.error(mensagemAmigavel(e, "Não foi possível salvar a regra"), { id: TOAST_FALHA_GRAVAR });
     }
   }
 
   /** Mostra o erro de uma gravação que falhou (a tela não muda sozinha: os dados vêm do banco). */
   function avisar(acao: Promise<unknown>) {
-    acao.catch((e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar"));
+    acao.catch((e) => toast.error(mensagemAmigavel(e, "Não foi possível salvar"), { id: TOAST_FALHA_GRAVAR }));
   }
 
   async function aplicar() {
@@ -105,19 +107,23 @@ export default function RegrasCategoria() {
       if (n === 0) toast.info("Nada para recategorizar");
       else toast.success(`${n} transação(ões) recategorizada(s)`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível recategorizar");
+      toast.error(mensagemAmigavel(e, "Não foi possível recategorizar"), { id: TOAST_FALHA_GRAVAR });
     }
   }
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-foreground">Regras de categoria</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Categorize suas transações automaticamente por palavra-chave</p>
+      </div>
       <HeroCard
         variant="violet-purple"
         label="Auto-categorização"
         value={
           <>
             {regras.length} regra{regras.length === 1 ? "" : "s"}
-            <span className="ml-3 text-base font-medium text-white/85">
+            <span className="ml-3 text-base font-medium text-primary-foreground/85">
               ({totalAtivas} ativa{totalAtivas === 1 ? "" : "s"})
             </span>
           </>
@@ -132,7 +138,7 @@ export default function RegrasCategoria() {
               <Button
                 size="sm"
                 onClick={aplicar}
-                className="bg-white/20 hover:bg-white/30 text-white border-white/10"
+                className="bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground border-primary-foreground/10"
               >
                 <Sparkles className="mr-1.5 h-4 w-4" />
                 Aplicar {sugestoes.length}
@@ -141,7 +147,7 @@ export default function RegrasCategoria() {
             <Button
               size="sm"
               onClick={abrirNova}
-              className="bg-white/20 hover:bg-white/30 text-white border-white/10"
+              className="bg-primary-foreground/20 hover:bg-primary-foreground/30 text-primary-foreground border-primary-foreground/10"
             >
               <Plus className="mr-1.5 h-4 w-4" />
               Nova regra
@@ -188,7 +194,7 @@ export default function RegrasCategoria() {
                     </td>
                     <td className="p-3 font-mono text-xs">{r.prioridade}</td>
                     <td className="p-3">
-                      <span className="inline-flex items-center gap-1 text-emerald-600">
+                      <span className="inline-flex items-center gap-1 text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {r.acertos}
                       </span>
@@ -212,9 +218,9 @@ export default function RegrasCategoria() {
       )}
 
       {sugestoes.length > 0 && (
-        <div className="rounded-xl border bg-amber-50 dark:bg-amber-950/20 p-4">
+        <div className="rounded-xl border bg-warning/10 p-4">
           <h3 className="font-semibold mb-2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-600" />
+            <Sparkles className="h-4 w-4 text-warning" />
             {sugestoes.length} transação(ões) podem ser recategorizadas
           </h3>
           <p className="text-sm text-muted-foreground mb-3">

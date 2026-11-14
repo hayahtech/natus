@@ -189,8 +189,8 @@ export default function MinhaConta() {
                   <span
                     className={[
                       "shrink-0 rounded px-1.5 py-0.5 text-xs font-medium",
-                      entry.operacao === "INSERT" && "bg-green-500/10 text-green-600",
-                      entry.operacao === "UPDATE" && "bg-blue-500/10 text-blue-600",
+                      entry.operacao === "INSERT" && "bg-success/10 text-success",
+                      entry.operacao === "UPDATE" && "bg-info/10 text-info",
                       entry.operacao === "DELETE" && "bg-destructive/10 text-destructive",
                     ]
                       .filter(Boolean)
@@ -279,7 +279,7 @@ export default function MinhaConta() {
             <div className="flex gap-2">
               <input
                 type="text"
-                value={deleteInput}
+                aria-label="Digite EXCLUIR para confirmar" value={deleteInput}
                 onChange={(e) => setDeleteInput(e.target.value)}
                 placeholder="EXCLUIR"
                 disabled={deleting}

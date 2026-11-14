@@ -35,8 +35,8 @@ const ICON_CLASS: Record<Variant, string> = {
 };
 
 const CHANGE_CLASS: Record<string, string> = {
-  positive: 'text-emerald-600',
-  negative: 'text-rose-600',
+  positive: 'text-success',
+  negative: 'text-destructive',
 };
 
 export function StatCard({

@@ -3,13 +3,12 @@ import { useTransacoes } from "@/hooks/useTransacoes";
 import type { Transacao } from "@/types/financeiro";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Heart, Download, FileText, CheckCircle2 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
@@ -38,7 +37,7 @@ function doacoesDe(txs: Transacao[]): Donation[] {
 }
 
 const TYPE_LABELS: Record<string, string> = { dinheiro: "Dinheiro", dizimo: "Dízimo", oferta: "Oferta", bens: "Bens", patrocinio: "Patrocínio", outro: "Outro" };
-const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)"];
+const PIE_COLORS = ["hsl(var(--chart-4))", "hsl(var(--chart-1))", "hsl(var(--chart-3))", "hsl(var(--destructive))", "hsl(var(--chart-2))", "hsl(var(--info))"];
 
 export default function DoacoesExercicio() {
   const { isEmpresarial } = useProfile();
@@ -80,7 +79,7 @@ export default function DoacoesExercicio() {
         </div>
         <div className="flex items-center gap-3">
           <Select value={year} onValueChange={setYear}>
-            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Ano do exercício" className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="2026">2026</SelectItem>
               <SelectItem value="2025">2025</SelectItem>
@@ -151,7 +150,7 @@ export default function DoacoesExercicio() {
       {/* Filter */}
       <div className="flex items-center gap-3">
         <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="Tipo" /></SelectTrigger>
+          <SelectTrigger aria-label="Filtrar por tipo" className="w-48"><SelectValue placeholder="Tipo" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos os tipos</SelectItem>
             {Object.entries(TYPE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
@@ -162,7 +161,30 @@ export default function DoacoesExercicio() {
       {/* Table */}
       <Card>
         <CardContent className="pt-4">
-          <Table>
+          <ul className="md:hidden space-y-2">
+            {filtered.map(d => (
+              <li key={d.id} className="rounded-lg border border-border/70 bg-card p-3 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground break-words">{d.beneficiary}</p>
+                    {d.cnpj && <p className="text-xs text-muted-foreground font-mono">{d.cnpj}</p>}
+                    <p className="text-xs text-muted-foreground">{format(parseISO(d.date), "dd/MM/yyyy")}</p>
+                  </div>
+                  <p className="font-medium whitespace-nowrap font-mono-numbers">{fmt(d.amount)}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge variant="outline" className="text-xs">{TYPE_LABELS[d.type]}</Badge>
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    Dedutível: {d.deductible ? <CheckCircle2 className="h-4 w-4 text-primary" aria-label="Sim" /> : <span>—</span>}
+                  </span>
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    Comprovante: {d.hasReceipt ? <FileText className="h-4 w-4 text-primary" aria-label="Sim" /> : <span className="text-destructive">Sem</span>}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Data</TableHead>

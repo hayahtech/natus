@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto } from "@/lib/format";
 import type { RankedInvestment } from "../hooks/useInvestmentMetrics";
 import { fmtPct } from "../types";
 
@@ -26,6 +26,7 @@ interface Props {
 export function RentabilidadeTab({ ranked, totalCurrent, monthlyAporte }: Props) {
   const projData = (() => {
     const arr: { month: string; valor: number }[] = [];
+    // Valores em centavos; dentro do laço roda em número comum e só o que sai (arredondado) é guardado.
     let balance = totalCurrent;
     const monthlyRate = Math.pow(1.1, 1 / 12) - 1;
     for (let i = 0; i <= 60; i += 6) {
@@ -130,7 +131,7 @@ export function RentabilidadeTab({ ranked, totalCurrent, monthlyAporte }: Props)
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
               <YAxis
-                tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                tickFormatter={(v: number) => fmtCompacto(v)}
                 fontSize={11}
                 stroke="hsl(var(--muted-foreground))"
               />

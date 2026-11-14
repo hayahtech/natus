@@ -1,4 +1,6 @@
-// Tipos de domínio do Natus. Os dados vêm sempre do banco (TanStack Query) — não há cópia em store.
+// Tipos de domínio do Natus. Todo campo de dinheiro (valor, saldo, valorAlvo, valorAtual,
+// aporteMensal) é inteiro em CENTAVOS — ver src/lib/dinheiro.ts.
+// Os dados vêm sempre do banco (TanStack Query) — não há cópia em store.
 
 export type TipoTx = "receita" | "despesa" | "transferencia";
 

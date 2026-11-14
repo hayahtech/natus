@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { OperacaoBolsaForm } from "@/lib/schemas";
+import { fmt } from "@/lib/format";
 
 interface Props {
   operacoes: OperacaoBolsaForm[];
@@ -51,7 +52,7 @@ export default function VisualizadorNotaCorretagem({
         </div>
         <div className="text-right">
           <p className="text-sm font-semibold text-foreground">
-            R$ {valorTotalOperacoes.toFixed(2).replace(".", ",")}
+            {fmt(valorTotalOperacoes)}
           </p>
           {expandido ? (
             <ChevronUp className="h-4 w-4 text-muted-foreground ml-auto" />
@@ -100,26 +101,27 @@ export default function VisualizadorNotaCorretagem({
                         <td className="py-2 px-2 font-semibold text-foreground">{op.ativo}</td>
                         <td className="py-2 px-2 text-center">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            op.tipo === "compra" ? "bg-blue-500/20 text-blue-600" : "bg-red-500/20 text-red-600"
+                            op.tipo === "compra" ? "bg-info/15 text-info" : "bg-destructive/15 text-destructive"
                           }`}>
                             {op.tipo === "compra" ? "C" : "V"}
                           </span>
                         </td>
                         <td className="py-2 px-2 text-right font-mono">{op.quantidade.toFixed(0)}</td>
                         <td className="py-2 px-2 text-right font-mono text-muted-foreground">
-                          R$ {op.preco.toFixed(2).replace(".", ",")}
+                          {fmt(op.preco)}
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-semibold">
-                          R$ {op.valor.toFixed(2).replace(".", ",")}
+                          {fmt(op.valor)}
                         </td>
                         <td className="py-2 px-2 text-right font-mono text-muted-foreground">
-                          {(op.taxa || 0) > 0 ? `R$ ${op.taxa.toFixed(2).replace(".", ",")}` : "-"}
+                          {(op.taxa || 0) > 0 ? fmt(op.taxa) : "-"}
                         </td>
                         <td className="py-2 px-2 text-center">
                           <button
                             onClick={() => remover(idx)}
                             className="text-muted-foreground hover:text-destructive transition-colors"
                             title="Remover"
+                            aria-label="Remover operação"
                           >
                             <Trash2 className="h-3 w-3" />
                           </button>
@@ -139,7 +141,7 @@ export default function VisualizadorNotaCorretagem({
                 <div className="text-right">
                   <p className="text-muted-foreground">Valor Total</p>
                   <p className="font-semibold text-foreground">
-                    R$ {valorTotalOperacoes.toFixed(2).replace(".", ",")}
+                    {fmt(valorTotalOperacoes)}
                   </p>
                 </div>
                 {taxaTotal > 0 && (
@@ -147,13 +149,13 @@ export default function VisualizadorNotaCorretagem({
                     <div>
                       <p className="text-muted-foreground">Total de Taxas</p>
                       <p className="font-semibold text-destructive">
-                        R$ {taxaTotal.toFixed(2).replace(".", ",")}
+                        {fmt(taxaTotal)}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="text-muted-foreground">Valor Líquido</p>
                       <p className="font-semibold text-foreground">
-                        R$ {(valorTotalOperacoes - taxaTotal).toFixed(2).replace(".", ",")}
+                        {fmt(valorTotalOperacoes - taxaTotal)}
                       </p>
                     </div>
                   </>

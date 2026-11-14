@@ -1,4 +1,5 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto } from "@/lib/format";
+import { arredondar, porcentagemDe } from "@/lib/dinheiro";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { blocoDe, ehAssinatura, ICONE_BLOCO } from "@/lib/categorias";
 import { anoMes, ultimosMeses } from "@/lib/painel";
@@ -6,24 +7,22 @@ import type { Transacao } from "@/types/financeiro";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { TrendingUp, TrendingDown, Minus, Lightbulb, Calculator, PieChart as PieIcon, ArrowDown, ArrowUp, BarChart3 } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Lightbulb, ArrowDown, ArrowUp, BarChart3 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
-import { Treemap, ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
+import { Treemap, ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 
 
 interface SpendingCategory {
   name: string;
   group: "necessidades" | "desejos" | "poupanca";
   icon: string;
-  months: Record<string, number>; // "2026-03": 1500
+  months: Record<string, number>; // centavos — "2026-03": 150000
 }
 
 /** Padrões de nome para os cartões temáticos (categorias são nomeadas pelo usuário). */
@@ -62,8 +61,10 @@ function montarGastos(txs: Transacao[], hoje: Date) {
   return { spendingData: [...mapa.values()], allMonths, monthLabels, subscriptions };
 }
 
-const groupColors: Record<string, string> = { necessidades: "149 62% 26%", desejos: "213 78% 37%", poupanca: "37 100% 50%" };
-const catColors = ["149 62% 30%", "213 78% 40%", "37 100% 50%", "270 60% 50%", "330 70% 50%", "180 60% 35%", "0 72% 50%", "45 90% 50%", "200 70% 40%", "160 50% 40%", "280 50% 60%", "20 80% 50%", "100 50% 40%", "240 60% 50%", "350 60% 50%", "60 70% 40%", "120 40% 35%", "300 50% 45%"];
+/** Preço médio de uma refeição por delivery, em centavos (R$ 35). */
+const PRECO_REFEICAO = 3500;
+
+const catColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--info)", "var(--warning)", "var(--success)", "var(--destructive)", "var(--muted-foreground)"];
 
 // eslint-disable-next-line react-refresh/only-export-components -- exportado só para o teste de regressão
 export function CustomTreemapContent(props: any) {
@@ -77,8 +78,8 @@ export function CustomTreemapContent(props: any) {
       <rect x={x} y={y} width={width} height={height} fill={props.fill} rx={4} stroke="hsl(var(--background))" strokeWidth={2} />
       {width > 60 && height > 40 && (
         <>
-          <text x={x + width / 2} y={y + height / 2 - 6} textAnchor="middle" fill="white" fontSize={width > 100 ? 12 : 10} fontWeight="600">{name}</text>
-          <text x={x + width / 2} y={y + height / 2 + 10} textAnchor="middle" fill="rgba(255,255,255,0.8)" fontSize={10}>{fmt(size)}</text>
+          <text x={x + width / 2} y={y + height / 2 - 6} textAnchor="middle" fill="hsl(var(--primary-foreground))" fontSize={width > 100 ? 12 : 10} fontWeight="600">{name}</text>
+          <text x={x + width / 2} y={y + height / 2 + 10} textAnchor="middle" fill="hsl(var(--primary-foreground) / 0.8)" fontSize={10}>{fmt(size)}</text>
         </>
       )}
     </g>
@@ -92,7 +93,7 @@ export default function AnaliseGastos() {
   const [period, setPeriod] = useState(() => anoMes(new Date()));
   const [compareWith, setCompareWith] = useState(() => { const d = new Date(); return anoMes(new Date(d.getFullYear(), d.getMonth() - 1, 1)); });
   const [savingsEscolhida, setSavingsCategory] = useState<string | null>(null);
-  const [savingsAmount, setSavingsAmount] = useState([200]);
+  const [savingsAmount, setSavingsAmount] = useState([20000]); // centavos (R$ 200)
 
   if (isEmpresarial) {
     return (
@@ -106,8 +107,8 @@ export default function AnaliseGastos() {
 
   const getMonthTotal = (month: string) => spendingData.reduce((s, c) => s + (c.months[month] || 0), 0);
   const currentTotal = getMonthTotal(period);
-  const avgTotal = allMonths.reduce((s, m) => s + getMonthTotal(m), 0) / allMonths.length;
-  const dailyAvg = currentTotal / 30;
+  const avgTotal = arredondar(allMonths.reduce((s, m) => s + getMonthTotal(m), 0) / allMonths.length);
+  const dailyAvg = arredondar(currentTotal / 30);
 
   // Treemap data
   const treemapData = spendingData
@@ -119,7 +120,7 @@ export default function AnaliseGastos() {
   const trendData = allMonths.map(m => {
     const total = spendingData.filter(c => c.group !== "poupanca").reduce((s, c) => s + (c.months[m] || 0), 0);
     const avg = allMonths.reduce((s, mm) => s + spendingData.filter(c => c.group !== "poupanca").reduce((ss, c) => ss + (c.months[mm] || 0), 0), 0) / allMonths.length;
-    return { month: monthLabels[m], total, media: Math.round(avg), aboveAvg: total > avg };
+    return { month: monthLabels[m], total, media: arredondar(avg), aboveAvg: total > avg };
   });
 
   // Soma das categorias cujo nome casa com o padrão: o usuário nomeia as próprias categorias,
@@ -127,7 +128,7 @@ export default function AnaliseGastos() {
   const somaCat = (padrao: RegExp, mes: string) =>
     spendingData.filter(c => padrao.test(c.name)).reduce((s, c) => s + (c.months[mes] || 0), 0);
   const mediaCat = (padrao: RegExp, meses: string[]) =>
-    meses.length ? meses.reduce((s, m) => s + somaCat(padrao, m), 0) / meses.length : 0;
+    meses.length ? arredondar(meses.reduce((s, m) => s + somaCat(padrao, m), 0) / meses.length) : 0;
 
   // Food breakdown
   const foodData = [
@@ -135,7 +136,7 @@ export default function AnaliseGastos() {
     { name: "Restaurante", value: somaCat(CAT.restaurante, period) },
     { name: "Delivery", value: somaCat(CAT.delivery, period) },
   ];
-  const deliveryMeals = Math.round((foodData[2].value || 0) / 35);
+  const deliveryMeals = Math.round((foodData[2].value || 0) / PRECO_REFEICAO);
 
   // Transport
   const transportData = [
@@ -173,7 +174,7 @@ export default function AnaliseGastos() {
     ? savingsEscolhida : elegiveis[0]?.name ?? "";
   const savingsMonthly = savingsAmount[0];
   const savingsYearly = savingsMonthly * 12;
-  const savings5yr = (() => { let b = 0; const r = Math.pow(1.10, 1/12) - 1; for (let i = 0; i < 60; i++) b = b * (1 + r) + savingsMonthly; return b; })();
+  const savings5yr = (() => { let b = 0; const r = Math.pow(1.10, 1/12) - 1; for (let i = 0; i < 60; i++) b = b * (1 + r) + savingsMonthly; return arredondar(b); })();
 
   // Delivery avg last 3
   const deliveryAvg3 = mediaCat(CAT.delivery, allMonths.slice(-3));
@@ -186,7 +187,7 @@ export default function AnaliseGastos() {
           <p className="text-muted-foreground">Entenda para onde vai seu dinheiro</p>
         </div>
         <Select value={period} onValueChange={setPeriod}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Mês de referência" className="w-36"><SelectValue /></SelectTrigger>
           <SelectContent>{allMonths.map(m => <SelectItem key={m} value={m}>{monthLabels[m]}</SelectItem>)}</SelectContent>
         </Select>
       </div>
@@ -225,7 +226,7 @@ export default function AnaliseGastos() {
               <LineChart data={trendData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
+                <YAxis tickFormatter={v => fmtCompacto(v)} width={72} fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip formatter={(v: number) => fmt(v)} />
                 <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={({ cx, cy, payload, index }: any) => (
                   <circle key={index} cx={cx} cy={cy} r={5} fill={payload.aboveAvg ? "hsl(var(--destructive))" : "hsl(var(--primary))"} stroke="hsl(var(--background))" strokeWidth={2} />
@@ -246,7 +247,7 @@ export default function AnaliseGastos() {
           <CardContent>
             <ResponsiveContainer width="100%" height={120}>
               <PieChart><Pie data={foodData} dataKey="value" cx="50%" cy="50%" outerRadius={45} innerRadius={25} label={false}>
-                <Cell fill="hsl(149 62% 26%)" /><Cell fill="hsl(213 78% 37%)" /><Cell fill="hsl(37 100% 50%)" />
+                <Cell fill="hsl(var(--chart-4))" /><Cell fill="hsl(var(--chart-1))" /><Cell fill="hsl(var(--chart-3))" />
               </Pie><Tooltip formatter={(v: number) => fmt(v)} /></PieChart>
             </ResponsiveContainer>
             <div className="space-y-1 text-xs">
@@ -314,12 +315,30 @@ export default function AnaliseGastos() {
         <CardHeader className="flex-row items-center justify-between">
           <div><CardTitle className="text-base">Comparativo Mensal</CardTitle><CardDescription>{monthLabels[period]} vs {monthLabels[compareWith]}</CardDescription></div>
           <Select value={compareWith} onValueChange={setCompareWith}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Mês de comparação" className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent>{allMonths.filter(m => m !== period).map(m => <SelectItem key={m} value={m}>{monthLabels[m]}</SelectItem>)}</SelectContent>
           </Select>
         </CardHeader>
         <CardContent>
-          <Table>
+          <ul className="md:hidden space-y-2">
+            {comparisonData.map(c => (
+              <li key={c.name} className="rounded-lg border border-border/70 bg-card p-3 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-medium text-foreground">{c.icon} {c.name}</p>
+                  <span className="flex items-center gap-1">
+                    {c.diff > 0 ? <ArrowUp className="h-4 w-4 text-destructive" /> : c.diff < 0 ? <ArrowDown className="h-4 w-4 text-primary" /> : <Minus className="h-4 w-4 text-muted-foreground" />}
+                    <span className={cn("text-sm font-medium font-mono-numbers", c.diff > 0 ? "text-destructive" : c.diff < 0 ? "text-primary" : "text-muted-foreground")}>{c.diffPct > 0 ? "+" : ""}{c.diffPct.toFixed(0)}%</span>
+                  </span>
+                </div>
+                <dl className="grid grid-cols-3 gap-2 text-xs">
+                  <div><dt className="text-muted-foreground">{monthLabels[period]}</dt><dd className="font-mono-numbers">{fmt(c.current)}</dd></div>
+                  <div><dt className="text-muted-foreground">{monthLabels[compareWith]}</dt><dd className="font-mono-numbers text-muted-foreground">{fmt(c.previous)}</dd></div>
+                  <div><dt className="text-muted-foreground">Diferença</dt><dd className={cn("font-medium font-mono-numbers", c.diff > 0 ? "text-destructive" : c.diff < 0 ? "text-primary" : "text-muted-foreground")}>{c.diff > 0 ? "+" : ""}{fmt(c.diff)}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <Table className="hidden md:table">
             <TableHeader><TableRow>
               <TableHead>Categoria</TableHead><TableHead className="text-right">{monthLabels[period]}</TableHead>
               <TableHead className="text-right">{monthLabels[compareWith]}</TableHead><TableHead className="text-right">Diferença</TableHead><TableHead className="text-right">%</TableHead><TableHead className="w-8"></TableHead>
@@ -359,10 +378,10 @@ export default function AnaliseGastos() {
         <CardHeader><CardTitle className="text-base">💡 Oportunidades de Economia</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="p-3 rounded-lg bg-muted/50">
-            <p className="text-sm text-foreground">Suas assinaturas somam <span className="font-semibold">{fmt(totalSubs)}/mês</span>. Cancelando 2 que você usa menos, economizaria ~<span className="font-semibold text-primary">{fmt(totalSubs * 0.25)}/mês = {fmt(totalSubs * 0.25 * 12)}/ano</span></p>
+            <p className="text-sm text-foreground">Suas assinaturas somam <span className="font-semibold">{fmt(totalSubs)}/mês</span>. Cancelando 2 que você usa menos, economizaria ~<span className="font-semibold text-primary">{fmt(porcentagemDe(totalSubs, 25))}/mês = {fmt(porcentagemDe(totalSubs, 25) * 12)}/ano</span></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50">
-            <p className="text-sm text-foreground">Você gasta em média <span className="font-semibold">{fmt(deliveryAvg3)}/mês</span> em delivery (~{Math.round(deliveryAvg3 / 35)} refeições). Reduzindo para 2x por semana, economizaria ~<span className="font-semibold text-primary">{fmt(deliveryAvg3 * 0.4)}/mês</span></p>
+            <p className="text-sm text-foreground">Você gasta em média <span className="font-semibold">{fmt(deliveryAvg3)}/mês</span> em delivery (~{Math.round(deliveryAvg3 / PRECO_REFEICAO)} refeições). Reduzindo para 2x por semana, economizaria ~<span className="font-semibold text-primary">{fmt(porcentagemDe(deliveryAvg3, 40))}/mês</span></p>
           </div>
           {(() => {
             const lazerCurrent = somaCat(CAT.lazer, period);
@@ -391,7 +410,7 @@ export default function AnaliseGastos() {
             </div>
             <div>
               <div className="flex justify-between"><Label>Economia mensal</Label><span className="text-sm font-medium text-foreground">{fmt(savingsMonthly)}</span></div>
-              <Slider min={50} max={Math.max(spendingData.find(c => c.name === savingsCategory)?.months[period] || 500, 500)} step={50} value={savingsAmount} onValueChange={setSavingsAmount} className="mt-2" />
+              <Slider min={5000} max={Math.max(spendingData.find(c => c.name === savingsCategory)?.months[period] || 50000, 50000)} step={5000} value={savingsAmount} onValueChange={setSavingsAmount} className="mt-2" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

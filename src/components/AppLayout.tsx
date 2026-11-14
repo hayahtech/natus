@@ -1,16 +1,16 @@
-import { Outlet, useLocation, Navigate } from "react-router-dom";
+import { Outlet, useLocation, Navigate, Link } from "react-router-dom";
 import { SeletorPessoa } from "@/components/Pessoa";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import {
   Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink,
   BreadcrumbSeparator, BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 
-const breadcrumbMap: Record<string, { parent?: { label: string; href: string }; label: string }> = {
+const breadcrumbMap: Record<string, { parent?: { label: string; href?: string }; label: string }> = {
   "/": { label: "Dashboard" },
   "/orcamento-familiar": { label: "Orçamento Familiar" },
   "/metas": { label: "Metas Financeiras" },
@@ -22,12 +22,15 @@ const breadcrumbMap: Record<string, { parent?: { label: string; href: string }; 
   "/protecao-garantias": { label: "Proteção & Garantias" },
   "/saude-financeira": { label: "Saúde Financeira" },
   "/familia": { label: "Família" },
-  "/relatorios/doacoes": { parent: { label: "Relatórios", href: "#" }, label: "Doações do Exercício" },
-  "/relatorios/gastos-por-pessoa": { parent: { label: "Relatórios", href: "#" }, label: "Gastos por Pessoa" },
+  "/recorrentes": { label: "Recorrentes" },
+  "/regras-categoria": { label: "Auto-categorização" },
+  "/relatorios/irpf": { parent: { label: "Relatórios" }, label: "IRPF" },
+  "/relatorios/doacoes": { parent: { label: "Relatórios" }, label: "Doações do Exercício" },
+  "/relatorios/gastos-por-pessoa": { parent: { label: "Relatórios" }, label: "Gastos por Pessoa" },
   "/movimentacoes": { label: "Movimentações" },
   "/contas": { label: "Contas Bancárias" },
-  "/importar-extrato": { parent: { label: "Financeiro", href: "#" }, label: "Importar Extrato" },
-  "/dividas": { parent: { label: "Financeiro", href: "#" }, label: "Dívidas" },
+  "/importar-extrato": { parent: { label: "Financeiro" }, label: "Importar Extrato" },
+  "/dividas": { parent: { label: "Financeiro" }, label: "Dívidas" },
   "/minha-conta": { label: "Minha Conta" },
 };
 
@@ -37,13 +40,22 @@ export function AppLayout() {
   const { user, loading } = useAuth();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    onChange();
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    document.title = crumb ? `${crumb.label} · Natus` : "Natus";
+  }, [crumb]);
+
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      setIsFullscreen(true);
+      document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      document.exitFullscreen?.().catch(() => {});
     }
   }, []);
 
@@ -75,13 +87,21 @@ export function AppLayout() {
                 <Breadcrumb>
                   <BreadcrumbList>
                     <BreadcrumbItem>
-                      <BreadcrumbLink href="/">Início</BreadcrumbLink>
+                      <BreadcrumbLink asChild>
+                        <Link to="/">Início</Link>
+                      </BreadcrumbLink>
                     </BreadcrumbItem>
                     {crumb.parent && (
                       <>
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
-                          <BreadcrumbLink href={crumb.parent.href}>{crumb.parent.label}</BreadcrumbLink>
+                          {crumb.parent.href ? (
+                            <BreadcrumbLink asChild>
+                              <Link to={crumb.parent.href}>{crumb.parent.label}</Link>
+                            </BreadcrumbLink>
+                          ) : (
+                            <span className="text-muted-foreground">{crumb.parent.label}</span>
+                          )}
                         </BreadcrumbItem>
                       </>
                     )}
@@ -99,6 +119,7 @@ export function AppLayout() {
             <button
               onClick={toggleFullscreen}
               title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              aria-label={isFullscreen ? "Sair da tela cheia" : "Entrar em tela cheia"}
               className="ml-2 w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
             >
               {isFullscreen

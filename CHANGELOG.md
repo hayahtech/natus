@@ -4,6 +4,35 @@ Todas as mudancas notaveis do projeto Natus.
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.0] — 2026-11-14
+
+Lote do primeiro scorecard (nota 6,0). Detalhe em `SCORECARD.md`.
+
+### Corrigido
+
+- **Purga automática removida**: transações com mais de 5 anos eram apagadas a cada login, sem perguntar.
+- **Recorrentes** e **auto-categorização** gravavam só na memória; agora gravam no banco.
+- **IRPF**, **backup** e **exclusão de dados** liam cópia em memória (vazia em acesso direto); agora leem o banco.
+- **Exclusão de dados** apaga tudo do Natus numa transação (`natus_excluir_conta`), não só três tabelas.
+- **Importar Extrato** era simulação; agora lê OFX e CSV de verdade, sem duplicar o que já existe.
+- Contraste de `primary`, `destructive` e `muted-foreground` nos dois modos; página 404 em português;
+  breadcrumb, título da aba, manifesto PWA e caminhos de artefato do CI.
+
+### Mudado
+
+- **Dinheiro em centavos inteiros** em todo o app (`src/lib/dinheiro.ts`); o banco segue em `numeric(14,2)`.
+- **Zustand removido**: TanStack Query é a única fonte de verdade.
+- Regras de recorrência, regras de categoria, cenários de aposentadoria e orçamento saem do aparelho
+  e vão para `natus_registros`.
+- Zod 4, Vitest 5; vulnerabilidades de dependência de 37 para 15, nenhuma alta ou crítica.
+- Cores cruas do Tailwind trocadas por tokens; token `success`, `warning` e `info` criados.
+
+### Banco
+
+- Baseline dos triggers de rate limit que só existiam em produção.
+- `natus_transacoes_rate_limit`: 30 → 1000 inserções por minuto (importação em lote).
+- `natus_rate_limits`: privilégios de `anon` e `authenticated` revogados.
+
 ## [0.1.0] — 2026-05-24
 
 ### Adicionado

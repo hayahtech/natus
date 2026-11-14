@@ -2,7 +2,7 @@ import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, ReferenceLine,
 } from "recharts";
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto } from "@/lib/format";
 import { getMonthName } from "@/lib/format";
 
 interface PontoHistorico {
@@ -66,9 +66,9 @@ export function GraficoPrevisao({ historico, mesesPrevisao = 3, height = 280 }: 
           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
           <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
           <YAxis
-            tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`}
+            tickFormatter={(v) => fmtCompacto(v)}
             tick={{ fontSize: 11 }}
-            width={52}
+            width={68}
           />
           <Tooltip
             formatter={(value: number, name: string) => [

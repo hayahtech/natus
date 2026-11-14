@@ -17,7 +17,9 @@ supabase/
     ├── 20260921131500_fix_policy_roles_public_to_authenticated.sql # policies estavam em roles:{public}, corrigido para {authenticated}
     ├── 20261031120000_natus_registros.sql   # investimentos, consorcios e familia (JSON por item)
     ├── 20261031150000_natus_pessoa_dono.sql # pessoa_id (dono) em transacoes/contas/metas + trigger de validacao
-    └── 20261031160000_natus_registros_mais_tipos.sql # tipos divida, compra_planejada, garantia, seguro, documento
+    ├── 20261031160000_natus_registros_mais_tipos.sql # tipos divida, compra_planejada, garantia, seguro, documento
+    ├── 20261114000000_baseline_rate_limits.sql # BASELINE: natus_rate_limits + 4 funcoes + 3 triggers que so existiam em producao (nao foi executada la)
+    └── 20261114010000_lote_scorecard.sql      # novos tipos de registro, limite de insercao 30->1000/min, revoke em natus_rate_limits, natus_excluir_conta()
 ```
 
 ## Auditoria de RLS
@@ -26,15 +28,15 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 
 | Tabela | RLS | FORCE RLS | SELECT | INSERT | UPDATE | DELETE | Observacao |
 |--------|-----|-----------|--------|--------|--------|--------|------------|
-| `natus_contas` | ✅ | ✅ | dono | dono | dono | dono | — |
-| `natus_transacoes` | ✅ | ✅ | dono | dono | dono | dono | — |
-| `natus_metas_financeiras` | ✅ | ✅ | dono | dono | dono | dono | — |
-| `natus_aportes_meta` | ✅ | ✅ | dono | dono* | dono | dono | INSERT valida dono da meta |
-| `natus_registros` | ✅ | ✅ | dono | dono | dono | dono | Itens em `dados jsonb`, separados por `tipo` (investimento, consorcio, familia_*, divida, compra_planejada, garantia, seguro, documento); `user_id` default `auth.uid()` |
+| `natus_contas` | ✅ | — | dono | dono | dono | dono | — |
+| `natus_transacoes` | ✅ | — | dono | dono | dono | dono | — |
+| `natus_metas_financeiras` | ✅ | — | dono | dono | dono | dono | — |
+| `natus_aportes_meta` | ✅ | — | dono | dono* | dono | dono | INSERT valida dono da meta |
+| `natus_registros` | ✅ | ✅ | dono | dono | dono | dono | Itens em `dados jsonb`, separados por `tipo` (investimento, consorcio, familia_*, divida, compra_planejada, garantia, seguro, documento, recorrente, regra_categoria, cenario_aposentadoria, orcamento); dinheiro dentro de `dados` e inteiro em centavos; `user_id` default `auth.uid()` |
 | `natus_audit_log` | ✅ | ✅ | dono | trigger | — | — | Somente leitura pelo usuario |
 | `natus_auth_rate_limit` | — | — | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
 
-`FORCE ROW LEVEL SECURITY` impede bypass por roles privilegiadas.
+`FORCE ROW LEVEL SECURITY` impede bypass pelo dono da tabela. Conferido no banco em 14/11/2026: so `natus_registros` e `natus_audit_log` tem FORCE; nas outras quatro a coluna acima dizia ✅ e estava errada. A RLS comum esta ligada em todas e e ela que isola `authenticated`; ligar FORCE nas quatro e melhoria pendente, nao falha aberta.
 
 ## Modo casal (um login, varias pessoas)
 
@@ -48,9 +50,10 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | Funcao | Tipo | Quem chama | Descricao |
 |--------|------|------------|-----------|
 | `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar |
-| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. ⚠️ **nao versionada aqui — nao sobrescrever** |
+| `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. Versionada no baseline de 14/11/2026. ⚠️ **nao mudar a assinatura nem o retorno** |
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
 | `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 5 anos (LGPD Art. 16) |
+| `natus_excluir_conta()` | SECURITY DEFINER | authenticated | Apaga TODOS os dados `natus_*` do usuario logado numa transacao (LGPD Art. 18, VI). Nao apaga `auth.users`: o login e compartilhado com os outros apps do banco |
 
 ## Triggers
 
@@ -59,11 +62,11 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | `trg_audit_natus_transacoes` | natus_transacoes | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
 | `trg_audit_natus_contas` | natus_contas | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
 | `trg_audit_natus_metas` | natus_metas_financeiras | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
-| `trg_natus_contas_rate_limit` | natus_contas | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
-| `trg_natus_metas_rate_limit` | natus_metas_financeiras | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
-| `trg_natus_transacoes_rate_limit` | natus_transacoes | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ❌ so no banco |
+| `trg_natus_contas_rate_limit` | natus_contas | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
+| `trg_natus_metas_rate_limit` | natus_metas_financeiras | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
+| `trg_natus_transacoes_rate_limit` | natus_transacoes | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 
-⚠️ As tres ultimas linhas (e a tabela `natus_rate_limits`, plural) existem **apenas no banco**, criadas pelo painel. Nao ha migration para elas. Em ambiente novo o app quebra sem esses triggers, porque sao eles que preenchem `user_id`.
+As tres ultimas linhas (e a tabela `natus_rate_limits`, plural) foram criadas pelo painel e ficaram sem migration ate 14/11/2026, quando entraram no baseline `20261114000000`. Sao esses triggers que preenchem `user_id`: sem eles o app nao grava. Limites: 5 contas, 10 metas e 1000 transacoes por minuto por usuario.
 
 ## Como aplicar
 
@@ -138,6 +141,8 @@ where p.proname = 'natus_audit_trigger' and not t.tgisinternal;
 
 ## Proximos passos
 
+- [ ] Ligar `FORCE ROW LEVEL SECURITY` em contas, transacoes, metas e aportes
+- [ ] Revogar EXECUTE de `natus_registros_touch()` e `natus_validar_pessoa()` para anon/authenticated (funcoes de trigger, o grant e inutil)
 - [ ] Conectar Supabase MCP com token para automatizar `get_advisors` no CI
 - [ ] Job semanal para detectar tabelas novas sem RLS (alerta via webhook)
 - [ ] Migration para `natus_notificacoes` (push notifications PWA)

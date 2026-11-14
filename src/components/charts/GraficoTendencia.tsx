@@ -2,7 +2,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
 } from "recharts";
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto } from "@/lib/format";
 
 interface PontoMensal {
   mes: string;
@@ -64,10 +64,10 @@ export function GraficoTendencia({ dados, mostrarSaldo = false, height = 250 }: 
         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
         <XAxis dataKey="mes" tick={{ fontSize: 12 }} className="text-muted-foreground" />
         <YAxis
-          tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`}
+          tickFormatter={(v) => fmtCompacto(v)}
           tick={{ fontSize: 11 }}
           className="text-muted-foreground"
-          width={52}
+          width={68}
         />
         <Tooltip content={<TooltipCustom />} />
         <Legend wrapperStyle={{ fontSize: 12 }} />

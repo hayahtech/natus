@@ -7,7 +7,7 @@ export type Frequencia = (typeof FREQUENCIAS)[number];
 
 export const recorrenteSchema = z.object({
   descricao: z.string().min(2).max(100).trim(),
-  valor: z.number().positive(),
+  valor: z.number().int().positive(), // centavos
   tipo: z.enum(["receita", "despesa"]),
   categoria: z.enum(CATEGORIAS),
   conta: z.string().min(1),

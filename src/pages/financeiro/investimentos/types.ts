@@ -1,7 +1,9 @@
 export interface InvestmentMovement {
   date: string;
   type: "aporte" | "resgate" | "atualizacao";
+  /** centavos */
   value: number;
+  /** centavos */
   balance_after: number;
   note: string;
 }
@@ -16,7 +18,9 @@ export interface Investment {
   institution: string;
   indexador: string;
   applied_date: string;
+  /** centavos */
   applied_value: number;
+  /** centavos */
   current_value: number;
   last_update: string;
   contracted_rate: string;
@@ -24,6 +28,7 @@ export interface Investment {
   maturity_date: string | null;
   ir_type: string;
   auto_aporte: boolean;
+  /** centavos */
   aporte_monthly: number;
   aporte_day: number;
   movements: InvestmentMovement[];
@@ -57,12 +62,12 @@ export const IR_TYPES = [
 ];
 
 export const classColors: Record<string, string> = {
-  "Renda Fixa": "149 62% 26%",
-  "Renda Variável": "213 78% 37%",
-  "Fundo de Investimento": "37 100% 50%",
-  Previdência: "270 60% 50%",
-  Criptomoeda: "330 70% 50%",
-  Outro: "180 60% 35%",
+  "Renda Fixa": "var(--chart-4)",
+  "Renda Variável": "var(--chart-1)",
+  "Fundo de Investimento": "var(--chart-3)",
+  Previdência: "var(--chart-2)",
+  Criptomoeda: "var(--chart-5)",
+  Outro: "var(--info)",
 };
 
 export const DEFAULT_TARGET_ALLOCATION: Record<string, number> = {

@@ -1,4 +1,6 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto } from "@/lib/format";
+import { arredondar, centavosParaCampo, lerCentavosOuZero, porcentagemDe } from "@/lib/dinheiro";
+import { useRegistros } from "@/hooks/useRegistros";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,9 +14,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { Umbrella, CheckCircle, AlertTriangle, XCircle, Save, Trash2 } from "lucide-react";
+import { Umbrella, Save, Trash2 } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, PieChart, Pie, Cell, Legend } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, PieChart, Pie, Cell } from "recharts";
 
 
 interface Scenario {
@@ -23,25 +25,29 @@ interface Scenario {
   age: number;
   retirementAge: number;
   lifeExpectancy: number;
+  /** centavos */
   currentWealth: number;
+  /** centavos */
   monthlyContribution: number;
   accumulationReturn: number;
   incomeReturn: number;
   inflation: number;
+  /** centavos */
   inss: number;
+  /** centavos */
   desiredIncome: number;
 }
 
 const defaultScenario: Omit<Scenario, "id" | "name"> = {
   age: 35, retirementAge: 60, lifeExpectancy: 85,
-  currentWealth: 92000, monthlyContribution: 2300,
+  currentWealth: 9200000, monthlyContribution: 230000, // centavos
   accumulationReturn: 10, incomeReturn: 8, inflation: 4.5,
-  inss: 2500, desiredIncome: 12000,
+  inss: 250000, desiredIncome: 1200000, // centavos
 };
 
 // Previdência data
 const previdenciaPlans = [
-  { name: "VGBL Brasilprev", type: "VGBL", balance: 52000, monthlyContribution: 800 },
+  { name: "VGBL Brasilprev", type: "VGBL", balance: 5200000, monthlyContribution: 80000 },
   { name: "PGBL XP Vida", type: "PGBL", balance: 0, monthlyContribution: 0 },
 ];
 
@@ -136,13 +142,16 @@ export default function Aposentadoria() {
   const [inss, setInss] = useState(defaultScenario.inss);
   const [desiredIncome, setDesiredIncome] = useState(defaultScenario.desiredIncome);
 
-  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [wealthTxt, setWealthTxt] = useState(centavosParaCampo(defaultScenario.currentWealth));
+  const [inssTxt, setInssTxt] = useState(centavosParaCampo(defaultScenario.inss));
+
+  const { itens: scenarios, criar: criarCenario, remover: removerCenario } = useRegistros<Scenario>("cenario_aposentadoria");
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [scenarioName, setScenarioName] = useState("");
   const [compareMode, setCompareMode] = useState(false);
 
   // PGBL simulation
-  const annualGrossIncome = 180000;
+  const annualGrossIncome = 18000000; // centavos (R$ 180.000,00)
 
   const currentParams = { age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome };
   const result = useMemo(() => simulate(currentParams), [age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome]);
@@ -157,15 +166,34 @@ export default function Aposentadoria() {
     );
   }
 
-  const saveScenario = () => {
+  const falhouAoGravar = (e: unknown) =>
+    toast({ title: "Não foi possível salvar o cenário", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
+
+  const saveScenario = async () => {
     if (!scenarioName) return;
-    setScenarios(prev => [...prev.slice(0, 2), { id: `sc-${Date.now()}`, name: scenarioName, ...currentParams }]);
-    setShowSaveDialog(false); setScenarioName("");
-    toast({ title: "Cenário salvo! 📋" });
+    if (scenarios.length >= 3) {
+      toast({ title: "Limite de 3 cenários", description: "Exclua um cenário salvo para guardar outro.", variant: "destructive" });
+      return;
+    }
+    try {
+      await criarCenario.mutateAsync({ name: scenarioName, ...currentParams });
+      setShowSaveDialog(false); setScenarioName("");
+      toast({ title: "Cenário salvo! 📋" });
+    } catch (e) {
+      falhouAoGravar(e);
+    }
   };
 
-  const pgblMaxDeduction = annualGrossIncome * 0.12;
-  const pgblTaxSaved = pgblMaxDeduction * 0.275; // 27.5% bracket
+  const excluirCenario = async (id: string) => {
+    try {
+      await removerCenario.mutateAsync(id);
+    } catch (e) {
+      toast({ title: "Não foi possível excluir o cenário", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
+    }
+  };
+
+  const pgblMaxDeduction = porcentagemDe(annualGrossIncome, 12);
+  const pgblTaxSaved = porcentagemDe(pgblMaxDeduction, 27.5); // faixa de 27,5%
 
   // Composition pie
   const compositionData = [
@@ -236,7 +264,7 @@ export default function Aposentadoria() {
             </div>
             <div className="flex gap-2 mt-4">
               {scenarios.map(s => (
-                <Button key={s.id} variant="ghost" size="sm" className="text-destructive" onClick={() => setScenarios(prev => prev.filter(x => x.id !== s.id))}>
+                <Button key={s.id} variant="ghost" size="sm" className="text-destructive" onClick={() => excluirCenario(s.id)}>
                   <Trash2 className="h-3 w-3 mr-1" /> {s.name}
                 </Button>
               ))}
@@ -271,7 +299,7 @@ export default function Aposentadoria() {
                     <LineChart data={result.chartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis dataKey="age" fontSize={11} stroke="hsl(var(--muted-foreground))" label={{ value: "Idade", position: "bottom", fontSize: 10 }} />
-                      <YAxis tickFormatter={v => `${(v / 1000000).toFixed(1)}M`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
+                      <YAxis tickFormatter={(v: number) => fmtCompacto(v)} fontSize={11} stroke="hsl(var(--muted-foreground))" />
                       <Tooltip formatter={(v: number) => fmt(v)} labelFormatter={l => `${l} anos`} />
                       <ReferenceLine x={retirementAge} stroke="hsl(var(--warning))" strokeDasharray="3 3" label={{ value: "Aposentadoria", fill: "hsl(var(--warning))", fontSize: 10 }} />
                       <Line type="monotone" dataKey="patrimonio" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} name="Patrimônio" />
@@ -287,7 +315,7 @@ export default function Aposentadoria() {
                     <PieChart>
                       <Pie data={compositionData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, percent }) => `${name.split(" ")[0]} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
                         {compositionData.map((entry, i) => (
-                          <Cell key={i} fill={`hsl(${i === 0 ? "149 62% 26%" : "213 78% 37%"})`} />
+                          <Cell key={i} fill={`hsl(${i === 0 ? "var(--chart-4)" : "var(--chart-1)"})`} />
                         ))}
                       </Pie>
                       <Tooltip formatter={(v: number) => fmt(v)} />
@@ -332,11 +360,11 @@ export default function Aposentadoria() {
                     <p className="text-sm font-semibold text-foreground">Parâmetros Financeiros</p>
                     <div>
                       <div className="flex justify-between text-sm mb-1"><Label>Renda desejada</Label><span className="font-medium text-foreground">{fmt(desiredIncome)}/mês</span></div>
-                      <Slider min={1000} max={20000} step={500} value={[desiredIncome]} onValueChange={v => setDesiredIncome(v[0])} />
+                      <Slider min={100000} max={2000000} step={50000} value={[desiredIncome]} onValueChange={v => setDesiredIncome(v[0])} />
                     </div>
                     <div>
                       <div className="flex justify-between text-sm mb-1"><Label>Aporte mensal</Label><span className="font-medium text-foreground">{fmt(monthlyContribution)}</span></div>
-                      <Slider min={0} max={10000} step={100} value={[monthlyContribution]} onValueChange={v => setMonthlyContribution(v[0])} />
+                      <Slider min={0} max={1000000} step={10000} value={[monthlyContribution]} onValueChange={v => setMonthlyContribution(v[0])} />
                     </div>
                     <div>
                       <div className="flex justify-between text-sm mb-1"><Label>Rentabilidade (acumulação)</Label><span className="font-medium text-foreground">{accumulationReturn}% a.a.</span></div>
@@ -345,21 +373,21 @@ export default function Aposentadoria() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <Label className="text-xs">Patrimônio atual (R$)</Label>
-                        <Input type="number" value={currentWealth} onChange={e => setCurrentWealth(parseFloat(e.target.value) || 0)} className="mt-1 h-8 text-sm" />
+                        <Input type="text" inputMode="decimal" placeholder="0,00" value={wealthTxt} onChange={e => { setWealthTxt(e.target.value); setCurrentWealth(lerCentavosOuZero(e.target.value)); }} className="mt-1 h-8 text-sm" />
                       </div>
                       <div>
                         <Label className="text-xs">INSS esperado (R$/mês)</Label>
-                        <Input type="number" value={inss} onChange={e => setInss(parseFloat(e.target.value) || 0)} className="mt-1 h-8 text-sm" />
+                        <Input type="text" inputMode="decimal" placeholder="0,00" value={inssTxt} onChange={e => { setInssTxt(e.target.value); setInss(lerCentavosOuZero(e.target.value)); }} className="mt-1 h-8 text-sm" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <Label className="text-xs">Rent. fase renda (% a.a.)</Label>
-                        <Input type="number" value={incomeReturn} onChange={e => setIncomeReturn(parseFloat(e.target.value) || 0)} className="mt-1 h-8 text-sm" />
+                        <Input type="number" value={incomeReturn} onChange={e => setIncomeReturn(Number(e.target.value.replace(",", ".")) || 0)} className="mt-1 h-8 text-sm" />
                       </div>
                       <div>
                         <Label className="text-xs">Inflação (% a.a.)</Label>
-                        <Input type="number" value={inflation} onChange={e => setInflation(parseFloat(e.target.value) || 0)} className="mt-1 h-8 text-sm" />
+                        <Input type="number" value={inflation} onChange={e => setInflation(Number(e.target.value.replace(",", ".")) || 0)} className="mt-1 h-8 text-sm" />
                       </div>
                     </div>
                   </div>
@@ -399,12 +427,12 @@ export default function Aposentadoria() {
                   <Card className="bg-muted/50"><CardContent className="pt-4">
                     <p className="text-xs text-muted-foreground">Limite dedutível (12%)</p>
                     <p className="text-lg font-bold text-foreground">{fmt(pgblMaxDeduction)}/ano</p>
-                    <p className="text-xs text-muted-foreground">{fmt(pgblMaxDeduction / 12)}/mês</p>
+                    <p className="text-xs text-muted-foreground">{fmt(arredondar(pgblMaxDeduction / 12))}/mês</p>
                   </CardContent></Card>
                   <Card className="bg-muted/50"><CardContent className="pt-4">
                     <p className="text-xs text-muted-foreground">Economia no IR (27,5%)</p>
                     <p className="text-lg font-bold text-primary">{fmt(pgblTaxSaved)}/ano</p>
-                    <p className="text-xs text-muted-foreground">{fmt(pgblTaxSaved / 12)}/mês</p>
+                    <p className="text-xs text-muted-foreground">{fmt(arredondar(pgblTaxSaved / 12))}/mês</p>
                   </CardContent></Card>
                   <Card className="bg-muted/50"><CardContent className="pt-4">
                     <p className="text-xs text-muted-foreground">Economia em 25 anos</p>

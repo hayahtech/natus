@@ -20,14 +20,14 @@ test.describe("LGPD — privacidade e exclusão de conta", () => {
 
   test("rota /minha-conta tem seção de exclusão de conta", async ({ page }) => {
     await page.goto("/minha-conta");
-    await expect(page.getByText(/Excluir conta|Apagar conta|Excluir minha conta/i).first()).toBeVisible({
+    await expect(page.getByText(/Excluir meus dados|Excluir conta|Excluir minha conta/i).first()).toBeVisible({
       timeout: 15_000,
     });
   });
 
   test("exclusão exige confirmação digitada (proteção contra clique acidental)", async ({ page }) => {
     await page.goto("/minha-conta");
-    const deleteBtn = page.getByRole("button", { name: /excluir conta|apagar conta|excluir minha conta/i }).first();
+    const deleteBtn = page.getByRole("button", { name: /excluir meus dados|excluir conta|excluir minha conta/i }).first();
     await deleteBtn.click();
 
     // Campo de confirmação (digitar "EXCLUIR") deve aparecer

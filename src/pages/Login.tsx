@@ -8,7 +8,7 @@ import arteMarca from '@/assets/login-natus.webp';
 const FUNDO_MARCA = '#0a1418';
 
 const CAMPO = 'login-campo w-full pl-11 pr-4 h-12 rounded-xl text-[15px] outline-none text-foreground placeholder:text-muted-foreground/70';
-const ROTULO = 'block text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.12em]';
+const ROTULO = 'block text-xs font-semibold text-muted-foreground uppercase tracking-[0.12em]';
 const ICONE = 'login-icone absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none';
 
 export default function Login() {
@@ -68,7 +68,7 @@ export default function Login() {
         <div className="login-cartao relative w-full max-w-[400px] rounded-[1.375rem] p-7 sm:p-9 -mt-12 lg:mt-0">
 
           <div className="mb-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary mb-3">Área restrita</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary mb-3">Área restrita</p>
             <h1 className="font-display text-[1.75rem] sm:text-[2rem] leading-[1.1] font-semibold tracking-tight text-foreground mb-2">
               Acesse sua conta
             </h1>

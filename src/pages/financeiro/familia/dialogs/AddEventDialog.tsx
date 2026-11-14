@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
+import { lerCentavosOuZero } from "@/lib/dinheiro";
 import type { FamilyEvent } from "../types";
 
 interface Props {
@@ -21,7 +22,7 @@ export function AddEventDialog({ open, onOpenChange, onSave }: Props) {
   const [budget, setBudget] = useState("");
 
   const submit = async () => {
-    const orcamento = parseFloat(budget) || 0;
+    const orcamento = lerCentavosOuZero(budget);
     if (!name.trim() || !date || orcamento <= 0) {
       toast({ title: "Preencha nome, data e orçamento", variant: "destructive" });
       return;
@@ -74,7 +75,9 @@ export function AddEventDialog({ open, onOpenChange, onSave }: Props) {
           <div>
             <Label>Orçamento total (R$)</Label>
             <Input
-              type="number"
+              type="text"
+              inputMode="decimal"
+              placeholder="0,00"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               className="mt-1"

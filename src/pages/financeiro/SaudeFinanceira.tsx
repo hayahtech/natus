@@ -1,4 +1,3 @@
-import { fmt } from "@/lib/format";
 import { useMemo } from "react";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { useContas } from "@/hooks/useContas";
@@ -10,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { Heart, ArrowRight, Shield, PiggyBank, Wallet, BarChart3, Target } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from "recharts";
@@ -95,11 +93,11 @@ export default function SaudeFinanceira() {
   const totalScore = saude.total ?? 0;
 
   const getScoreColor = (score: number) => {
-    if (score >= 90) return "149 62% 20%";
-    if (score >= 75) return "149 62% 26%";
-    if (score >= 60) return "45 90% 45%";
-    if (score >= 40) return "37 100% 50%";
-    return "0 72% 50%";
+    if (score >= 90) return "var(--success)";
+    if (score >= 75) return "var(--success)";
+    if (score >= 60) return "var(--warning)";
+    if (score >= 40) return "var(--warning)";
+    return "var(--destructive)";
   };
 
   const getScoreLabel = (score: number) => {
@@ -186,7 +184,7 @@ export default function SaudeFinanceira() {
                 <text x="140" y="148" textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize="13">de 100 pontos</text>
               </svg>
             </div>
-            <Badge className="text-sm px-4 py-1 mt-2" style={{ background: `hsl(${scoreColor})`, color: "white" }}>
+            <Badge className="text-sm px-4 py-1 mt-2" style={{ background: `hsl(${scoreColor})`, color: "hsl(var(--primary-foreground))" }}>
               {scoreInfo.label}
             </Badge>
             <p className="text-muted-foreground text-center mt-2 max-w-md">{scoreInfo.msg}</p>
@@ -220,7 +218,7 @@ export default function SaudeFinanceira() {
                     <div className="flex items-center gap-2">
                       {dim.icon}
                       <span className="text-sm font-medium text-foreground">{dim.label}</span>
-                      <Badge variant="outline" className="text-[10px]">Peso {dim.weight}%</Badge>
+                      <Badge variant="outline" className="text-xs">Peso {dim.weight}%</Badge>
                     </div>
                     <span className="text-sm font-bold" style={{ color: dim.score === null ? undefined : `hsl(${getScoreColor(dim.score)})` }}>{dim.score ?? "—"}</span>
                   </div>
@@ -250,7 +248,7 @@ export default function SaudeFinanceira() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px]">{action.dimension}</Badge>
+                      <Badge variant="secondary" className="text-xs">{action.dimension}</Badge>
                       <span className="text-xs text-muted-foreground">+{action.impact} pontos no score</span>
                     </div>
                     <p className="text-sm text-foreground mt-0.5">{action.description}</p>

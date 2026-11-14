@@ -102,6 +102,7 @@ export function OnboardingChecklist({ steps }: OnboardingChecklistProps) {
               setDismissed(true);
             }}
             title="Dispensar"
+            aria-label="Dispensar checklist"
           >
             <X className="h-3.5 w-3.5" />
           </Button>
@@ -130,7 +131,7 @@ export function OnboardingChecklist({ steps }: OnboardingChecklistProps) {
             >
               <div className="shrink-0">
                 {step.completed ? (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                  <CheckCircle2 className="h-5 w-5 text-success" />
                 ) : (
                   <Circle className="h-5 w-5 text-muted-foreground/40" />
                 )}

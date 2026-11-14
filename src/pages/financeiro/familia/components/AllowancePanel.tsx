@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { porcentagemDe } from "@/lib/dinheiro";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -19,7 +20,7 @@ interface Props {
 
 export function AllowancePanel({ member, config, expenses }: Props) {
   const totalSpent = expenses.reduce((s, e) => s + e.amount, 0);
-  const savings = config.amount * (config.savingsPercent / 100);
+  const savings = porcentagemDe(config.amount, config.savingsPercent);
   const available = config.amount - totalSpent - savings;
   const savedPct = config.amount > 0 ? Math.round((savings / config.amount) * 100) : 0;
 
@@ -34,7 +35,7 @@ export function AllowancePanel({ member, config, expenses }: Props) {
     ...(available > 0 ? [{ name: "Disponível", value: available }] : []),
   ];
 
-  const monthsSaved = savings > 0 ? Math.ceil(500 / savings) : 0;
+  const monthsSaved = savings > 0 ? Math.ceil(50000 / savings) /* meta de R$ 500, em centavos */ : 0;
 
   return (
     <Card>

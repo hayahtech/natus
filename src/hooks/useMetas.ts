@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import type { MetaFinanceira, AporteMeta } from "@/types/financeiro";
-import { metaFromRow, metaToRow, metaPartialToRow } from "@/api/mappers";
+import { aporteFromRow, metaFromRow, metaToRow, metaPartialToRow } from "@/api/mappers";
 import { checkRateLimit } from "@/lib/rate-limiter";
+import { centavosParaReais } from "@/lib/dinheiro";
 
 const QUERY_KEY = "metas";
 
@@ -83,14 +84,14 @@ export function useAddAporte() {
       // user_id é NOT NULL e a tabela não tem trigger que preencha (diferente de metas/contas)
       const { data, error } = await supabase
         .from("natus_aportes_meta")
-        .insert([{ ...aporte, observacao: aporte.observacao ?? null, meta_id: metaId, user_id: user.id }])
+        .insert([{ ...aporte, valor: centavosParaReais(aporte.valor), observacao: aporte.observacao ?? null, meta_id: metaId, user_id: user.id }])
         .select()
         .single();
       if (error) throw new Error(error.message);
 
-      const { error: rpcError } = await supabase.rpc("natus_incrementar_valor_meta", { p_meta_id: metaId, p_valor: aporte.valor });
+      const { error: rpcError } = await supabase.rpc("natus_incrementar_valor_meta", { p_meta_id: metaId, p_valor: centavosParaReais(aporte.valor) });
       if (rpcError) throw new Error(rpcError.message);
-      return { metaId, aporte: data as AporteMeta };
+      return { metaId, aporte: aporteFromRow(data) };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [QUERY_KEY] }),
   });

@@ -1,4 +1,5 @@
 import type { Transacao } from "@/types/financeiro";
+import { arredondar } from "@/lib/dinheiro";
 
 /** "AAAA-MM" de uma data local. */
 export function anoMes(d: Date): string {
@@ -96,8 +97,8 @@ export function mediaMensal(txs: Transacao[], hoje: Date) {
   const r = meses.map((m) => resumoDoMes(txs, m));
   const n = meses.length;
   return {
-    receitas: r.reduce((s, x) => s + x.receitas, 0) / n,
-    despesas: r.reduce((s, x) => s + x.despesas, 0) / n,
+    receitas: arredondar(r.reduce((s, x) => s + x.receitas, 0) / n),
+    despesas: arredondar(r.reduce((s, x) => s + x.despesas, 0) / n),
     temDado: txs.some((t) => meses.some((m) => t.data.startsWith(m))),
   };
 }

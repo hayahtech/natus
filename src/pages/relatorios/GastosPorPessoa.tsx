@@ -1,4 +1,4 @@
-import { fmt } from "@/lib/format";
+import { fmt, fmtCompacto, capitalizarPrimeira } from "@/lib/format";
 import { useState, useMemo } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,8 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
-import { Users, Download, User, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { Download, User } from "lucide-react";
 import { HeroCard } from "@/components/HeroCard";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { usePessoas } from "@/hooks/usePessoas";
@@ -46,7 +46,7 @@ function ultimos12Meses() {
   });
 }
 
-const PIE_COLORS = ["hsl(149, 62%, 26%)", "hsl(213, 78%, 37%)", "hsl(37, 100%, 50%)", "hsl(0, 72%, 50%)", "hsl(280, 60%, 50%)", "hsl(180, 50%, 40%)", "hsl(330, 60%, 50%)"];
+const PIE_COLORS = ["hsl(var(--chart-4))", "hsl(var(--chart-1))", "hsl(var(--chart-3))", "hsl(var(--destructive))", "hsl(var(--chart-2))", "hsl(var(--info))", "hsl(var(--chart-5))"];
 
 export default function GastosPorPessoa() {
   const { isEmpresarial } = useProfile();
@@ -117,16 +117,16 @@ export default function GastosPorPessoa() {
       {/* Filters */}
       <div className="flex items-center gap-3 flex-wrap">
         <Select value={selectedPerson} onValueChange={setSelectedPerson}>
-          <SelectTrigger className="w-48"><User className="h-3.5 w-3.5 mr-2" /><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Filtrar por membro" className="w-48"><User className="h-3.5 w-3.5 mr-2" /><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos os membros</SelectItem>
             {people.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.role})</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={period} onValueChange={setPeriod}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Período" className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {meses.map(m => <SelectItem key={m.valor} value={m.valor} className="capitalize">{m.rotulo}</SelectItem>)}
+            {meses.map(m => <SelectItem key={m.valor} value={m.valor}>{capitalizarPrimeira(m.rotulo)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -179,7 +179,7 @@ export default function GastosPorPessoa() {
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={byPerson} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis type="number" tickFormatter={v => `R$${(v / 1000).toFixed(1)}k`} fontSize={11} stroke="hsl(var(--muted-foreground))" />
+                <XAxis type="number" tickFormatter={v => fmtCompacto(v)} fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <YAxis type="category" dataKey="name" fontSize={12} stroke="hsl(var(--muted-foreground))" width={60} />
                 <Tooltip formatter={(v: number) => fmt(v)} />
                 <Bar dataKey="total" name="Gasto" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
@@ -193,7 +193,30 @@ export default function GastosPorPessoa() {
       <Card>
         <CardHeader><CardTitle className="text-base">Lançamentos</CardTitle></CardHeader>
         <CardContent>
-          <Table>
+          <ul className="md:hidden space-y-2">
+            {filtered.map(t => {
+              const person = people.find(p => p.id === t.personId);
+              return (
+                <li key={t.id} className="rounded-lg border border-border/70 bg-card p-3 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm text-foreground break-words">{t.description}</p>
+                      <p className="text-xs text-muted-foreground">{t.date.split("-").reverse().join("/")}{person?.name ? ` · ${person.name}` : ""}</p>
+                    </div>
+                    <p className={cn("font-medium whitespace-nowrap font-mono-numbers", t.type === "receita" ? "text-primary" : "text-foreground")}>{fmt(t.amount)}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="text-xs">{t.category}</Badge>
+                    {t.type === "gasto"
+                      ? <Badge variant="destructive" className="text-xs">Gasto</Badge>
+                      : <Badge className="text-xs bg-primary/10 text-primary border-primary/20">Receita</Badge>
+                    }
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Table className="hidden md:table">
             <TableHeader>
               <TableRow>
                 <TableHead>Data</TableHead>

@@ -12,7 +12,7 @@ test.describe("Transações — fluxo de criação", () => {
     await page.goto("/movimentacoes");
     await page.getByRole("button", { name: /Nova Movimenta/i }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText(/Nova Movimenta/i).nth(1)).toBeVisible();
+    await expect(page.getByRole("dialog").getByText(/Nova Movimenta/i).first()).toBeVisible();
   });
 
   test("dialog tem os campos obrigatórios (descrição, valor, data)", async ({ page }) => {

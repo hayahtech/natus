@@ -115,3 +115,14 @@ describe("recorrentes - gerarOcorrencias", () => {
     });
   });
 });
+
+describe("carregarRegrasDoAparelho", () => {
+  // Regressão: regra antiga guardada em reais não pode virar centavos sem conversão (R$ 55,90 → R$ 0,56).
+  it("converte o valor antigo, em reais, para centavos", async () => {
+    const { secureSetItem } = await import("@/lib/secure-storage");
+    const { carregarRegrasDoAparelho, STORAGE_KEY } = await import("@/lib/recorrentes");
+    await secureSetItem(STORAGE_KEY, JSON.stringify([{ id: "x", descricao: "Streaming", valor: 55.9 }, { id: "y", descricao: "Aluguel", valor: 1800 }]));
+    const regras = await carregarRegrasDoAparelho();
+    expect(regras.map((r) => r.valor)).toEqual([5590, 180000]);
+  });
+});

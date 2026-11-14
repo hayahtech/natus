@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reaisParaCentavos } from "./dinheiro";
 import { CATEGORIAS, STATUS_TX } from "./schemas";
 import type { Transacao, TipoTx } from "@/types/financeiro";
 
@@ -136,7 +137,9 @@ export async function carregarRegrasDoAparelho(): Promise<TransacaoRecorrente[]>
   const raw = await secureGetItem(STORAGE_KEY);
   if (!raw) return [];
   const parsed: unknown = JSON.parse(raw);
-  return Array.isArray(parsed) ? (parsed as TransacaoRecorrente[]) : [];
+  if (!Array.isArray(parsed)) return [];
+  // O que ficou no aparelho é de antes dos centavos: `valor` está em reais (ex.: 55.9).
+  return (parsed as TransacaoRecorrente[]).map((r) => ({ ...r, valor: reaisParaCentavos(r.valor) }));
 }
 
 export function limparRegrasDoAparelho(): void {

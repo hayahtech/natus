@@ -41,7 +41,8 @@ export function lerCentavos(texto: string | number | null | undefined): Centavos
   if (texto === null || texto === undefined) return null;
   if (typeof texto === "number") return Number.isFinite(texto) ? arredondar(texto * 100) : null;
 
-  let s = texto.replace(/\s|R\$| /g, "");
+  // \s já cobre o espaço não separável que os bancos usam em "R$ 1.234,56".
+  let s = texto.replace(/\s|R\$/g, "");
   if (!s) return null;
 
   let negativo = false;

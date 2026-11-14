@@ -140,7 +140,9 @@ function acharColuna(cabecalho: string[], nomes: readonly string[]): number {
 export function lerCSV(texto: string): ResultadoExtrato {
   const lancamentos: LancamentoExtrato[] = [];
   const avisos: string[] = [];
-  const linhas = texto.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  // 0xFEFF = marca de ordem de bytes (BOM) que o Excel põe no início do CSV.
+  const semBom = texto.charCodeAt(0) === 0xfeff ? texto.slice(1) : texto;
+  const linhas = semBom.split(/\r?\n/).filter((l) => l.trim());
 
   if (linhas.length < 2) return { lancamentos, avisos: ["O arquivo está vazio."] };
 

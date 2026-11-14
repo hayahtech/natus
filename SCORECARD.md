@@ -1,91 +1,91 @@
 # SCORECARD — Natus
 
-**Data:** 14/11/2026 · **Modo:** full (primeira avaliação, sem baseline) · **Commit avaliado:** `694a74d`
+**Data:** 14/11/2026 · **Modo:** fechar-ciclo (após o lote do primeiro scorecard) · **Branch:** `fix/scorecard-lote-1`
 
-## Nota geral: 6,0 — Produção early-stage (no limite inferior)
+## Nota geral: 7,9 — Sólido, gaps pontuais (era 6,0)
 
-A base é séria (tipos verdes, 214 testes, CSP, RLS), mas quatro fluxos que o menu vende não fazem o que prometem e um deles apaga dado do usuário sozinho.
+Os oito problemas graves da primeira avaliação saíram. O que segura a nota abaixo de 9: nenhum fluxo de gravação foi exercitado com usuário logado de verdade, e ainda há botões sem ação em Família.
 
 ## Dimensões
 
-| # | Dimensão | Peso | Nota | Evidência |
-|---|---|---|---|---|
-| 1 | Stack & Arquitetura | 2 | 7,5 | Forma 1 correta. Duas fontes de verdade (TanStack Query + Zustand espelhado por `useEffect`); 3 módulos só em `localStorage`; código morto (`useOfflineSync`, `useAlertasOrcamento`, `useSaldoMes`, `DataTable`, `PersonalOnlyPage`) |
-| 2 | Segurança | 2 | 6,5 | CSP/HSTS no `vercel.json`, RLS + FORCE em todas as `natus_*`. Contra: `npm audit` = 37 vulnerabilidades (3 críticas, 11 altas); exclusão de conta deixa dados no banco; 3 triggers + 1 tabela sem migration. Advisors do Supabase: **N/V** |
-| 3 | Qualidade & Bugs | 2 | 5,0 | `tsc` 0 erros, lint 0 erros / 113 avisos. 8 bugs funcionais (lista abaixo) |
-| 4 | Design & Conformidade | 1 | 6,5 | Fontes corretas e self-hosted, sem estouro horizontal em 375px nas 24 rotas. Contra: manifesto PWA com `#6366f1` e `#ffffff`, 117 cores cruas do Tailwind, contraste abaixo de 4,5:1 em primária/erro, 404 em inglês |
-| 5 | Testes | 1 | 6,5 | 25 arquivos / 214 testes verdes + 5 specs e2e. Nenhum cobre os fluxos quebrados; dinheiro é `number` (float) em todo o app |
-| 6 | Integrações | 1 | 4,0 | Importação de extrato é simulação; nenhuma integração bancária real |
-| 7 | DX & Manutenção | 1 | 6,5 | CI, husky, `.env.example`, README do banco honesto. Contra: CI sobe artefato de `natus/coverage` (caminho errado), README/ARCHITECTURE de maio, sem `SCORECARD` anterior |
-| 8 | Produto & Negócio | 1 | 5,0 | No ar com login, mas recorrentes, auto-categorização, importação e cenários de aposentadoria não persistem |
+| # | Dimensão | Peso | Antes | Agora | Δ | Evidência |
+|---|---|---|---|---|---|---|
+| 1 | Stack & Arquitetura | 2 | 7,5 | 8,5 | ▲ | Zustand removido (uma fonte de verdade); tipos em `src/types`; 4 páginas quebradas em pastas; código morto apagado. Restam 3 páginas acima de 500 linhas |
+| 2 | Segurança | 2 | 6,5 | 8,0 | ▲ | `npm audit`: 37 → 15, zero alta/crítica. Exclusão por RPC transacional. `natus_rate_limits` sem acesso direto. Advisors conferidos: nada crítico em `natus_*`. Pendente: FORCE RLS em 4 tabelas, proteção de senha vazada desligada no Auth |
+| 3 | Qualidade & Bugs | 2 | 5,0 | 8,0 | ▲ | `tsc` 0 · lint 0 erros / 41 avisos (eram 113) · 8 bugs fechados + 3 fachadas extras removidas |
+| 4 | Design & Conformidade | 1 | 6,5 | 8,0 | ▲ | Cores cruas 117 → 0 nas páginas; contraste ≥ 4,5:1 em primária, erro e texto secundário nos dois modos; sem estouro e sem tabela em 375px; 404 e textos em português |
+| 5 | Testes | 1 | 6,5 | 8,0 | ▲ | 214 → 264 testes. Novos: dinheiro, extrato OFX/CSV, gravação em lote, mensagens de erro, migração do aparelho. Falta e2e de gravação com login |
+| 6 | Integrações | 1 | 4,0 | 6,5 | ▲ | Importação OFX/CSV real, com deduplicação e categorização. Sem conexão bancária automática |
+| 7 | DX & Manutenção | 1 | 6,5 | 8,5 | ▲ | README, ARCHITECTURE, CHANGELOG, `supabase/README` e `CLAUDE.md` conforme o código; triggers do banco versionados; CI com caminhos certos |
+| 8 | Produto & Negócio | 1 | 5,0 | 7,0 | ▲ | Recorrentes, regras, cenários e orçamento persistem; nada some ao trocar de aparelho. Falta validar com uso real |
+
+## O que foi fechado
+
+| # | Problema da primeira avaliação | Como ficou | Evidência |
+|---|---|---|---|
+| 1 | Purga automática de 5 anos | Removida; Privacidade reescrita | `AppLayout.tsx`, `lib/data-retention.ts` apagado |
+| 2 | Recorrentes não gravavam | `useCreateTransacoesLote`; só marca gerada depois do banco confirmar | `test/hooks/useTransacoes-lote.test.tsx` |
+| 3 | Auto-categorização não gravava | `useRecategorizarTransacoes` | idem |
+| 4 | Importar Extrato era fachada | `lib/extrato.ts` (OFX + CSV), 26 testes | `test/lib/extrato.test.ts` |
+| 5 | Exclusão de conta incompleta | RPC `natus_excluir_conta()` (7 tabelas, uma transação) | conferido no banco: ACL só `authenticated` |
+| 6 | IRPF e backup liam a memória | Leem o banco; backup inclui `natus_registros` | `MinhaConta.tsx`, `IRPF.tsx` |
+| 7 | Dinheiro em float | Centavos inteiros em todo o app | `lib/dinheiro.ts`, 33 testes; telas conferidas com valores conhecidos |
+| 8 | Dados só no aparelho | Regras, cenários e orçamento em `natus_registros`, com migração | `useMigrarDoAparelho` |
+
+Achados depois, no caminho, e também fechados: diálogo "Importar fatura" que gerava lançamentos aleatórios (Contas); áreas de upload que não enviavam nada (Proteção); lista fixa de contas de protótipo em Recorrentes; botão "Registrar aporte" que não abria no detalhe da meta; erro técnico do Postgres mostrado ao usuário.
 
 ## Módulos
 
-| Módulo | Nota | Principal problema |
-|---|---|---|
-| Movimentações / Contas / Metas | 7,5 | Valor em float; tabela densa no celular |
-| Dashboard | 7,0 | Depende de regras em `localStorage` |
-| Recorrentes | 3,0 | `Recorrentes.tsx:128` grava só na memória e marca como gerado |
-| Auto-categorização | 3,0 | `useRegrasCategoria.ts:70` idem |
-| Importar Extrato | 2,0 | `ImportarExtrato.tsx:87-104` sorteia a contagem; botões sem ação (`:372-375`) |
-| Orçamento Familiar | 5,0 | Orçamento não é salvo; dica fixa "Restaurantes" (`:353`) |
-| Aposentadoria | 5,0 | Cenários salvos somem ao recarregar (`:139`) |
-| Dívidas / Consórcios / Investimentos / Família / Proteção | 6,5 | Persistem (jsonb), mas valor via `parseFloat` e sem validação zod |
-| Relatório IRPF | 4,0 | `IRPF.tsx:28` lê a store, vazia em acesso direto |
-| Minha Conta / LGPD | 4,0 | Backup e exclusão incompletos (`MinhaConta.tsx:35`, `:85-91`) |
-| Login / Privacidade / 404 | 6,5 | 404 em inglês; textos sem acento |
-| Banco (`supabase/`) | 6,5 | Migrations divergem do banco real |
+| Módulo | Antes | Agora | O que ainda falta |
+|---|---|---|---|
+| Movimentações / Contas / Metas | 7,5 | 8,5 | e2e de gravação com login |
+| Recorrentes | 3,0 | 8,0 | — |
+| Auto-categorização | 3,0 | 8,0 | — |
+| Importar Extrato | 2,0 | 8,0 | Nota de corretagem vira lançamento, não posição em Investimentos |
+| Orçamento Familiar | 5,0 | 7,0 | Dois cartões de "insight" com texto fixo (`OrcamentoFamiliar.tsx`); página com 569 linhas |
+| Aposentadoria | 5,0 | 7,5 | 530 linhas |
+| Dívidas / Consórcios / Proteção | 6,5 | 8,0 | — |
+| Família | 6,5 | 6,5 | "Registrar acerto" só mostra aviso; "Configurar mesada" sem ação |
+| Investimentos | 6,5 | 7,5 | Sem edição de investimento, só criação |
+| IRPF / Minha Conta | 4,0 | 8,0 | — |
+| Banco | 6,5 | 8,0 | FORCE RLS nas 4 tabelas tipadas |
 
-## Top issues
+## Efeitos colaterais conferidos
 
-1. **Purga automática apaga transações com mais de 5 anos, sem perguntar** — `AppLayout.tsx:47-55` + `data-retention.ts:28-57`. Roda a cada login. Importar histórico antigo = perda no login seguinte. Correção: remover a purga automática (dado é do próprio titular; LGPD não obriga) ou trocar por aviso com confirmação.
-2. **Recorrentes não gravam no banco** — `Recorrentes.tsx:128` usa `addTransacao` da store e depois `marcarGerada`; recarregou, sumiu, e a regra não gera de novo. Correção: usar `useCreateTransacao` e só marcar depois do sucesso.
-3. **Auto-categorização não grava no banco** — `useRegrasCategoria.ts:70`. Correção: `useUpdateTransacao`.
-4. **Importar Extrato é fachada** — `ImportarExtrato.tsx:87-104` (número aleatório de linhas), `:372-375` (botões sem `onClick`), e é o item em destaque do menu. Correção: implementar OFX/CSV de verdade ou tirar do menu até existir.
-5. **Exclusão de conta incompleta (LGPD)** — `MinhaConta.tsx:85-91` não apaga `natus_registros`, `natus_audit_log` nem o usuário de `auth.users`; resultados dos `delete` não são conferidos e a tela diz "excluídos com sucesso". Correção: RPC `natus_excluir_conta()` no banco.
-6. **IRPF e backup leem a store, não o banco** — `IRPF.tsx:28`, `MinhaConta.tsx:24-35`. Aberto direto pela URL mostra zero / exporta vazio; com filtro ativo em outra tela, calcula sobre o subconjunto (`useTransacoes.ts:40-42`). Backup "completo" ignora registros, recorrentes e regras.
-7. **Dinheiro em float** — `Transacao.valor: number`, 25 `parseFloat` em formulários (ex.: `Contas.tsx:428`, `MetasFinanceiras.tsx:129`). Viola a regra de centavos inteiros.
-8. **37 vulnerabilidades em dependências** — `ws`, `zod`, `form-data`, `postcss`, `nanoid` entre as altas/críticas.
-
-## Quick wins (≤ 1h cada)
-
-- `vite.config.ts:49-50`: `theme_color #6366f1` e `background_color #ffffff` → cores do Linho; alinhar com `index.html:9`.
-- `NotFound.tsx:15-17`: traduzir, usar `<Link>`, remover o "0.0M".
-- `AppLayout.tsx:15-34`: faltam `/recorrentes`, `/regras-categoria`, `/relatorios/irpf`; pais com `href="#"`; `BreadcrumbLink href="/"` recarrega a página.
-- `AppLayout.tsx:53`, `MinhaConta.tsx:111`, cabeçalho de Minha Conta, `Privacidade.tsx:170`: textos sem acento; data em ISO na Privacidade.
-- `Movimentacoes.tsx:180` (e Família/Orçamento): `capitalize` gera "Novembro De 2026".
-- `ci.yml`: caminho `natus/coverage` e `natus/playwright-report` → sem o prefixo.
-- `npm audit fix` (sem `--force`).
-- Apagar código morto: `useOfflineSync.ts`, `useAlertasOrcamento.ts`, `useSaldoMes`, `DataTable.tsx`, `PersonalOnlyPage.tsx`, `dev-dist/`.
-- `rate-limiter.ts:30`: mensagem em inglês; `api:write` 20/min trava lote de recorrentes/importação.
-- `tsconfig.app.json`: ligar `noUnusedLocals` e zerar os 113 avisos.
+- Regra recorrente antiga guardada no aparelho estava em reais: a migração converte para centavos (teste de regressão em `recorrentes.test.ts`). Pego no `/crivo`.
+- Testes de store (3 arquivos) saíram junto com as stores; o total subiu mesmo assim.
+- O pacote principal passou de 496 kB para 525 kB (zod 4). Não bloqueia.
 
 ## Próximos ajustes (ordem de execução)
 
 | # | Ajuste | Onde | Esforço | Quem |
 |---|---|---|---|---|
-| 1 | Desligar a purga automática de 5 anos | `AppLayout.tsx:47-55` | 20 min | Claude (decisão do Renato: remover ou pedir confirmação) |
-| 2 | `npm audit fix` + avaliar `zod` 4 | `package.json` | 30 min–2 h | Claude |
-| 3 | Recorrentes e auto-categorização gravando no banco, com teste | `Recorrentes.tsx:128`, `useRegrasCategoria.ts:70` | 2 h | Claude |
-| 4 | IRPF, backup e exclusão lendo/apagando no banco; RPC `natus_excluir_conta` | `IRPF.tsx:28`, `MinhaConta.tsx` | 3 h | Claude (DDL com confirmação) |
-| 5 | Importar Extrato: implementar OFX/CSV ou esconder | `ImportarExtrato.tsx` | 15 min esconder / 1–2 dias fazer | Renato decide |
-| 6 | Migration para os 3 triggers e `natus_rate_limits` que só existem no banco | `supabase/migrations/` | 1 h | Claude (só leitura do banco + arquivo) |
-| 7 | Recorrentes, regras e cenários de aposentadoria/orçamento para `natus_registros` | hooks + migration de tipos | 3 h | Claude |
-| 8 | Quick wins de texto, 404, breadcrumb, manifesto, CI | vários | 2 h | Claude |
-| 9 | Contraste (primária 4,07, erro 3,76 no Linho; 3,42 e 3,06 no Grafite) e 117 cores cruas → tokens | `index.css`, páginas | 3 h | Claude |
-| 10 | Dinheiro em centavos inteiros (núcleo + formulários + mappers) | `stores`, `api/mappers.ts`, páginas | 1–2 dias | Renato autoriza (mexe em tudo) |
-| 11 | Quebrar páginas de 500–750 linhas; tabelas em cartão no celular; título por página | `pages/financeiro/*` | 1–2 dias | Claude |
-| 12 | Uma fonte de verdade: tirar o espelho Zustand dos dados de servidor | `stores/`, hooks | 1 dia | Claude |
+| 1 | Testar com login real: criar conta, lançar, importar um OFX do seu banco, gerar recorrente, exportar backup | produção | 20 min | Renato (só você tem a senha) |
+| 2 | Ligar proteção de senha vazada no Auth do Supabase | painel Supabase → Auth | 2 min | Renato (configuração compartilhada com os outros apps) |
+| 3 | `FORCE ROW LEVEL SECURITY` em contas, transações, metas e aportes + revogar EXECUTE das 2 funções de trigger | nova migration | 30 min | Claude, com confirmação (DDL em produção) |
+| 4 | Família: "Registrar acerto" criar a transferência; "Configurar mesada" abrir diálogo | `familia/components/DivisaoTab.tsx`, `MesadaTab.tsx` | 2 h | Claude |
+| 5 | Orçamento: trocar os dois insights fixos por cálculo real ou remover | `OrcamentoFamiliar.tsx` | 1 h | Claude |
+| 6 | e2e de gravação com usuário de teste (login, lançamento, importação) | `e2e/` + usuário de teste no banco | 3 h | Claude; Renato cria o usuário |
+| 7 | Zerar os 41 avisos de lint e ligar `noUnusedLocals` | vários | 1 h | Claude |
+| 8 | Quebrar Orçamento, Aposentadoria e Movimentações (500+ linhas) | `pages/financeiro` | 3 h | Claude |
+| 9 | Nota de corretagem alimentar Investimentos, não só Movimentações | `ImportarExtrato.tsx`, `investimentos/` | 1 dia | Renato decide o modelo |
+| 10 | Open Finance (Pluggy) no lugar do arquivo | novo módulo | 3–5 dias | Renato decide (custo por conexão) |
 
 ## Oportunidades API/MCP
 
-- **Pluggy (Open Finance)** — MCP já disponível; substitui a importação manual por conexão bancária. Esforço: 3–5 dias. Custo por conexão: avaliar.
-- **Advisors do Supabase** — rodar agora e no CI (pendência escrita em `supabase/README.md`). 30 min.
-- **Telegram** — alerta de orçamento estourado e conta a vencer (a tela de notificações já existe, só local). 1 dia.
+- **Pluggy (Open Finance)** — conector já disponível; elimina a importação manual. 3–5 dias.
+- **Telegram** — alerta de orçamento estourado e de recorrente a vencer. 1 dia.
+- **Advisors do Supabase no CI** — pendência antiga do `supabase/README.md`. 1 h.
 
 ## Insights
 
-- Padrão repetido: tela pronta antes do dado. O visual foi polido em outubro; quatro telas ainda são casca.
-- Zustand espelhando TanStack Query é a origem de três dos oito bugs.
-- Regras de produto guardadas em `localStorage` criptografado dão sensação de segurança e nenhuma de durabilidade: trocar de aparelho zera tudo.
-- A leitura literal da LGPD (purgar em 5 anos) produziu o maior risco de perda de dado do app.
+- Três das fachadas só apareceram na segunda leitura. Em projeto que veio de protótipo, procurar `Math.random`, `setInterval` e botão sem `onClick` deveria ser passo fixo da auditoria.
+- A conversão para centavos custou pouco porque a produção ainda não tinha lançamento. Esse tipo de mudança de base fica caro depois do primeiro usuário.
+- O limite de 30 inserções por minuto no trigger teria quebrado a importação no primeiro extrato real, e não estava em nenhum arquivo do repositório.
+
+## Histórico
+
+| Data | Nota | Observação |
+|---|---|---|
+| 14/11/2026 | 6,0 | Primeira avaliação (commit `694a74d`) |
+| 14/11/2026 | 7,9 | Fechamento do lote 1 |

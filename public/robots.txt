@@ -1,0 +1,3 @@
+# Natus é um sistema atrás de login ou de uso próprio: nada aqui deve ser indexado.
+User-Agent: *
+Disallow: /

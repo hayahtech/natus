@@ -21,7 +21,8 @@ supabase/
     ├── 20261114000000_baseline_rate_limits.sql # BASELINE: natus_rate_limits + 4 funcoes + 3 triggers que so existiam em producao (nao foi executada la)
     ├── 20261114010000_lote_scorecard.sql      # novos tipos de registro, limite de insercao 30->1000/min, revoke em natus_rate_limits, natus_excluir_conta()
     ├── 20261212120000_retencao_audit_log_12_meses.sql  # natus_audit_log guardado por 12 meses; limpeza diaria no pg_cron (natus-purgar-audit-log)
-    └── 20261212130000_force_rls_restantes.sql  # FORCE RLS nas 6 tabelas que faltavam (todas as natus_* agora)
+    ├── 20261212130000_force_rls_restantes.sql  # FORCE RLS nas 6 tabelas que faltavam (todas as natus_* agora)
+    └── 20261212140000_revoke_anon_tabelas.sql  # anon sem grant em nenhuma natus_* (igual a natus_registros)
 ```
 
 ## Auditoria de RLS
@@ -39,6 +40,8 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | `natus_auth_rate_limit` | ✅ | ✅ | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
 
 `FORCE ROW LEVEL SECURITY` faz o dono da tabela tambem passar pelas politicas. Desde 12/12/2026 (migration `20261212130000`) esta ligado em todas as `natus_*`, inclusive `natus_rate_limits`, conferido no banco. Hoje o efeito pratico e nulo: o dono e `postgres`, que tem BYPASSRLS, e BYPASSRLS vale mesmo com FORCE. Fica como protecao caso o dono mude.
+
+`anon` (sem login) nao tem grant em nenhuma tabela `natus_*` desde 12/12/2026 (migration `20261212140000`). Tabela nova do natus nasce com `revoke all ... from anon`, porque o Supabase da ALL ao `anon` por padrao.
 
 ## Modo casal (um login, varias pessoas)
 

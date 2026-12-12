@@ -81,6 +81,20 @@ export function serieMensal(txs: Transacao[], hoje: Date, tipo: "receita" | "des
 }
 
 /** "AAAA-MM-DD" no fuso do aparelho. Evita toISOString(), que usa UTC e no Brasil vira o dia seguinte depois das 21h. */
+export interface SituacaoOrcamento {
+  situacao: "dentro" | "acima";
+  /** dentro: % do orçamento já usado. acima: % gasto além do orçado. */
+  pct: number;
+}
+
+/** Quanto do total orçado foi gasto. Sem orçamento definido não há o que comparar (null). */
+export function situacaoDoOrcamento(orcado: number, gasto: number): SituacaoOrcamento | null {
+  if (!(orcado > 0)) return null;
+  return gasto > orcado
+    ? { situacao: "acima", pct: Math.round(((gasto - orcado) / orcado) * 100) }
+    : { situacao: "dentro", pct: Math.round((gasto / orcado) * 100) };
+}
+
 export function hojeLocal(d: Date = new Date()): string {
   return `${anoMes(d)}-${String(d.getDate()).padStart(2, "0")}`;
 }

@@ -3,7 +3,7 @@ import { arredondar, porcentagemDe, lerCentavos, centavosParaCampo } from "@/lib
 import { useRegistros } from "@/hooks/useRegistros";
 import { useTransacoes } from "@/hooks/useTransacoes";
 import { blocoDe, ICONE_BLOCO } from "@/lib/categorias";
-import { anoMes, mediaMensal, resumoDoMes, ultimosMeses } from "@/lib/painel";
+import { anoMes, mediaMensal, resumoDoMes, situacaoDoOrcamento, ultimosMeses } from "@/lib/painel";
 import type { Transacao } from "@/types/financeiro";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -153,6 +153,9 @@ export default function OrcamentoFamiliar() {
 
   const overBudget = categories.filter(c => c.spent > c.budgeted);
   const underBudget = categories.filter(c => c.budgeted > 0 && c.spent / c.budgeted < 0.7);
+  const situacaoTotal = situacaoDoOrcamento(totalBudgeted, totalSpent);
+  const poupancaOrcada = categories.filter(c => c.block === "poupanca").reduce((s, c) => s + c.budgeted, 0);
+  const poupancaGuardada = categories.filter(c => c.block === "poupanca").reduce((s, c) => s + c.spent, 0);
 
   const getBarColor = (spent: number, budgeted: number) => {
     if (budgeted === 0) return "hsl(var(--muted-foreground))";
@@ -378,13 +381,21 @@ export default function OrcamentoFamiliar() {
       <Card>
         <CardHeader><CardTitle className="text-base">Insights & Recomendações</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex gap-3 p-3 rounded-lg bg-info/10 border border-info/30">
-            <div className="text-2xl shrink-0">📊</div>
-            <div className="min-w-0">
-              <p className="font-medium text-sm text-foreground">Gastos consistentes</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Sua variação mensal está controlada (±8% do orçado)</p>
+          {situacaoTotal && (
+            <div className={cn("flex gap-3 p-3 rounded-lg border", situacaoTotal.situacao === "acima" ? "bg-destructive/10 border-destructive/30" : "bg-info/10 border-info/30")}>
+              <div className="text-2xl shrink-0">📊</div>
+              <div className="min-w-0">
+                <p className="font-medium text-sm text-foreground">
+                  {situacaoTotal.situacao === "acima" ? "Acima do orçamento do mês" : "Dentro do orçamento do mês"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {situacaoTotal.situacao === "acima"
+                    ? `Você gastou ${fmt(totalSpent)} de ${fmt(totalBudgeted)} orçados: ${situacaoTotal.pct}% a mais`
+                    : `Você usou ${situacaoTotal.pct}% do orçado (${fmt(totalSpent)} de ${fmt(totalBudgeted)})`}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
           {overBudget.length > 0 && (() => {
             const maior = overBudget.reduce((a, c) => (c.spent - c.budgeted > a.spent - a.budgeted ? c : a));
             return (
@@ -397,13 +408,17 @@ export default function OrcamentoFamiliar() {
               </div>
             );
           })()}
-          <div className="flex gap-3 p-3 rounded-lg bg-success/10 border border-success/30">
-            <div className="text-2xl shrink-0">🎯</div>
-            <div className="min-w-0">
-              <p className="font-medium text-sm text-foreground">Meta atingida</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Sua poupança já atingiu {fmt(categories.filter(c => c.block === "poupanca").reduce((s, c) => s + c.spent, 0))} dos {fmt(categories.filter(c => c.block === "poupanca").reduce((s, c) => s + c.budgeted, 0))} planejados</p>
+          {poupancaOrcada > 0 && (
+            <div className="flex gap-3 p-3 rounded-lg bg-success/10 border border-success/30">
+              <div className="text-2xl shrink-0">🎯</div>
+              <div className="min-w-0">
+                <p className="font-medium text-sm text-foreground">
+                  {poupancaGuardada >= poupancaOrcada ? "Meta de poupança atingida" : "Poupança em andamento"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">Sua poupança está em {fmt(poupancaGuardada)} dos {fmt(poupancaOrcada)} planejados</p>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 

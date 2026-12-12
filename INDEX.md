@@ -98,6 +98,7 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | [20261114000000_baseline_rate_limits.sql](supabase/migrations/20261114000000_baseline_rate_limits.sql) | Registro do que só existia no banco (limites de inserção) |
 | [20261114010000_lote_scorecard.sql](supabase/migrations/20261114010000_lote_scorecard.sql) | Limite de 1000/min, `natus_excluir_conta()` |
 | [20261212120000_retencao_audit_log_12_meses.sql](supabase/migrations/20261212120000_retencao_audit_log_12_meses.sql) | Histórico guardado por 12 meses, limpeza diária no pg_cron |
+| [20261212130000_force_rls_restantes.sql](supabase/migrations/20261212130000_force_rls_restantes.sql) | FORCE RLS em todas as tabelas `natus_*` |
 
 ## Testes
 | O quê | Onde |

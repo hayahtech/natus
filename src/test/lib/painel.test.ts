@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { anoMes, evolucaoMensal, mediaMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, ultimosMeses, variacaoPct } from "@/lib/painel";
+import { anoMes, evolucaoMensal, mediaMensal, hojeLocal, porCategoria, receitasPorCategoria, resumoDoMes, serieMensal, situacaoDoOrcamento, ultimosMeses, variacaoPct } from "@/lib/painel";
 import type { Transacao } from "@/types/financeiro";
 
 let seq = 0;
@@ -94,5 +94,25 @@ describe("mediaMensal", () => {
   });
   it("sem lançamento nenhum, zera e marca sem dado", () => {
     expect(mediaMensal([], HOJE)).toEqual({ receitas: 0, despesas: 0, temDado: false });
+  });
+});
+
+describe("situacaoDoOrcamento", () => {
+  it("abaixo do orçado: % usado do orçamento", () => {
+    expect(situacaoDoOrcamento(100000, 75000)).toEqual({ situacao: "dentro", pct: 75 });
+  });
+
+  it("no limite exato conta como dentro, com 100%", () => {
+    expect(situacaoDoOrcamento(100000, 100000)).toEqual({ situacao: "dentro", pct: 100 });
+  });
+
+  it("acima do orçado: % gasto além do orçamento", () => {
+    expect(situacaoDoOrcamento(100000, 112000)).toEqual({ situacao: "acima", pct: 12 });
+  });
+
+  it("sem orçamento definido não há comparação", () => {
+    expect(situacaoDoOrcamento(0, 5000)).toBeNull();
+    expect(situacaoDoOrcamento(-1, 5000)).toBeNull();
+    expect(situacaoDoOrcamento(Number.NaN, 5000)).toBeNull();
   });
 });

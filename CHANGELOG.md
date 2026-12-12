@@ -4,6 +4,17 @@ Todas as mudancas notaveis do projeto Natus.
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não lançado] — 2026-12-12
+
+Lote 2 do scorecard (fila de 12/12/2026). Detalhe em `SCORECARD.md`.
+
+### Corrigido
+
+- Família › Divisão: "Registrar acerto" dizia "Transferência criada" sem criar nada. Agora pede a conta e grava a transferência em Movimentações; o botão some quando o mês já foi acertado.
+- Família › Mesada: "Configurar mesada" não fazia nada. Agora abre o diálogo (valor, dia, parte guardada, conta).
+- Orçamento Familiar: o cartão "±8% do orçado" era número fixo; agora mostra o quanto do orçado foi gasto no mês. O cartão de poupança só diz "Meta atingida" quando atingiu.
+- Dependências: `npm audit fix` levou as vulnerabilidades de 15 para 7 (a crítica `cross-spawn` saiu; resta `react-router` 6, que só resolve na v7).
+
 ## [0.2.0] — 2026-11-14
 
 Lote do primeiro scorecard (nota 6,0). Detalhe em `SCORECARD.md`.

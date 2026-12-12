@@ -6,13 +6,27 @@
 
 O banco e a LGPD subiram: FORCE RLS em todas as tabelas, `anon` sem acesso, retenção agendada, política fiel ao sistema, registro das operações e plano de incidente. A nota não sobe porque a reverificação achou um aviso falso de sucesso em Família, e duas vulnerabilidades novas apareceram nas dependências.
 
+## Fechamento de ciclo (12/12/2026, lote 2)
+
+Ajustes 2, 3 e 4 da fila aplicados e reverificados (`tsc` 0 · testes 356 → 366 · lint 0 erros / 41 avisos, igual · `npm audit` 15 → 7).
+
+| Item | Antes | Agora | Evidência |
+|---|---|---|---|
+| `npm audit fix` | 1 crítica, 1 alta | 7 (6 moderadas, 1 alta) | A crítica `cross-spawn` saiu. A alta restante é `react-router` 6, só resolve na v7 |
+| Aviso falso do acerto | Dizia "transferência criada" sem criar | Grava a transferência, pede a conta, esconde o botão no mês já acertado | `lib/acerto.ts`, `dialogs/AcertoDialog.tsx`, 6 testes, inclusive "acerto não muda a divisão" |
+| "Configurar mesada" | Sem ação | Diálogo grava a mesada | `dialogs/ConfigureAllowanceDialog.tsx` |
+| Insight "±8%" | Número fixo | Cálculo do mês (`situacaoDoOrcamento`, 4 testes); título da poupança deixa de afirmar meta atingida | `lib/painel.ts`, `OrcamentoFamiliar.tsx` |
+
+**Não verificado:** as telas de Família e Orçamento não foram abertas no navegador. Exigem login, e o login real é só do Renato. Cobertura é por teste de regra, tipos e lint.
+**Efeito colateral a conhecer:** o acerto grava uma transferência com um só campo de conta, então o saldo das contas não muda sozinho (o diálogo avisa isso).
+
 ## Dimensões
 
 | # | Dimensão | Peso | 14/11 | Agora | Δ | Evidência |
 |---|---|---|---|---|---|---|
 | 1 | Stack & Arquitetura | 2 | 8,5 | 8,5 | = | Sem mudança de estrutura. Seguem 3 páginas acima de 500 linhas (`OrcamentoFamiliar.tsx` 569, `Aposentadoria.tsx` 530, `Movimentacoes.tsx` 519) |
 | 2 | Segurança | 2 | 8,0 | 8,0 | = | Ganhos: FORCE RLS nas 8 `natus_*`, `anon` sem grant, e-mails do login apagados em 24 h, histórico em 12 meses; advisors do natus só acusam as 3 RPCs previstas. Perdas: `npm audit` passou a 1 alta (`react-router` 6.x, redirecionamento aberto, só resolve na v7) e 1 crítica (`cross-spawn`, só ferramenta de build); senha vazada segue desligada no Auth |
-| 3 | Qualidade & Bugs | 2 | 8,0 | 7,5 | ▼ | `tsc` 0 · lint 0 erros / 41 avisos (igual). **Bug achado:** "Registrar acerto" mostra "Transferência criada entre contas" sem criar nada (`familia/components/DivisaoTab.tsx:114`). "Configurar mesada" sem ação (`MesadaTab.tsx:57`). Insight fixo "±8% do orçado" (`OrcamentoFamiliar.tsx:385`). `generateId` com `Math.random` sem uso (`lib/format.ts:44`) |
+| 3 | Qualidade & Bugs | 2 | 8,0 | 7,5 → 8,0 (após o lote 2) | ▼ → = | `tsc` 0 · lint 0 erros / 41 avisos (igual). **Bug achado:** "Registrar acerto" mostra "Transferência criada entre contas" sem criar nada (`familia/components/DivisaoTab.tsx:114`). "Configurar mesada" sem ação (`MesadaTab.tsx:57`). Insight fixo "±8% do orçado" (`OrcamentoFamiliar.tsx:385`). `generateId` com `Math.random` sem uso (`lib/format.ts:44`) |
 | 4 | Design & Conformidade | 1 | 8,0 | 8,0 | = | Fontes conferidas (sem banlist; "Inter" só como nome de banco em `contas/utils.ts:27`). Não reverificado por print: a única mudança visual foi tirar o fundo das janelas |
 | 5 | Testes | 1 | 8,0 | 8,0 | = | 264 → 356, mas 92 são do guarda do índice (um por link). Testes de regra iguais. Falta e2e de gravação com login |
 | 6 | Integrações | 1 | 6,5 | 6,5 | = | Sem mudança |

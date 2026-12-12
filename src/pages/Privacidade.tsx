@@ -2,10 +2,11 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Shield, Database, Clock, UserCheck, Trash2, Globe, Lock } from "lucide-react";
 import { formatDate } from "@/lib/format";
 
-const LAST_UPDATED = "2026-05-24";
+const LAST_UPDATED = "2026-12-12";
 const APP_NAME = "Natus";
-const ENTITY = "Natus Finanças";
-const DPO_EMAIL = "privacidade@natus.app";
+const ENTITY = "HayaH Tech";
+const ENCARREGADO = "Renato Almeida Damásio";
+const DPO_EMAIL = "contato@hayahtech.com.br";
 
 interface SectionProps {
   icon: React.ElementType;
@@ -49,8 +50,9 @@ export default function Privacidade() {
 
         {/* Intro */}
         <p className="text-sm text-muted-foreground leading-relaxed">
-          O <strong>{APP_NAME}</strong> respeita sua privacidade e está comprometido com a
-          protecao dos seus dados pessoais, em conformidade com a{" "}
+          O <strong>{APP_NAME}</strong> é um aplicativo da <strong>{ENTITY}</strong>, que é a
+          controladora dos seus dados (quem decide como eles são tratados). Estamos comprometidos com a
+          proteção dos seus dados pessoais, em conformidade com a{" "}
           <strong>Lei Geral de Proteção de Dados (LGPD — Lei 13.709/2018)</strong>. Esta
           política explica quais dados coletamos, por que coletamos, como os
           protegemos e quais são seus direitos.
@@ -74,8 +76,8 @@ export default function Privacidade() {
               confirmação explícita.
             </li>
             <li>
-              <strong>Dados técnicos:</strong> endereços IP (apenas em logs de segurança),
-              identificadores de sessão e timestamps de acesso.
+              <strong>Dados técnicos:</strong> o serviço de login (Supabase) registra data, hora e
+              endereço IP de cada entrada, para segurança da conta.
             </li>
           </ul>
         </Section>
@@ -99,33 +101,33 @@ export default function Privacidade() {
         <Section icon={UserCheck} title="3. Base legal (Art. 7º LGPD)">
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Consentimento (Art. 7º, I):</strong> ao criar sua conta, você consente com o
-              tratamento dos dados conforme descrito nesta política.
-            </li>
-            <li>
               <strong>Execução de contrato (Art. 7º, V):</strong> o tratamento é necessário para
-              prestar o serviço contratado.
+              prestar o serviço que você usa — guardar e organizar suas finanças.
             </li>
             <li>
               <strong>Legítimo interesse (Art. 7º, IX):</strong> para segurança da plataforma
-              (prevenção de fraude, rate limiting, logs de acesso).
+              (controle de tentativas de acesso e registros de entrada).
             </li>
           </ul>
+          <p>
+            Não usamos seus dados para nada que dependa de consentimento, como publicidade ou
+            perfilamento.
+          </p>
         </Section>
 
         {/* 4. Armazenamento e Seguranca */}
         <Section icon={Lock} title="4. Armazenamento e segurança">
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              Dados em trânsito são protegidos por <strong>TLS 1.3</strong> (HTTPS).
+              Dados em trânsito são protegidos por <strong>HTTPS</strong> (TLS).
             </li>
             <li>
               Dados em repouso são armazenados em banco de dados PostgreSQL gerenciado pelo
               Supabase, com criptografia em repouso (AES-256).
             </li>
             <li>
-              Dados locais (cache offline, regras locais) são criptografados com{" "}
-              <strong>AES-GCM 256-bit</strong> via Web Crypto API.
+              No aparelho ficam só preferências (tema, filtros) e, quando existir, cópia antiga de
+              regras, criptografada com <strong>AES-GCM 256-bit</strong> via Web Crypto API.
             </li>
             <li>
               Senhas nunca são armazenadas em texto puro — apenas hashes bcrypt.
@@ -141,21 +143,19 @@ export default function Privacidade() {
         </Section>
 
         {/* 5. Transferencia Internacional */}
-        <Section icon={Globe} title="5. Transferência internacional de dados">
+        <Section icon={Globe} title="5. Onde os dados ficam e quem nos ajuda">
           <p>
-            Seus dados são armazenados em servidores do <strong>Supabase</strong> (AWS),
-            que podem estar localizados fora do Brasil. A transferência é amparada por:
+            Seus dados ficam em banco de dados do <strong>Supabase</strong>, em servidores da AWS
+            em <strong>São Paulo, Brasil</strong>. Usamos dois prestadores de serviço (operadores),
+            que tratam dados só para nos atender:
           </p>
           <ul className="list-disc pl-5 space-y-1">
-            <li>
-              Cláusulas contratuais padrão conforme Art. 33, II, (b) da LGPD.
-            </li>
-            <li>
-              Seu consentimento específico ao criar a conta (Art. 33, VIII).
-            </li>
+            <li><strong>Supabase</strong> — banco de dados e login.</li>
+            <li><strong>Vercel</strong> — entrega do site ao seu navegador; não guarda seus dados financeiros.</li>
           </ul>
           <p>
-            Para mais informações sobre a segurança da infraestrutura, consulte a{" "}
+            As duas empresas são dos Estados Unidos. Se o suporte técnico delas precisar acessar o
+            ambiente, isso segue os termos de tratamento de dados de cada uma. Veja a{" "}
             <a
               href="https://supabase.com/privacy"
               target="_blank"
@@ -180,8 +180,8 @@ export default function Privacidade() {
               Minha Conta. A exclusão é imediata e não pode ser desfeita.
             </li>
             <li>
-              Logs de segurança são mantidos por 12 meses para fins de auditoria e
-              prevenção de fraude.
+              O histórico de alterações (o que foi criado, editado ou apagado e quando) fica guardado
+              por 12 meses e é apagado automaticamente depois disso.
             </li>
           </ul>
         </Section>
@@ -198,14 +198,14 @@ export default function Privacidade() {
               interface.
             </li>
             <li>
-              <strong>Eliminar</strong> seus dados — disponível em Minha Conta {"→"} Excluir Conta.
+              <strong>Eliminar</strong> seus dados — disponível em Minha Conta {"→"} Excluir meus dados.
             </li>
             <li>
               <strong>Portar</strong> seus dados em formato aberto (JSON/CSV) — disponível em
               Minha Conta {"→"} Exportar Dados.
             </li>
             <li>
-              <strong>Revogar consentimento</strong> a qualquer momento, excluindo sua conta.
+              <strong>Opor-se</strong> ao tratamento ou pedir a exclusão a qualquer momento.
             </li>
             <li>
               <strong>Solicitar informações</strong> sobre compartilhamento de dados (não
@@ -217,29 +217,39 @@ export default function Privacidade() {
             contato pelo e-mail{" "}
             <a href={`mailto:${DPO_EMAIL}`} className="text-primary underline">
               {DPO_EMAIL}
-            </a>.
+            </a>. Respondemos em até 15 dias.
           </p>
         </Section>
 
         {/* 8. Exclusao */}
         <Section icon={Trash2} title="8. Exclusão de dados">
           <p>
-            Você pode excluir sua conta e todos os dados a qualquer momento em{" "}
-            <strong>Minha Conta {"→"} Excluir minha conta</strong>. A exclusão e irreversível e
-            abrange:
+            Você pode excluir seus dados a qualquer momento em{" "}
+            <strong>Minha Conta {"→"} Excluir meus dados</strong>. A exclusão é imediata,
+            irreversível e abrange:
           </p>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Todas as transações, contas, metas e aportes.</li>
-            <li>Regras de categorização e recorrência (locais e remotas).</li>
-            <li>Cache e dados offline no navegador.</li>
-            <li>Conta de autenticação e sessões ativas.</li>
+            <li>Todas as transações, contas, metas, aportes, regras e lançamentos recorrentes.</li>
+            <li>O histórico de alterações.</li>
+            <li>O que estiver guardado no navegador, e a sessão é encerrada.</li>
           </ul>
+          <p>
+            <strong>O botão não apaga o seu login</strong> (e-mail e senha). Ele é compartilhado
+            com outros aplicativos da {ENTITY}, e apagá-lo encerraria também o seu acesso a eles.
+            Para apagar o login, ou dados que outros aplicativos da {ENTITY} tenham criado
+            automaticamente junto com o seu cadastro, escreva para{" "}
+            <a href={`mailto:${DPO_EMAIL}`} className="text-primary underline">
+              {DPO_EMAIL}
+            </a>{" "}
+            — fazemos em até 15 dias.
+          </p>
         </Section>
 
         {/* Footer */}
         <div className="border-t border-border pt-6 text-xs text-muted-foreground space-y-1">
           <p>
-            <strong>{ENTITY}</strong> — Encarregado de Protecao de Dados (DPO):{" "}
+            <strong>{ENTITY}</strong> (controladora) — Encarregado de Proteção de Dados (DPO):{" "}
+            {ENCARREGADO},{" "}
             <a href={`mailto:${DPO_EMAIL}`} className="text-primary underline">
               {DPO_EMAIL}
             </a>

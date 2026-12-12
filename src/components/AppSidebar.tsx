@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useTheme } from "@/contexts/ThemeContext";
-import { useProfile } from "@/contexts/ProfileContext";
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarGroup,
   SidebarGroupLabel, SidebarGroupContent, SidebarMenu, SidebarMenuItem,
@@ -83,10 +82,9 @@ const NAV: NavGroup[] = [
 
 /* ─── Componente ─────────────────────────────────────────────────────────── */
 export function AppSidebar() {
-  const { state, toggleSidebar } = useSidebar();
+  const { state } = useSidebar();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
-  const { profile } = useProfile();
   const collapsed = state === "collapsed";
 
   const isActive = (path: string) =>

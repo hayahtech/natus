@@ -34,11 +34,6 @@ const ICON_CLASS: Record<Variant, string> = {
   violet:  'icon-container-violet',
 };
 
-const CHANGE_CLASS: Record<string, string> = {
-  positive: 'text-success',
-  negative: 'text-destructive',
-};
-
 export function StatCard({
   icon: Icon,
   label,

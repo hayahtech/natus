@@ -1,8 +1,5 @@
 import { useState } from "react";
-import { Trash2, Edit2, Plus, ChevronUp, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import type { OperacaoBolsaForm } from "@/lib/schemas";
 import { fmt } from "@/lib/format";
 
@@ -22,7 +19,6 @@ export default function VisualizadorNotaCorretagem({
   onAtualizarOperacoes,
 }: Props) {
   const [expandido, setExpandido] = useState(true);
-  const [editando, setEditando] = useState<string | null>(null);
 
   const remover = (idx: number) => {
     const novaTaxas = operacoes.filter((_, i) => i !== idx);

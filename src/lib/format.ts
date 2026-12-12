@@ -41,10 +41,6 @@ export function formatDateFull(dateStr: string): string {
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(dateStr + 'T12:00:00'));
 }
 
-export function generateId(): string {
-  return Math.random().toString(36).substring(2, 9);
-}
-
 export function getGrowthEmoji(value: number): string {
   if (value >= 10) return '🌳';
   if (value >= 0) return '🌿';

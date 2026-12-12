@@ -16,6 +16,10 @@ Lote 2 do scorecard (fila de 12/12/2026). Detalhe em `SCORECARD.md`.
 - Dependências: `npm audit fix` levou as vulnerabilidades de 15 para 7 (a crítica `cross-spawn` saiu; resta `react-router` 6, que só resolve na v7).
 - Dependências: `react-router-dom` 6.30 → 7.18.7. As falhas de redirecionamento aberto e ReDoS do `react-router` só tinham correção na v7. O app só usa a API de biblioteca (`BrowserRouter`, `Routes`, `Link`, `useNavigate`…), então nenhum arquivo de código mudou. `npm audit`: 7 → 5, zero alta.
 
+### Qualidade
+
+- Lint zerado: 41 avisos → 0 (imports e variáveis sem uso, `any` tipado, escapes inúteis em regex, dependência de `useMemo` em Aposentadoria). Removidos `generateId` (sem uso) e o código morto de edição em `VisualizadorNotaCorretagem`. Testes 367 → 365 (saíram os 2 de `generateId`).
+
 ## [0.2.0] — 2026-11-14
 
 Lote do primeiro scorecard (nota 6,0). Detalhe em `SCORECARD.md`.

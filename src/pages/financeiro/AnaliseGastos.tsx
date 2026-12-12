@@ -66,9 +66,13 @@ const PRECO_REFEICAO = 3500;
 
 const catColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--info)", "var(--warning)", "var(--success)", "var(--destructive)", "var(--muted-foreground)"];
 
-// eslint-disable-next-line react-refresh/only-export-components -- exportado só para o teste de regressão
-export function CustomTreemapContent(props: any) {
-  const { x, y, width, height, name, depth } = props;
+interface TreemapContentProps {
+  x?: number; y?: number; width?: number; height?: number;
+  name?: string; depth?: number; value?: number; size?: number; fill?: string;
+}
+
+export function CustomTreemapContent(props: TreemapContentProps) {
+  const { x = 0, y = 0, width, height, name, depth } = props;
   // O Recharts também chama o content para o nó raiz (depth 0), que não tem `size`
   // nem cor própria — desenhá-lo derrubava a página. `value` é o total calculado pelo gráfico.
   const size: number = props.value ?? props.size ?? 0;
@@ -228,7 +232,7 @@ export default function AnaliseGastos() {
                 <XAxis dataKey="month" fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <YAxis tickFormatter={v => fmtCompacto(v)} width={72} fontSize={11} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip formatter={(v: number) => fmt(v)} />
-                <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={({ cx, cy, payload, index }: any) => (
+                <Line type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={({ cx, cy, payload, index }: { cx?: number; cy?: number; payload: { aboveAvg: boolean }; index: number }) => (
                   <circle key={index} cx={cx} cy={cy} r={5} fill={payload.aboveAvg ? "hsl(var(--destructive))" : "hsl(var(--primary))"} stroke="hsl(var(--background))" strokeWidth={2} />
                 )} name="Total" />
                 <Line type="monotone" dataKey="media" stroke="hsl(var(--muted-foreground))" strokeDasharray="5 5" strokeWidth={1.5} dot={false} name="Média" />
@@ -251,7 +255,7 @@ export default function AnaliseGastos() {
               </Pie><Tooltip formatter={(v: number) => fmt(v)} /></PieChart>
             </ResponsiveContainer>
             <div className="space-y-1 text-xs">
-              {foodData.map((f, i) => (
+              {foodData.map((f) => (
                 <div key={f.name} className="flex justify-between"><span className="text-muted-foreground">{f.name}</span><span className="font-medium text-foreground">{fmt(f.value)}</span></div>
               ))}
               <p className="text-muted-foreground pt-1">~{deliveryMeals} refeições por delivery</p>

@@ -1,12 +1,8 @@
 import type { OperacaoBolsaForm } from "./schemas";
 import { lerCentavosOuZero } from "./dinheiro";
 
-// Regex para detectar linhas de operação típicas em notas de corretagem
-// Exemplo: "PETR4 C 100 45,50 4.550,00"
-const OPERACAO_REGEX = /^([A-Z]{4}\d?)\s+([CV])\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)$/;
-
 // Regex para detectar data no formato "01/01/2025" ou "01-01-2025"
-const DATA_REGEX = /(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/;
+const DATA_REGEX = /(\d{1,2})[-/](\d{1,2})[-/](\d{4})/;
 
 interface ParseResult {
   operacoes: OperacaoBolsaForm[];
@@ -37,9 +33,9 @@ function converterData(dataStr: string): string | null {
 function extrairDataNota(texto: string): string | null {
   // Procura por datas comuns em notas: "Data da operação: 01/01/2025"
   const patterns = [
-    /Data\s+da\s+opera[çc][ãa]o[:\s]+(\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/i,
-    /Data[:\s]+(\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/i,
-    /(\d{1,2}[-\/]\d{1,2}[-\/]\d{4})/,
+    /Data\s+da\s+opera[çc][ãa]o[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i,
+    /Data[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{4})/i,
+    /(\d{1,2}[-/]\d{1,2}[-/]\d{4})/,
   ];
 
   for (const pattern of patterns) {

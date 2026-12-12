@@ -86,7 +86,7 @@ export default function ComprasPlanejadas() {
   const monthsToComplete = MONTHLY_SAVINGS_CAPACITY > 0 ? Math.ceil(totalPlanned / MONTHLY_SAVINGS_CAPACITY) : 0;
 
   const priorityLabel = (p: string) => p === "necessario" ? "Necessário" : p === "desejado" ? "Desejado" : "Sonho";
-  const priorityColor = (p: string) => p === "necessario" ? "destructive" : p === "desejado" ? "secondary" : "outline";
+  const priorityColor = (p: string): "destructive" | "secondary" | "outline" => p === "necessario" ? "destructive" : p === "desejado" ? "secondary" : "outline";
   const statusLabel = (s: string) => s === "planejada" ? "Planejada" : s === "poupando" ? "Poupando" : s === "comprada" ? "Comprada" : "Cancelada";
   const statusColor = (s: string): string => s === "comprada" ? "hsl(var(--primary))" : s === "poupando" ? "hsl(var(--info))" : s === "cancelada" ? "hsl(var(--muted-foreground))" : "hsl(var(--warning))";
 
@@ -206,7 +206,7 @@ export default function ComprasPlanejadas() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <p className="font-semibold text-foreground">{purchase.name}</p>
-                        <Badge variant={priorityColor(purchase.priority) as any}>{priorityLabel(purchase.priority)}</Badge>
+                        <Badge variant={priorityColor(purchase.priority)}>{priorityLabel(purchase.priority)}</Badge>
                         <Badge variant="outline" style={{ borderColor: statusColor(purchase.status), color: statusColor(purchase.status) }}>{statusLabel(purchase.status)}</Badge>
                       </div>
                       <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
@@ -280,7 +280,7 @@ export default function ComprasPlanejadas() {
               <div><Label>Valor estimado (R$)</Label><Input type="text" inputMode="decimal" value={fValue} onChange={e => setFValue(e.target.value)} placeholder="0,00" className="mt-1" /></div>
             </div>
             <div><Label>Prioridade</Label>
-              <Select value={fPriority} onValueChange={v => setFPriority(v as any)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <Select value={fPriority} onValueChange={v => setFPriority(v as typeof fPriority)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="necessario">Necessário</SelectItem>
                   <SelectItem value="desejado">Desejado</SelectItem>
@@ -299,7 +299,7 @@ export default function ComprasPlanejadas() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label>Forma de pagamento</Label>
-                <Select value={fPayment} onValueChange={v => setFPayment(v as any)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <Select value={fPayment} onValueChange={v => setFPayment(v as typeof fPayment)}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="avista">À vista</SelectItem>
                     <SelectItem value="parcelado">Parcelado</SelectItem>

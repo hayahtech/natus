@@ -19,6 +19,8 @@ Ajustes 2, 3 e 4 da fila aplicados e reverificados (`tsc` 0 · testes 356 → 36
 
 | `react-router` 6 → 7.18.7 | 1 alta (redirecionamento aberto, ReDoS) | 0 alta; `npm audit` 5 moderadas, todas em ferramentas de build | `package.json`; nenhum arquivo de código mudou. Navegação, voltar e 404 conferidos no navegador local |
 
+| Lint | 0 erros, 41 avisos | 0 erros, 0 avisos | `npx eslint .` sem saída; `tsc` 0; 365 testes; build ok |
+
 **Não verificado:** as telas de Família e Orçamento não foram abertas no navegador. Exigem login, e o login real é só do Renato. Cobertura é por teste de regra, tipos e lint.
 **Efeito colateral a conhecer:** o acerto grava uma transferência com um só campo de conta, então o saldo das contas não muda sozinho (o diálogo avisa isso).
 

@@ -153,8 +153,11 @@ export default function Aposentadoria() {
   // PGBL simulation
   const annualGrossIncome = 18000000; // centavos (R$ 180.000,00)
 
-  const currentParams = { age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome };
-  const result = useMemo(() => simulate(currentParams), [age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome]);
+  const currentParams = useMemo(
+    () => ({ age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome }),
+    [age, retirementAge, lifeExpectancy, currentWealth, monthlyContribution, accumulationReturn, incomeReturn, inflation, inss, desiredIncome],
+  );
+  const result = useMemo(() => simulate(currentParams), [currentParams]);
 
   if (isEmpresarial) {
     return (

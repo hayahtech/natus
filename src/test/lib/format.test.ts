@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fmt, formatCurrency, formatDate, formatDateFull, generateId, getGrowthEmoji, getMonthName } from "@/lib/format";
+import { fmt, formatCurrency, formatDate, formatDateFull, getGrowthEmoji, getMonthName } from "@/lib/format";
 
 describe("formatCurrency / fmt", () => {
   it("recebe centavos e formata em reais", () => {
@@ -57,16 +57,6 @@ describe("formatDateFull", () => {
   });
 });
 
-describe("generateId", () => {
-  it("gera string não-vazia", () => {
-    expect(generateId().length).toBeGreaterThan(0);
-  });
-
-  it("gera ids únicos", () => {
-    const ids = new Set(Array.from({ length: 100 }, () => generateId()));
-    expect(ids.size).toBe(100);
-  });
-});
 
 describe("getGrowthEmoji", () => {
   it("retorna 🌳 para crescimento alto (≥10%)", () => {

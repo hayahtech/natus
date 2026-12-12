@@ -1,5 +1,5 @@
 ﻿import { renderHook, act } from "@testing-library/react";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, beforeEach, type Mock } from "vitest";
 import React from "react";
 
 vi.mock("@/lib/supabase", () => {
@@ -30,7 +30,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
 describe("useAuth + rate limit server-side", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (supabase.rpc as any).mockResolvedValue({ data: null, error: null });
+    (supabase.rpc as unknown as Mock).mockResolvedValue({ data: null, error: null });
   });
 
   it("chama natus_check_auth_rate_limit antes do signInWithPassword", async () => {
@@ -46,7 +46,7 @@ describe("useAuth + rate limit server-side", () => {
   });
 
   it("bloqueia login se rate limit server-side atingido, sem chamar signInWithPassword", async () => {
-    (supabase.rpc as any).mockResolvedValue({
+    (supabase.rpc as unknown as Mock).mockResolvedValue({
       data: null,
       error: { code: "P0001", message: "Rate limit atingido" },
     });

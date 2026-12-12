@@ -49,7 +49,6 @@ export async function fetchTodosRegistros(): Promise<Array<{ id: string; tipo: s
 }
 
 function semId<T extends ComId>(item: T | Omit<T, "id">): Omit<T, "id"> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { id: _id, ...resto } = item as T;
   return resto;
 }

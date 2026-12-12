@@ -1,6 +1,5 @@
 import { fmt, fmtCompacto, capitalizarPrimeira } from "@/lib/format";
 import { useState, useMemo } from "react";
-import { useProfile } from "@/contexts/ProfileContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +48,6 @@ function ultimos12Meses() {
 const PIE_COLORS = ["hsl(var(--chart-4))", "hsl(var(--chart-1))", "hsl(var(--chart-3))", "hsl(var(--destructive))", "hsl(var(--chart-2))", "hsl(var(--info))", "hsl(var(--chart-5))"];
 
 export default function GastosPorPessoa() {
-  const { isEmpresarial } = useProfile();
   const [selectedPerson, setSelectedPerson] = useState("all");
   const meses = useMemo(ultimos12Meses, []);
   const [period, setPeriod] = useState(meses[0].valor);

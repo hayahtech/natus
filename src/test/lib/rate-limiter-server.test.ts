@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 
 vi.mock("@/lib/supabase", () => {
   const mockRpc = vi.fn();
@@ -19,12 +19,12 @@ describe("checkRateLimitServer", () => {
   });
 
   it("resolve sem erro quando RPC retorna sucesso", async () => {
-    (supabase.rpc as any).mockResolvedValue({ data: null, error: null });
+    (supabase.rpc as unknown as Mock).mockResolvedValue({ data: null, error: null });
     await expect(checkRateLimitServer("auth:login", "test@example.com")).resolves.not.toThrow();
   });
 
   it("lança RateLimitError quando RPC retorna código P0001", async () => {
-    (supabase.rpc as any).mockResolvedValue({
+    (supabase.rpc as unknown as Mock).mockResolvedValue({
       data: null,
       error: { code: "P0001", message: "Rate limit atingido" },
     });
@@ -37,7 +37,7 @@ describe("checkRateLimitServer", () => {
   });
 
   it("não lança (falha silenciosa) para erro de infraestrutura", async () => {
-    (supabase.rpc as any).mockResolvedValue({
+    (supabase.rpc as unknown as Mock).mockResolvedValue({
       data: null,
       error: { code: "42P01", message: "relation does not exist" },
     });
@@ -45,7 +45,7 @@ describe("checkRateLimitServer", () => {
   });
 
   it("normaliza email para lowercase no chave", async () => {
-    (supabase.rpc as any).mockResolvedValue({ data: null, error: null });
+    (supabase.rpc as unknown as Mock).mockResolvedValue({ data: null, error: null });
     await checkRateLimitServer("auth:login", "USER@EMAIL.COM");
     expect(supabase.rpc).toHaveBeenCalledWith("natus_check_auth_rate_limit", expect.objectContaining({
       p_chave: "auth:login:user@email.com",

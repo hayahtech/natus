@@ -22,7 +22,8 @@ supabase/
     ├── 20261114010000_lote_scorecard.sql      # novos tipos de registro, limite de insercao 30->1000/min, revoke em natus_rate_limits, natus_excluir_conta()
     ├── 20261212120000_retencao_audit_log_12_meses.sql  # natus_audit_log guardado por 12 meses; limpeza diaria no pg_cron (natus-purgar-audit-log)
     ├── 20261212130000_force_rls_restantes.sql  # FORCE RLS nas 6 tabelas que faltavam (todas as natus_* agora)
-    └── 20261212140000_revoke_anon_tabelas.sql  # anon sem grant em nenhuma natus_* (igual a natus_registros)
+    ├── 20261212140000_revoke_anon_tabelas.sql  # anon sem grant em nenhuma natus_* (igual a natus_registros)
+    └── 20261212150000_limpeza_auth_rate_limit.sql  # e-mails do limite de login apagados apos 24 h (pg_cron natus-purgar-auth-rate-limit)
 ```
 
 ## Auditoria de RLS
@@ -58,6 +59,7 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. Versionada no baseline de 14/11/2026. ⚠️ **nao mudar a assinatura nem o retorno** |
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
 | `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 12 meses; roda todo dia 03:17 UTC no pg_cron (`natus-purgar-audit-log`) |
+| `natus_purgar_auth_rate_limit()` | SECURITY DEFINER | service_role | Remove janelas de limite de login > 24 h (e-mail digitado); roda todo dia 03:23 UTC no pg_cron (`natus-purgar-auth-rate-limit`) |
 | `natus_excluir_conta()` | SECURITY DEFINER | authenticated | Apaga TODOS os dados `natus_*` do usuario logado numa transacao (LGPD Art. 18, VI). Nao apaga `auth.users`: o login e compartilhado com os outros apps do banco |
 
 ## Triggers

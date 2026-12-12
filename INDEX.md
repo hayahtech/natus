@@ -102,6 +102,7 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | [20261212120000_retencao_audit_log_12_meses.sql](supabase/migrations/20261212120000_retencao_audit_log_12_meses.sql) | Histórico guardado por 12 meses, limpeza diária no pg_cron |
 | [20261212130000_force_rls_restantes.sql](supabase/migrations/20261212130000_force_rls_restantes.sql) | FORCE RLS em todas as tabelas `natus_*` |
 | [20261212140000_revoke_anon_tabelas.sql](supabase/migrations/20261212140000_revoke_anon_tabelas.sql) | Sem acesso de `anon` (sem login) a nenhuma tabela `natus_*` |
+| [20261212150000_limpeza_auth_rate_limit.sql](supabase/migrations/20261212150000_limpeza_auth_rate_limit.sql) | E-mails do limite de login apagados após 24 h, limpeza diária no pg_cron |
 
 ## Testes
 | O quê | Onde |

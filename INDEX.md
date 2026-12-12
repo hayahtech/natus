@@ -14,6 +14,8 @@ Sumário do projeto: o que é, onde está cada coisa, como rodar. Arquivo novo d
 | Nota do projeto e fila de próximos ajustes | [SCORECARD.md](SCORECARD.md) |
 | Estado do TypeScript `strict` | [TYPESCRIPT_STRICT.md](TYPESCRIPT_STRICT.md) |
 | Plano de endurecimento: rate limit, TypeScript, histórico de alterações (05/2026) | [docs/superpowers/plans/2026-05-24-hardening-rate-limit-typescript-auditlog.md](docs/superpowers/plans/2026-05-24-hardening-rate-limit-typescript-auditlog.md) |
+| LGPD: registro das operações de tratamento (art. 37) | [docs/lgpd/registro-operacoes.md](docs/lgpd/registro-operacoes.md) |
+| LGPD: plano de resposta a incidente de segurança (art. 48) | [docs/lgpd/plano-incidentes.md](docs/lgpd/plano-incidentes.md) |
 
 ## Como rodar
 | O quê | Comando |

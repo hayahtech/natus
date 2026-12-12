@@ -10,12 +10,16 @@ import { EventosTab } from "./familia/components/EventosTab";
 import { AddMemberDialog } from "./familia/dialogs/AddMemberDialog";
 import { AddAllowanceExpenseDialog } from "./familia/dialogs/AddAllowanceExpenseDialog";
 import { AddEventDialog } from "./familia/dialogs/AddEventDialog";
+import { AcertoDialog } from "./familia/dialogs/AcertoDialog";
+import { ConfigureAllowanceDialog } from "./familia/dialogs/ConfigureAllowanceDialog";
 import { useSplitCalculation } from "./familia/hooks/useSplitCalculation";
 import { useRegistros } from "@/hooks/useRegistros";
-import { useTransacoes } from "@/hooks/useTransacoes";
+import { useContas } from "@/hooks/useContas";
+import { useCreateTransacao, useTransacoes } from "@/hooks/useTransacoes";
+import { acertoDoMes, montarAcerto } from "@/lib/acerto";
 import { despesasPorCategoriaDoCasal } from "@/lib/pessoa";
 import { capitalizarPrimeira } from "@/lib/format";
-import { anoMes } from "@/lib/painel";
+import { anoMes, hojeLocal } from "@/lib/painel";
 import {
   DEFAULT_SPLIT_RULES,
   type AllowanceConfig,
@@ -35,6 +39,8 @@ export default function Familia() {
   const gastosMesada = useRegistros<AllowanceExpense>("familia_gasto_mesada");
   const eventos = useRegistros<FamilyEvent>("familia_evento");
   const { data: transacoes = [] } = useTransacoes();
+  const { data: contas = [] } = useContas();
+  const criarTransacao = useCreateTransacao();
   const mesAtual = anoMes(new Date());
   // Gasto do mês de cada membro vem dos lançamentos marcados com "De quem"
   const members = useMemo(
@@ -62,6 +68,8 @@ export default function Familia() {
   const [showAddMember, setShowAddMember] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showAddEvent, setShowAddEvent] = useState(false);
+  const [showAcerto, setShowAcerto] = useState(false);
+  const [mesadaDoFilho, setMesadaDoFilho] = useState<string | null>(null);
 
   const earners = useMemo(() => members.filter((m) => m.monthlyIncome > 0), [members]);
   const children = useMemo(() => members.filter((m) => m.relation === "filho"), [members]);
@@ -74,6 +82,15 @@ export default function Familia() {
     [transacoes, earners, mesAtual],
   );
   const splitCalc = useSplitCalculation(earners, gastosReais, splitRules, splitMethod);
+  const acertoRegistrado = useMemo(() => acertoDoMes(transacoes, mesAtual), [transacoes, mesAtual]);
+  const filhoDaMesada = children.find((c) => c.id === mesadaDoFilho);
+
+  const registrarAcerto = async (conta: string) => {
+    if (!splitCalc) return;
+    const tx = montarAcerto({ totalDiff1: splitCalc.totalDiff1, m1: splitCalc.m1, m2: splitCalc.m2, conta, data: hojeLocal() });
+    if (!tx) throw new Error("Não há diferença para acertar neste mês.");
+    await criarTransacao.mutateAsync(tx);
+  };
 
   if (isEmpresarial) {
     return (
@@ -131,6 +148,8 @@ export default function Familia() {
             splitMethod={splitMethod}
             onSplitMethodChange={setSplitMethod}
             hasEnoughEarners={earners.length >= 2}
+            acertoRegistrado={acertoRegistrado}
+            onRegistrarAcerto={() => setShowAcerto(true)}
           />
         </TabsContent>
 
@@ -140,6 +159,7 @@ export default function Familia() {
             allowances={allowances}
             expenses={allowanceExpenses}
             onAddExpense={() => setShowAddExpense(true)}
+            onConfigure={setMesadaDoFilho}
           />
         </TabsContent>
 
@@ -156,6 +176,28 @@ export default function Familia() {
         defaultChildId={children[0]?.id}
         onSave={async (g) => { await gastosMesada.criar.mutateAsync(g); }}
       />
+      {splitCalc && splitCalc.totalDiff1 !== 0 && (
+        <AcertoDialog
+          open={showAcerto}
+          onOpenChange={setShowAcerto}
+          devedor={splitCalc.totalDiff1 > 0 ? splitCalc.m2.name : splitCalc.m1.name}
+          credor={splitCalc.totalDiff1 > 0 ? splitCalc.m1.name : splitCalc.m2.name}
+          valor={Math.abs(splitCalc.totalDiff1)}
+          contas={contas}
+          onConfirm={registrarAcerto}
+        />
+      )}
+      {filhoDaMesada && (
+        <ConfigureAllowanceDialog
+          key={filhoDaMesada.id}
+          open
+          onOpenChange={(aberto) => { if (!aberto) setMesadaDoFilho(null); }}
+          memberId={filhoDaMesada.id}
+          memberName={filhoDaMesada.name}
+          contas={contas}
+          onSave={async (cfg) => { await mesadas.criar.mutateAsync(cfg); }}
+        />
+      )}
       <AddEventDialog
         open={showAddEvent}
         onOpenChange={setShowAddEvent}

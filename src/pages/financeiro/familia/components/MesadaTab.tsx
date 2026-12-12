@@ -12,9 +12,10 @@ interface Props {
   allowances: AllowanceConfig[];
   expenses: AllowanceExpense[];
   onAddExpense: () => void;
+  onConfigure: (childId: string) => void;
 }
 
-export function MesadaTab({ children, allowances, expenses, onAddExpense }: Props) {
+export function MesadaTab({ children, allowances, expenses, onAddExpense, onConfigure }: Props) {
   if (children.length === 0) {
     return (
       <Card>
@@ -54,7 +55,7 @@ export function MesadaTab({ children, allowances, expenses, onAddExpense }: Prop
               <Card key={child.id}>
                 <CardContent className="pt-5 text-center">
                   <p className="text-sm text-muted-foreground">{child.name} não tem mesada configurada</p>
-                  <Button variant="outline" size="sm" className="mt-2">
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => onConfigure(child.id)}>
                     Configurar mesada
                   </Button>
                 </CardContent>

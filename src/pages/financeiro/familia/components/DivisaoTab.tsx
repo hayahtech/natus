@@ -2,20 +2,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toast } from "@/hooks/use-toast";
-import { fmt } from "@/lib/format";
+import { fmt, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SplitMethod } from "../types";
 import type { SplitCalculation } from "../hooks/useSplitCalculation";
+import type { Transacao } from "@/types/financeiro";
 
 interface Props {
   splitCalc: SplitCalculation | null;
   splitMethod: SplitMethod;
   onSplitMethodChange: (m: SplitMethod) => void;
   hasEnoughEarners: boolean;
+  /** Acerto já gravado neste mês, se houver (some o botão, para não registrar duas vezes). */
+  acertoRegistrado?: Transacao;
+  onRegistrarAcerto: () => void;
 }
 
-export function DivisaoTab({ splitCalc, splitMethod, onSplitMethodChange, hasEnoughEarners }: Props) {
+export function DivisaoTab({ splitCalc, splitMethod, onSplitMethodChange, hasEnoughEarners, acertoRegistrado, onRegistrarAcerto }: Props) {
   if (!hasEnoughEarners) {
     return (
       <Card>
@@ -109,16 +112,15 @@ export function DivisaoTab({ splitCalc, splitMethod, onSplitMethodChange, hasEno
               )}
             </div>
             {splitCalc.totalDiff1 !== 0 && (
-              <Button
-                onClick={() =>
-                  toast({
-                    title: "Acerto registrado",
-                    description: "Transferência criada entre contas.",
-                  })
-                }
-              >
-                Registrar acerto
-              </Button>
+              acertoRegistrado ? (
+                <p className="text-sm text-muted-foreground text-right">
+                  Acerto registrado em {formatDate(acertoRegistrado.data)}
+                  <br />
+                  ({fmt(acertoRegistrado.valor)}, em Movimentações)
+                </p>
+              ) : (
+                <Button onClick={onRegistrarAcerto}>Registrar acerto</Button>
+              )
             )}
           </div>
         </CardContent>

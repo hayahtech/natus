@@ -2,6 +2,8 @@
 
 Regras gerais do Natus estão na linha `natus/` do `on/CLAUDE.md` (workspace). Aqui fica só o que é específico do projeto.
 
+**Onde está cada coisa: [INDEX.md](INDEX.md).** Tela, migration, teste ou documento novo entra lá no mesmo commit; `src/test/indice.test.ts` reprova link quebrado, migration ou tela fora da lista.
+
 ## Tipografia (padrão definido pelo Renato em 31/10/2026)
 
 | Papel | Fonte | Pesos | Onde no código |

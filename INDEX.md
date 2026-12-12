@@ -74,6 +74,7 @@ Sumário do projeto: o que é, onde está cada coisa, como rodar. Arquivo novo d
 | Nota de corretagem | [src/lib/parseNotaCorretagem.ts](src/lib/parseNotaCorretagem.ts) |
 | Categorias e auto-categorização | [src/lib/categorias.ts](src/lib/categorias.ts) · [src/lib/auto-categorizacao.ts](src/lib/auto-categorizacao.ts) |
 | Lançamentos recorrentes | [src/lib/recorrentes.ts](src/lib/recorrentes.ts) |
+| Acerto da divisão entre os dois membros da família | [src/lib/acerto.ts](src/lib/acerto.ts) |
 | Indicadores do painel e saúde financeira | [src/lib/painel.ts](src/lib/painel.ts) · [src/lib/saude.ts](src/lib/saude.ts) |
 | Dono do lançamento (pessoa da família) | [src/lib/pessoa.ts](src/lib/pessoa.ts) |
 | Login e limite de tentativas | [src/hooks/useAuth.tsx](src/hooks/useAuth.tsx) · [src/lib/rate-limiter.ts](src/lib/rate-limiter.ts) |

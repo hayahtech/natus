@@ -112,7 +112,7 @@ export default function Login() {
           </form>
 
           <p className="mt-7 text-center text-xs text-muted-foreground">
-            Ao entrar você concorda com nossa{' '}
+            Veja como tratamos seus dados na{' '}
             <Link to="/privacidade" className="font-medium text-primary underline-offset-2 hover:underline">
               Política de Privacidade
             </Link>

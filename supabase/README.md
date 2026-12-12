@@ -19,7 +19,8 @@ supabase/
     ├── 20261031150000_natus_pessoa_dono.sql # pessoa_id (dono) em transacoes/contas/metas + trigger de validacao
     ├── 20261031160000_natus_registros_mais_tipos.sql # tipos divida, compra_planejada, garantia, seguro, documento
     ├── 20261114000000_baseline_rate_limits.sql # BASELINE: natus_rate_limits + 4 funcoes + 3 triggers que so existiam em producao (nao foi executada la)
-    └── 20261114010000_lote_scorecard.sql      # novos tipos de registro, limite de insercao 30->1000/min, revoke em natus_rate_limits, natus_excluir_conta()
+    ├── 20261114010000_lote_scorecard.sql      # novos tipos de registro, limite de insercao 30->1000/min, revoke em natus_rate_limits, natus_excluir_conta()
+    └── 20261212120000_retencao_audit_log_12_meses.sql  # natus_audit_log guardado por 12 meses; limpeza diaria no pg_cron (natus-purgar-audit-log)
 ```
 
 ## Auditoria de RLS
@@ -52,7 +53,7 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar |
 | `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. Versionada no baseline de 14/11/2026. ⚠️ **nao mudar a assinatura nem o retorno** |
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
-| `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 5 anos (LGPD Art. 16) |
+| `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 12 meses; roda todo dia 03:17 UTC no pg_cron (`natus-purgar-audit-log`) |
 | `natus_excluir_conta()` | SECURITY DEFINER | authenticated | Apaga TODOS os dados `natus_*` do usuario logado numa transacao (LGPD Art. 18, VI). Nao apaga `auth.users`: o login e compartilhado com os outros apps do banco |
 
 ## Triggers

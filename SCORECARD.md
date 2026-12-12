@@ -1,87 +1,81 @@
 # SCORECARD — Natus
 
-**Data:** 14/11/2026 · **Modo:** fechar-ciclo (após o lote do primeiro scorecard) · **Branch:** `fix/scorecard-lote-1`
+**Data:** 12/12/2026 · **Modo:** quick (desde o fechamento de 14/11, commits `716de79`..`4bfcdcb`) · **Branch:** `main`
 
-## Nota geral: 7,9 — Sólido, gaps pontuais (era 6,0)
+## Nota geral: 7,9 — Sólido, gaps pontuais (=)
 
-Os oito problemas graves da primeira avaliação saíram. O que segura a nota abaixo de 9: nenhum fluxo de gravação foi exercitado com usuário logado de verdade, e ainda há botões sem ação em Família.
+O banco e a LGPD subiram: FORCE RLS em todas as tabelas, `anon` sem acesso, retenção agendada, política fiel ao sistema, registro das operações e plano de incidente. A nota não sobe porque a reverificação achou um aviso falso de sucesso em Família, e duas vulnerabilidades novas apareceram nas dependências.
 
 ## Dimensões
 
-| # | Dimensão | Peso | Antes | Agora | Δ | Evidência |
+| # | Dimensão | Peso | 14/11 | Agora | Δ | Evidência |
 |---|---|---|---|---|---|---|
-| 1 | Stack & Arquitetura | 2 | 7,5 | 8,5 | ▲ | Zustand removido (uma fonte de verdade); tipos em `src/types`; 4 páginas quebradas em pastas; código morto apagado. Restam 3 páginas acima de 500 linhas |
-| 2 | Segurança | 2 | 6,5 | 8,0 | ▲ | `npm audit`: 37 → 15, zero alta/crítica. Exclusão por RPC transacional. `natus_rate_limits` sem acesso direto. Advisors conferidos: nada crítico em `natus_*`. Pendente: FORCE RLS em 4 tabelas, proteção de senha vazada desligada no Auth |
-| 3 | Qualidade & Bugs | 2 | 5,0 | 8,0 | ▲ | `tsc` 0 · lint 0 erros / 41 avisos (eram 113) · 8 bugs fechados + 3 fachadas extras removidas |
-| 4 | Design & Conformidade | 1 | 6,5 | 8,0 | ▲ | Cores cruas 117 → 0 nas páginas; contraste ≥ 4,5:1 em primária, erro e texto secundário nos dois modos; sem estouro e sem tabela em 375px; 404 e textos em português |
-| 5 | Testes | 1 | 6,5 | 8,0 | ▲ | 214 → 264 testes. Novos: dinheiro, extrato OFX/CSV, gravação em lote, mensagens de erro, migração do aparelho. Falta e2e de gravação com login |
-| 6 | Integrações | 1 | 4,0 | 6,5 | ▲ | Importação OFX/CSV real, com deduplicação e categorização. Sem conexão bancária automática |
-| 7 | DX & Manutenção | 1 | 6,5 | 8,5 | ▲ | README, ARCHITECTURE, CHANGELOG, `supabase/README` e `CLAUDE.md` conforme o código; triggers do banco versionados; CI com caminhos certos |
-| 8 | Produto & Negócio | 1 | 5,0 | 7,0 | ▲ | Recorrentes, regras, cenários e orçamento persistem; nada some ao trocar de aparelho. Falta validar com uso real |
-
-## O que foi fechado
-
-| # | Problema da primeira avaliação | Como ficou | Evidência |
-|---|---|---|---|
-| 1 | Purga automática de 5 anos | Removida; Privacidade reescrita | `AppLayout.tsx`, `lib/data-retention.ts` apagado |
-| 2 | Recorrentes não gravavam | `useCreateTransacoesLote`; só marca gerada depois do banco confirmar | `test/hooks/useTransacoes-lote.test.tsx` |
-| 3 | Auto-categorização não gravava | `useRecategorizarTransacoes` | idem |
-| 4 | Importar Extrato era fachada | `lib/extrato.ts` (OFX + CSV), 26 testes | `test/lib/extrato.test.ts` |
-| 5 | Exclusão de conta incompleta | RPC `natus_excluir_conta()` (7 tabelas, uma transação) | conferido no banco: ACL só `authenticated` |
-| 6 | IRPF e backup liam a memória | Leem o banco; backup inclui `natus_registros` | `MinhaConta.tsx`, `IRPF.tsx` |
-| 7 | Dinheiro em float | Centavos inteiros em todo o app | `lib/dinheiro.ts`, 33 testes; telas conferidas com valores conhecidos |
-| 8 | Dados só no aparelho | Regras, cenários e orçamento em `natus_registros`, com migração | `useMigrarDoAparelho` |
-
-Achados depois, no caminho, e também fechados: diálogo "Importar fatura" que gerava lançamentos aleatórios (Contas); áreas de upload que não enviavam nada (Proteção); lista fixa de contas de protótipo em Recorrentes; botão "Registrar aporte" que não abria no detalhe da meta; erro técnico do Postgres mostrado ao usuário.
+| 1 | Stack & Arquitetura | 2 | 8,5 | 8,5 | = | Sem mudança de estrutura. Seguem 3 páginas acima de 500 linhas (`OrcamentoFamiliar.tsx` 569, `Aposentadoria.tsx` 530, `Movimentacoes.tsx` 519) |
+| 2 | Segurança | 2 | 8,0 | 8,0 | = | Ganhos: FORCE RLS nas 8 `natus_*`, `anon` sem grant, e-mails do login apagados em 24 h, histórico em 12 meses; advisors do natus só acusam as 3 RPCs previstas. Perdas: `npm audit` passou a 1 alta (`react-router` 6.x, redirecionamento aberto, só resolve na v7) e 1 crítica (`cross-spawn`, só ferramenta de build); senha vazada segue desligada no Auth |
+| 3 | Qualidade & Bugs | 2 | 8,0 | 7,5 | ▼ | `tsc` 0 · lint 0 erros / 41 avisos (igual). **Bug achado:** "Registrar acerto" mostra "Transferência criada entre contas" sem criar nada (`familia/components/DivisaoTab.tsx:114`). "Configurar mesada" sem ação (`MesadaTab.tsx:57`). Insight fixo "±8% do orçado" (`OrcamentoFamiliar.tsx:385`). `generateId` com `Math.random` sem uso (`lib/format.ts:44`) |
+| 4 | Design & Conformidade | 1 | 8,0 | 8,0 | = | Fontes conferidas (sem banlist; "Inter" só como nome de banco em `contas/utils.ts:27`). Não reverificado por print: a única mudança visual foi tirar o fundo das janelas |
+| 5 | Testes | 1 | 8,0 | 8,0 | = | 264 → 356, mas 92 são do guarda do índice (um por link). Testes de regra iguais. Falta e2e de gravação com login |
+| 6 | Integrações | 1 | 6,5 | 6,5 | = | Sem mudança |
+| 7 | DX & Manutenção | 1 | 8,5 | 9,0 | ▲ | `INDEX.md` com teste que reprova link quebrado, migration ou tela fora da lista; `supabase/README.md` com auditoria de RLS e funções em dia; `docs/lgpd/` |
+| 8 | Produto & Negócio | 1 | 7,0 | 7,5 | ▲ | Pronto para usuário de fora do ponto de vista legal: política fiel, registro das operações (art. 37), plano de incidente (art. 48). Segue sem validação com uso real |
 
 ## Módulos
 
-| Módulo | Antes | Agora | O que ainda falta |
+| Módulo | 14/11 | Agora | O que falta |
 |---|---|---|---|
-| Movimentações / Contas / Metas | 7,5 | 8,5 | e2e de gravação com login |
-| Recorrentes | 3,0 | 8,0 | — |
-| Auto-categorização | 3,0 | 8,0 | — |
-| Importar Extrato | 2,0 | 8,0 | Nota de corretagem vira lançamento, não posição em Investimentos |
-| Orçamento Familiar | 5,0 | 7,0 | Dois cartões de "insight" com texto fixo (`OrcamentoFamiliar.tsx`); página com 569 linhas |
-| Aposentadoria | 5,0 | 7,5 | 530 linhas |
-| Dívidas / Consórcios / Proteção | 6,5 | 8,0 | — |
-| Família | 6,5 | 6,5 | "Registrar acerto" só mostra aviso; "Configurar mesada" sem ação |
-| Investimentos | 6,5 | 7,5 | Sem edição de investimento, só criação |
-| IRPF / Minha Conta | 4,0 | 8,0 | — |
-| Banco | 6,5 | 8,0 | FORCE RLS nas 4 tabelas tipadas |
+| Movimentações / Contas / Metas | 8,5 | 8,5 | e2e de gravação com login |
+| Recorrentes | 8,0 | 8,0 | — |
+| Auto-categorização | 8,0 | 8,0 | — |
+| Importar Extrato | 8,0 | 8,0 | Nota de corretagem não vira posição em Investimentos |
+| Orçamento Familiar | 7,0 | 7,0 | Insight fixo "Gastos consistentes ±8%" (`OrcamentoFamiliar.tsx:385`); 569 linhas |
+| Aposentadoria | 7,5 | 7,5 | 530 linhas |
+| Dívidas / Consórcios / Proteção | 8,0 | 8,0 | — |
+| Família | 6,5 | 6,0 | Aviso falso de acerto registrado (`DivisaoTab.tsx:114`); mesada sem ação |
+| Investimentos | 7,5 | 7,5 | Sem edição |
+| IRPF / Minha Conta / Privacidade | 8,0 | 9,0 | — |
+| Banco | 8,0 | 9,0 | Proteção de senha vazada (painel) |
 
-## Efeitos colaterais conferidos
+## Top issues
 
-- Regra recorrente antiga guardada no aparelho estava em reais: a migração converte para centavos (teste de regressão em `recorrentes.test.ts`). Pego no `/crivo`.
-- Testes de store (3 arquivos) saíram junto com as stores; o total subiu mesmo assim.
-- O pacote principal passou de 496 kB para 525 kB (zod 4). Não bloqueia.
+| # | Gravidade | Problema | Onde | Correção |
+|---|---|---|---|---|
+| 1 | Alta | Aviso diz que criou a transferência e não cria nada | `src/pages/financeiro/familia/components/DivisaoTab.tsx:114` | Criar as duas transações de transferência, ou tirar o botão |
+| 2 | Alta | `react-router` 6.x com redirecionamento aberto e ReDoS; correção só na v7 | `package.json:79` | Migrar para `react-router` 7 (modo biblioteca) |
+| 3 | Média | Proteção contra senha vazada desligada | painel Supabase → Authentication | Ligar (vale para todos os apps do "rad") |
+| 4 | Média | Insight com número inventado | `src/pages/financeiro/OrcamentoFamiliar.tsx:385` | Calcular a variação real ou remover o cartão |
+| 5 | Média | "Configurar mesada" sem ação | `src/pages/financeiro/familia/components/MesadaTab.tsx:57` | Abrir o diálogo de mesada ou remover |
+| 6 | Baixa | `cross-spawn` crítica, mas só em ferramenta de build | `eslint`, `lint-staged`, `workbox-build` | `npm audit fix` |
+| 7 | Baixa | 41 avisos de lint; `generateId` morto | vários; `src/lib/format.ts:44` | Zerar e apagar |
+| 8 | Baixa | 3 páginas acima de 500 linhas | `pages/financeiro` | Quebrar em pastas, como Dívidas |
 
 ## Próximos ajustes (ordem de execução)
 
 | # | Ajuste | Onde | Esforço | Quem |
 |---|---|---|---|---|
-| 1 | Testar com login real: criar conta, lançar, importar um OFX do seu banco, gerar recorrente, exportar backup | produção | 20 min | Renato (só você tem a senha) |
-| 2 | Ligar proteção de senha vazada no Auth do Supabase | painel Supabase → Auth | 2 min | Renato (configuração compartilhada com os outros apps) |
-| 3 | `FORCE ROW LEVEL SECURITY` em contas, transações, metas e aportes + revogar EXECUTE das 2 funções de trigger | nova migration | 30 min | Claude, com confirmação (DDL em produção) |
-| 4 | Família: "Registrar acerto" criar a transferência; "Configurar mesada" abrir diálogo | `familia/components/DivisaoTab.tsx`, `MesadaTab.tsx` | 2 h | Claude |
-| 5 | Orçamento: trocar os dois insights fixos por cálculo real ou remover | `OrcamentoFamiliar.tsx` | 1 h | Claude |
-| 6 | e2e de gravação com usuário de teste (login, lançamento, importação) | `e2e/` + usuário de teste no banco | 3 h | Claude; Renato cria o usuário |
-| 7 | Zerar os 41 avisos de lint e ligar `noUnusedLocals` | vários | 1 h | Claude |
-| 8 | Quebrar Orçamento, Aposentadoria e Movimentações (500+ linhas) | `pages/financeiro` | 3 h | Claude |
-| 9 | Nota de corretagem alimentar Investimentos, não só Movimentações | `ImportarExtrato.tsx`, `investimentos/` | 1 dia | Renato decide o modelo |
-| 10 | Open Finance (Pluggy) no lugar do arquivo | novo módulo | 3–5 dias | Renato decide (custo por conexão) |
+| 1 | Ligar proteção de senha vazada | painel Supabase → Authentication | 2 min | Renato (afeta todos os apps do banco) |
+| 2 | `npm audit fix` (cross-spawn e as moderadas sem quebra) | `package-lock.json` | 15 min | Claude |
+| 3 | Família: "Registrar acerto" gravar a transferência de verdade; "Configurar mesada" abrir diálogo | `DivisaoTab.tsx:114`, `MesadaTab.tsx:57` | 2 h | Claude |
+| 4 | Orçamento: trocar o insight fixo por cálculo real | `OrcamentoFamiliar.tsx:385` | 1 h | Claude |
+| 5 | Migrar para `react-router` 7 | `package.json`, `App.tsx`, imports | 2–3 h | Claude |
+| 6 | Conferir DPAs do Supabase e da Vercel e o prazo dos logs de login; anotar no registro | painéis + `docs/lgpd/registro-operacoes.md` | 20 min | Renato |
+| 7 | Testar com login real em produção (lançar, importar OFX, recorrente, exportar, excluir) | produção | 20 min | Renato |
+| 8 | e2e de gravação com usuário de teste | `e2e/` | 3 h | Claude; Renato cria o usuário |
+| 9 | Zerar os 41 avisos de lint e apagar `generateId` | vários | 1 h | Claude |
+| 10 | Quebrar Orçamento, Aposentadoria e Movimentações | `pages/financeiro` | 3 h | Claude |
+| 11 | Nota de corretagem alimentar Investimentos | `ImportarExtrato.tsx`, `investimentos/` | 1 dia | Renato decide o modelo |
+| 12 | Open Finance (Pluggy) | novo módulo | 3–5 dias | Renato decide (custo por conexão) |
 
 ## Oportunidades API/MCP
 
-- **Pluggy (Open Finance)** — conector já disponível; elimina a importação manual. 3–5 dias.
-- **Telegram** — alerta de orçamento estourado e de recorrente a vencer. 1 dia.
-- **Advisors do Supabase no CI** — pendência antiga do `supabase/README.md`. 1 h.
+- **Advisors do Supabase no CI**, filtrados por `natus_` — teria pego a senha vazada e as funções; o banco tem ~30 apps, então o filtro é obrigatório. 1 h.
+- **Pluggy (Open Finance)** — elimina a importação manual. 3–5 dias.
+- **Telegram** — orçamento estourado e recorrente a vencer. 1 dia.
 
 ## Insights
 
-- Três das fachadas só apareceram na segunda leitura. Em projeto que veio de protótipo, procurar `Math.random`, `setInterval` e botão sem `onClick` deveria ser passo fixo da auditoria.
-- A conversão para centavos custou pouco porque a produção ainda não tinha lançamento. Esse tipo de mudança de base fica caro depois do primeiro usuário.
-- O limite de 30 inserções por minuto no trigger teria quebrado a importação no primeiro extrato real, e não estava em nenhum arquivo do repositório.
+- O "Registrar acerto" estava descrito em 14/11 como "só mostra aviso". Na releitura, o aviso afirma que a transferência foi criada. Botão sem efeito que anuncia sucesso é pior que botão sem efeito: o scorecard deveria ler o texto do aviso, não só procurar `onClick`.
+- As duas vulnerabilidades novas não vieram de mudança no natus: são avisos publicados depois. `npm audit` precisa rodar no CI, senão a nota de segurança envelhece sozinha.
+- O cadastro compartilhado do banco "rad" é a raiz de dois problemas de LGPD (login que não se apaga, linhas criadas por outros apps). Só se resolve no nível do banco, não do natus.
 
 ## Histórico
 
@@ -89,3 +83,4 @@ Achados depois, no caminho, e também fechados: diálogo "Importar fatura" que g
 |---|---|---|
 | 14/11/2026 | 6,0 | Primeira avaliação (commit `694a74d`) |
 | 14/11/2026 | 7,9 | Fechamento do lote 1 |
+| 12/12/2026 | 7,9 | Quick: banco e LGPD subiram; bug de aviso falso em Família e 2 vulnerabilidades novas seguram |

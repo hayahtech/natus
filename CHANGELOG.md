@@ -14,6 +14,7 @@ Lote 2 do scorecard (fila de 12/12/2026). Detalhe em `SCORECARD.md`.
 - Família › Mesada: "Configurar mesada" não fazia nada. Agora abre o diálogo (valor, dia, parte guardada, conta).
 - Orçamento Familiar: o cartão "±8% do orçado" era número fixo; agora mostra o quanto do orçado foi gasto no mês. O cartão de poupança só diz "Meta atingida" quando atingiu.
 - Dependências: `npm audit fix` levou as vulnerabilidades de 15 para 7 (a crítica `cross-spawn` saiu; resta `react-router` 6, que só resolve na v7).
+- Dependências: `react-router-dom` 6.30 → 7.18.7. As falhas de redirecionamento aberto e ReDoS do `react-router` só tinham correção na v7. O app só usa a API de biblioteca (`BrowserRouter`, `Routes`, `Link`, `useNavigate`…), então nenhum arquivo de código mudou. `npm audit`: 7 → 5, zero alta.
 
 ## [0.2.0] — 2026-11-14
 

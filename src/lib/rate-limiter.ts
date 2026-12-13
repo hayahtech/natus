@@ -14,8 +14,6 @@ interface RateLimitConfig {
 
 const DEFAULTS: Record<string, RateLimitConfig> = {
   "auth:login":     { maxRequests: 5,  windowMs: 60_000 },
-  "auth:signup":    { maxRequests: 3,  windowMs: 300_000 },
-  "auth:magiclink": { maxRequests: 3,  windowMs: 120_000 },
   "api:read":       { maxRequests: 60, windowMs: 60_000 },
   "api:write":      { maxRequests: 120,windowMs: 60_000 },
   "api:delete":     { maxRequests: 10, windowMs: 60_000 },
@@ -62,10 +60,10 @@ export function resetBucket(bucket: string): void {
   buckets.delete(bucket);
 }
 
+// O limite que vale é o do servidor: natus_check_auth_rate_limit fixa 5 por minuto e só aceita "auth:login:<e-mail>".
+// Isto é cortesia para o app honesto. Quem chama o Auth direto pula esta função; quem barra é o limite do próprio Auth.
 const SERVER_CONFIGS: Record<string, { max: number; windowSecs: number }> = {
   "auth:login":     { max: 5,  windowSecs: 60 },
-  "auth:signup":    { max: 3,  windowSecs: 300 },
-  "auth:magiclink": { max: 3,  windowSecs: 120 },
 };
 
 export async function checkRateLimitServer(bucket: string, identifier: string): Promise<void> {

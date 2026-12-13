@@ -35,3 +35,19 @@ Regras gerais do Natus estão na linha `natus/` do `on/CLAUDE.md` (workspace). A
 - **Histórico de alterações (`natus_audit_log`) tem retenção de 12 meses** (12/12/2026): `natus_purgar_audit_log()` roda todo dia às 03:17 UTC no pg_cron (`natus-purgar-audit-log`). Isso não contradiz o "sem purga" acima: as transações ficam; só o registro de quem mudou o quê é que expira. O prazo é o que a política promete — mudar um exige mudar o outro.
 - **Importar Extrato** lê OFX e CSV no navegador (`src/lib/extrato.ts`). PDF e Excel não são lidos — não voltar a anunciar formato que não existe.
 - O trigger do banco aceita 1000 lançamentos por minuto por usuário; gravação em lote usa `useCreateTransacoesLote`.
+
+## Segurança (auditoria de 12/12/2026)
+
+- ⛔ **`connect-src` da CSP tem o host exato do Supabase** (`vercel.json`), nunca `*.supabase.co`: com curinga, um script injetado manda os dados para um projeto do atacante. Se `VITE_SUPABASE_URL` mudar, o host do `vercel.json` muda no mesmo commit. `src/test/cabecalhos-seguranca.test.ts` reprova curinga.
+- ⛔ **Tabela nova `natus_*` nasce com `revoke truncate, trigger, references ... from authenticated`** (além do `revoke all ... from anon`). TRUNCATE ignora RLS, e o Supabase dá os três por padrão.
+- **Sem cadastro e sem link mágico.** O login é compartilhado com os outros apps do "rad"; `signInWithOtp` criaria conta e mandaria o link para a URL padrão do projeto, que não é a do Natus. Voltar com isso exige `shouldCreateUser: false` e `emailRedirectTo`.
+- O limite de login do app (`natus_check_auth_rate_limit`) é cortesia: quem barra força bruta é o limite do próprio Auth do Supabase (painel).
+- Planilha exportada passa por `escapeCSV` (`src/lib/export.ts`): CSV novo não monta linha à mão com texto do usuário.
+- Mudança de permissão no banco: rodar `supabase/tests/20261212160000_blindagem.sql` pelo conector antes e depois.
+
+## Crivo
+
+| Invariante | Grep |
+| --- | --- |
+| CSP sem curinga no Supabase | `grep -n "\*\.supabase\.co" vercel.json` (deve vir vazio) |
+| CSV montado à mão com campo de texto | `grep -rn 'join(",")\|join(";")' src --include=*.ts --include=*.tsx` (só em `lib/export.ts` e em linhas só de número) |

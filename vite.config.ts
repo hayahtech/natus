@@ -35,6 +35,8 @@ export default defineConfig({
       includeAssets: ["favicon.png", "apple-touch-icon.png", "natus-mark.png"],
       workbox: {
         navigateFallback: "/index.html",
+        // Arquivos de texto da raiz não são telas: o service worker não pode trocá-los pelo index.html
+        navigateFallbackDenylist: [/^\/\.well-known\//, /^\/robots\.txt$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

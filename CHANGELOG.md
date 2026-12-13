@@ -20,6 +20,14 @@ Lote 2 do scorecard (fila de 12/12/2026). Detalhe em `SCORECARD.md`.
 
 - Lint zerado: 41 avisos → 0 (imports e variáveis sem uso, `any` tipado, escapes inúteis em regex, dependência de `useMemo` em Aposentadoria). Removidos `generateId` (sem uso) e o código morto de edição em `VisualizadorNotaCorretagem`. Testes 367 → 365 (saíram os 2 de `generateId`).
 
+### Segurança (auditoria de 12/12/2026)
+
+- Planilha exportada: o Excel em português separa por ";", então uma descrição como `loja;=HIPERLINK(...)` (nome de quem mandou o PIX, vindo do extrato) virava fórmula na segunda célula. Agora todo campo com separador vai entre aspas; número negativo puro deixa de ganhar apóstrofo.
+- Banco (migration `20261212160000`): usuário logado perdeu TRUNCATE (que ignora RLS), TRIGGER e REFERENCES nas tabelas `natus_*`; histórico de alterações passou a ser só leitura; aporte só entra em meta própria (a regra estava na migration 002 e nunca chegou ao banco); o limite de login é fixado no servidor (5 por minuto, só a chave `auth:login:<e-mail>`) e não deixa mais encher o banco com chaves inventadas; `natus_registros` e `natus_aportes_meta` ganharam limite de inserção, e cada registro passa a ter no máximo 16 KB (5 mil por usuário); aporte de valor zero ou negativo é recusado; funções de gatilho sem EXECUTE para anon/authenticated.
+- Login: saíram cadastro e link mágico, que não tinham tela e ficavam expostos no código. O link mágico criaria conta no login compartilhado e mandaria o link para a URL padrão do banco, que não é a do Natus.
+- Cabeçalhos: `connect-src` só aceita o Supabase do Natus (antes, qualquer `*.supabase.co`, por onde um script injetado mandaria dados para um projeto do atacante); `object-src 'none'`; `X-Frame-Options: DENY`, igual ao `frame-ancestors 'none'`; `Cross-Origin-Opener-Policy: same-origin`; `X-XSS-Protection: 0` (o filtro antigo dos navegadores abria vazamento).
+- `/.well-known/security.txt` com o contato para relato de falha; o service worker deixa de trocar esse arquivo e o `robots.txt` pelo `index.html`.
+
 ## [0.2.0] — 2026-11-14
 
 Lote do primeiro scorecard (nota 6,0). Detalhe em `SCORECARD.md`.

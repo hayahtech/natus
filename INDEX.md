@@ -11,6 +11,7 @@ Sumário do projeto: o que é, onde está cada coisa, como rodar. Arquivo novo d
 | Arquitetura: camadas, fluxo de dados, por que não há store | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Apresentação e instruções gerais | [README.md](README.md) |
 | Histórico de versões | [CHANGELOG.md](CHANGELOG.md) |
+| Licença (MIT) | [LICENSE](LICENSE) |
 | Nota do projeto e fila de próximos ajustes | [SCORECARD.md](SCORECARD.md) |
 | Estado do TypeScript `strict` | [TYPESCRIPT_STRICT.md](TYPESCRIPT_STRICT.md) |
 | Plano de endurecimento: rate limit, TypeScript, histórico de alterações (05/2026) | [docs/superpowers/plans/2026-05-24-hardening-rate-limit-typescript-auditlog.md](docs/superpowers/plans/2026-05-24-hardening-rate-limit-typescript-auditlog.md) |

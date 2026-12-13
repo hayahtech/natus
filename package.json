@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Natus — Gestão Financeira Pessoal (Pessoa Física)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

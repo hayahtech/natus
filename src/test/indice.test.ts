@@ -10,6 +10,7 @@ import "../../.husky/pre-commit?raw";
 const arquivos = Object.keys(
   import.meta.glob([
     "/*.{md,json,ts}",
+    "/LICENSE",
     "/src/**/*",
     "/supabase/**/*",
     "/e2e/**/*",

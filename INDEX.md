@@ -114,5 +114,7 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | Unitários de hooks (login, metas, lote de transações, histórico) | [src/test/hooks/](src/test/hooks/) |
 | Unitários de componentes | [src/test/components/](src/test/components/) |
 | Guarda deste índice | [src/test/indice.test.ts](src/test/indice.test.ts) |
+| Guarda dos cabeçalhos de segurança de produção (CSP, moldura, isolamento) | [src/test/cabecalhos-seguranca.test.ts](src/test/cabecalhos-seguranca.test.ts) |
+| Conferência da blindagem no banco (roda pelo conector, desfaz tudo no fim) | [supabase/tests/20261212160000_blindagem.sql](supabase/tests/20261212160000_blindagem.sql) |
 | Ponta a ponta: login, LGPD, offline, transação, fumaça | [e2e/](e2e/) |
 | Configuração do Playwright | [playwright.config.ts](playwright.config.ts) |

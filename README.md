@@ -13,6 +13,7 @@ com regras de dinheiro de sistema bancário e privacidade desde o desenho.
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Testes](https://img.shields.io/badge/testes-378%20unit%C3%A1rios%20%2B%20e2e-2E7D5B)
 ![LGPD](https://img.shields.io/badge/LGPD-exportar%20e%20excluir%20dados-5B6B7A)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1F6FEB)](LICENSE)
 
 [Em produção](https://natus-lime.vercel.app) · [Arquitetura](ARCHITECTURE.md) · [Índice do projeto](INDEX.md) · [Histórico](CHANGELOG.md)
 
@@ -134,6 +135,10 @@ npm run dev
 | Banco: políticas, funções e cuidados antes de mudar o schema | [supabase/README.md](supabase/README.md) |
 | O que mudou e quando                                         | [CHANGELOG.md](CHANGELOG.md)             |
 | Nota atual do projeto e próximos passos                      | [SCORECARD.md](SCORECARD.md)             |
+
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE). Você pode estudar, adaptar e reutilizar o código, mantendo o aviso de copyright da HayaH Tech.
 
 ---
 

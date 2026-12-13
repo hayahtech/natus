@@ -8,8 +8,6 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithEmail: (email: string, password: string, metadata?: Record<string, string>) => Promise<{ error: Error | null }>;
-  signInWithMagicLink: (email: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -51,46 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error as Error | null };
   };
 
-  const signUpWithEmail = async (email: string, password: string, metadata?: Record<string, string>) => {
-    try {
-      checkRateLimit("auth:signup");
-    } catch (e) {
-      return { error: e as RateLimitError };
-    }
-    try {
-      await checkRateLimitServer("auth:signup", email);
-    } catch (e) {
-      return { error: e as RateLimitError };
-    }
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: metadata },
-    });
-    return { error: error as Error | null };
-  };
-
-  const signInWithMagicLink = async (email: string) => {
-    try {
-      checkRateLimit("auth:magiclink");
-    } catch (e) {
-      return { error: e as RateLimitError };
-    }
-    try {
-      await checkRateLimitServer("auth:magiclink", email);
-    } catch (e) {
-      return { error: e as RateLimitError };
-    }
-    const { error } = await supabase.auth.signInWithOtp({ email });
-    return { error: error as Error | null };
-  };
+  // Sem cadastro e sem link mágico de propósito: o login é compartilhado com ~30 apps do banco "rad",
+  // e cada conta nova dispara gatilhos de outros apps. signInWithOtp ainda criaria conta sozinho e
+  // mandaria o link para a URL padrão do projeto, que não é a do Natus.
 
   const signOut = async () => {
     await supabase.auth.signOut();
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signInWithEmail, signUpWithEmail, signInWithMagicLink, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signInWithEmail, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -21,11 +21,20 @@ function downloadBlob(content: string, filename: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
-function escapeCSV(value: string | number | boolean | null | undefined): string {
+/** Número puro em formato de planilha ("-150,00"): não é fórmula, não precisa de apóstrofo. */
+const NUMERO_PURO = /^-?\d+(,\d+)?$/;
+
+/**
+ * Prepara um valor para célula de CSV sem deixar o Excel executar nada.
+ * A descrição pode vir do extrato do banco (nome de quem mandou o PIX), então é texto de terceiro.
+ * 1. Célula que começa com = + - @ (ou tab/CR antes deles) ganha apóstrofo: vira texto, não fórmula.
+ * 2. Aspas sempre que houver separador. O Excel em português separa por ";": sem aspas,
+ *    "loja;=HIPERLINK(...)" vira duas células e a segunda é executada.
+ */
+export function escapeCSV(value: string | number | boolean | null | undefined): string {
   let str = String(value ?? "");
-  // Neutraliza caracteres que Excel interpreta como fórmulas
-  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+  if (/^[=+\-@\t\r]/.test(str) && !NUMERO_PURO.test(str)) str = `'${str}`;
+  if (/[",;\n\r\t]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;

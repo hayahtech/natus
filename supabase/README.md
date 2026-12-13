@@ -23,7 +23,8 @@ supabase/
     ├── 20261212120000_retencao_audit_log_12_meses.sql  # natus_audit_log guardado por 12 meses; limpeza diaria no pg_cron (natus-purgar-audit-log)
     ├── 20261212130000_force_rls_restantes.sql  # FORCE RLS nas 6 tabelas que faltavam (todas as natus_* agora)
     ├── 20261212140000_revoke_anon_tabelas.sql  # anon sem grant em nenhuma natus_* (igual a natus_registros)
-    └── 20261212150000_limpeza_auth_rate_limit.sql  # e-mails do limite de login apagados apos 24 h (pg_cron natus-purgar-auth-rate-limit)
+    ├── 20261212150000_limpeza_auth_rate_limit.sql  # e-mails do limite de login apagados apos 24 h (pg_cron natus-purgar-auth-rate-limit)
+    └── 20261212160000_blindagem_auditoria.sql  # auditoria 12/12: sem TRUNCATE/TRIGGER/REFERENCES, audit so leitura, aporte so em meta propria, limite de login no servidor, limite de insercao em registros/aportes
 ```
 
 ## Auditoria de RLS
@@ -35,7 +36,7 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 | `natus_contas` | ✅ | ✅ | dono | dono | dono | dono | — |
 | `natus_transacoes` | ✅ | ✅ | dono | dono | dono | dono | — |
 | `natus_metas_financeiras` | ✅ | ✅ | dono | dono | dono | dono | — |
-| `natus_aportes_meta` | ✅ | ✅ | dono | dono* | dono | dono | INSERT valida dono da meta |
+| `natus_aportes_meta` | ✅ | ✅ | dono | dono* | — | dono | INSERT valida dono da meta (desde 12/12/2026: antes so `user_id`, a policy do banco nao era a da migration 002). Sem policy de UPDATE: o app nao edita aporte |
 | `natus_registros` | ✅ | ✅ | dono | dono | dono | dono | Itens em `dados jsonb`, separados por `tipo` (investimento, consorcio, familia_*, divida, compra_planejada, garantia, seguro, documento, recorrente, regra_categoria, cenario_aposentadoria, orcamento); dinheiro dentro de `dados` e inteiro em centavos; `user_id` default `auth.uid()` |
 | `natus_audit_log` | ✅ | ✅ | dono | trigger | — | — | Somente leitura pelo usuario |
 | `natus_auth_rate_limit` | ✅ | ✅ | — | — | — | — | Sem grant para roles (acesso via RPC). Renomeada de `natus_rate_limit` em 14/09/2026 pra parar de quase-colidir com `natus_rate_limits` (plural, abaixo) |
@@ -43,6 +44,8 @@ Todas as tabelas `public.natus_*` ficam isoladas por `auth.uid() = user_id`:
 `FORCE ROW LEVEL SECURITY` faz o dono da tabela tambem passar pelas politicas. Desde 12/12/2026 (migration `20261212130000`) esta ligado em todas as `natus_*`, inclusive `natus_rate_limits`, conferido no banco. Hoje o efeito pratico e nulo: o dono e `postgres`, que tem BYPASSRLS, e BYPASSRLS vale mesmo com FORCE. Fica como protecao caso o dono mude.
 
 `anon` (sem login) nao tem grant em nenhuma tabela `natus_*` desde 12/12/2026 (migration `20261212140000`). Tabela nova do natus nasce com `revoke all ... from anon`, porque o Supabase da ALL ao `anon` por padrao.
+
+`authenticated` nao tem TRUNCATE, TRIGGER nem REFERENCES em nenhuma `natus_*` desde 12/12/2026 (migration `20261212160000`). **TRUNCATE ignora RLS**: com ele, qualquer caminho de SQL como `authenticated` em qualquer app do banco apagaria os dados de todos. O Supabase da esses tres por padrao a tabela nova, entao tabela nova do natus nasce com `revoke truncate, trigger, references ... from authenticated`. Em `natus_audit_log` o `authenticated` so tem SELECT.
 
 ## Modo casal (um login, varias pessoas)
 
@@ -55,9 +58,9 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 
 | Funcao | Tipo | Quem chama | Descricao |
 |--------|------|------------|-----------|
-| `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar |
+| `natus_check_auth_rate_limit(text, int, int)` | SECURITY DEFINER | anon, authenticated | Rate limit **pre-login** por e-mail. Retorna `void`, lanca `P0001` se estourar. Desde 12/12/2026 o limite e do servidor (5/min; `p_max` e `p_janela_segs` sao ignorados), so aceita `auth:login:<e-mail>` (outra chave = `22023`) e para de gravar chave nova acima de 20 mil linhas, para ninguem encher o banco sem login. E cortesia: quem chama o Auth direto pula a funcao; quem barra forca bruta e o limite do proprio Auth |
 | `natus_check_rate_limit(text, int, int)` | SECURITY DEFINER | 3 triggers (nao o app) | Rate limit **pos-login** por `auth.uid()`, tabela `natus_rate_limits` (plural). Retorna `boolean`. Versionada no baseline de 14/11/2026. ⚠️ **nao mudar a assinatura nem o retorno** |
-| `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas |
+| `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas; so meta do proprio usuario; valor zero ou negativo = `22023` |
 | `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 12 meses; roda todo dia 03:17 UTC no pg_cron (`natus-purgar-audit-log`) |
 | `natus_purgar_auth_rate_limit()` | SECURITY DEFINER | service_role | Remove janelas de limite de login > 24 h (e-mail digitado); roda todo dia 03:23 UTC no pg_cron (`natus-purgar-auth-rate-limit`) |
 | `natus_excluir_conta()` | SECURITY DEFINER | authenticated | Apaga TODOS os dados `natus_*` do usuario logado numa transacao (LGPD Art. 18, VI). Nao apaga `auth.users`: o login e compartilhado com os outros apps do banco |
@@ -72,6 +75,8 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | `trg_natus_contas_rate_limit` | natus_contas | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 | `trg_natus_metas_rate_limit` | natus_metas_financeiras | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 | `trg_natus_transacoes_rate_limit` | natus_transacoes | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
+| `trg_natus_registros_rate_limit` | natus_registros | BEFORE INSERT | 300 por minuto e 5 mil itens por usuario | ✅ 20261212160000 |
+| `trg_natus_aportes_rate_limit` | natus_aportes_meta | BEFORE INSERT | 60 por minuto | ✅ 20261212160000 |
 
 As tres ultimas linhas (e a tabela `natus_rate_limits`, plural) foram criadas pelo painel e ficaram sem migration ate 14/11/2026, quando entraram no baseline `20261114000000`. Sao esses triggers que preenchem `user_id`: sem eles o app nao grava. Limites: 5 contas, 10 metas e 1000 transacoes por minuto por usuario.
 
@@ -149,7 +154,7 @@ where p.proname = 'natus_audit_trigger' and not t.tgisinternal;
 ## Proximos passos
 
 - [x] Ligar `FORCE ROW LEVEL SECURITY` em contas, transacoes, metas e aportes (12/12/2026, junto com `natus_auth_rate_limit` e `natus_rate_limits`)
-- [ ] Revogar EXECUTE de `natus_registros_touch()` e `natus_validar_pessoa()` para anon/authenticated (funcoes de trigger, o grant e inutil)
+- [x] Revogar EXECUTE de `natus_registros_touch()` e `natus_validar_pessoa()` para anon/authenticated (12/12/2026, migration `20261212160000`)
 - [ ] Conectar Supabase MCP com token para automatizar `get_advisors` no CI
 - [ ] Job semanal para detectar tabelas novas sem RLS (alerta via webhook)
 - [ ] Migration para `natus_notificacoes` (push notifications PWA)

@@ -30,6 +30,7 @@ Sumário do projeto: o que é, onde está cada coisa, como rodar. Arquivo novo d
 | Verificação antes do commit (lint-staged) | [.husky/pre-commit](.husky/pre-commit) |
 | Cabeçalhos de segurança, CSP e cache em produção | [vercel.json](vercel.json) |
 | Bloqueio de indexação | [public/robots.txt](public/robots.txt) |
+| Contato para relato de falha de segurança (`/.well-known/security.txt`) | `public/.well-known/security.txt` (sem link: o guarda do índice não enxerga pasta com ponto) |
 
 ## Telas e rotas
 | Rota | Tela |
@@ -104,6 +105,7 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | [20261212130000_force_rls_restantes.sql](supabase/migrations/20261212130000_force_rls_restantes.sql) | FORCE RLS em todas as tabelas `natus_*` |
 | [20261212140000_revoke_anon_tabelas.sql](supabase/migrations/20261212140000_revoke_anon_tabelas.sql) | Sem acesso de `anon` (sem login) a nenhuma tabela `natus_*` |
 | [20261212150000_limpeza_auth_rate_limit.sql](supabase/migrations/20261212150000_limpeza_auth_rate_limit.sql) | E-mails do limite de login apagados após 24 h, limpeza diária no pg_cron |
+| [20261212160000_blindagem_auditoria.sql](supabase/migrations/20261212160000_blindagem_auditoria.sql) | Auditoria de 12/12: sem TRUNCATE para usuário, histórico só leitura, aporte só em meta própria, limite de login fixado no servidor, limite de inserção em registros e aportes |
 
 ## Testes
 | O quê | Onde |

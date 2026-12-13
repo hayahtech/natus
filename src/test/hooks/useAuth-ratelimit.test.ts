@@ -1,4 +1,4 @@
-﻿import { renderHook, act } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach, type Mock } from "vitest";
 import React from "react";
 
@@ -12,8 +12,6 @@ vi.mock("@/lib/supabase", () => {
           data: { subscription: { unsubscribe: vi.fn() } },
         }),
         signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
-        signUp: vi.fn().mockResolvedValue({ error: null }),
-        signInWithOtp: vi.fn().mockResolvedValue({ error: null }),
       },
       rpc: mockRpc,
     },
@@ -60,25 +58,9 @@ describe("useAuth + rate limit server-side", () => {
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
-  it("chama natus_check_auth_rate_limit para signup", async () => {
+  it("não oferece cadastro nem link mágico (login compartilhado com os outros apps do banco)", () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
-    await act(async () => {
-      await result.current.signUpWithEmail("novo@b.com", "senha123");
-    });
-    expect(supabase.rpc).toHaveBeenCalledWith(
-      "natus_check_auth_rate_limit",
-      expect.objectContaining({ p_chave: "auth:signup:novo@b.com" })
-    );
-  });
-
-  it("chama natus_check_auth_rate_limit para magic link", async () => {
-    const { result } = renderHook(() => useAuth(), { wrapper });
-    await act(async () => {
-      await result.current.signInWithMagicLink("magic@b.com");
-    });
-    expect(supabase.rpc).toHaveBeenCalledWith(
-      "natus_check_auth_rate_limit",
-      expect.objectContaining({ p_chave: "auth:magiclink:magic@b.com" })
-    );
+    expect(result.current).not.toHaveProperty("signUpWithEmail");
+    expect(result.current).not.toHaveProperty("signInWithMagicLink");
   });
 });

@@ -24,7 +24,8 @@ supabase/
     ├── 20261212130000_force_rls_restantes.sql  # FORCE RLS nas 6 tabelas que faltavam (todas as natus_* agora)
     ├── 20261212140000_revoke_anon_tabelas.sql  # anon sem grant em nenhuma natus_* (igual a natus_registros)
     ├── 20261212150000_limpeza_auth_rate_limit.sql  # e-mails do limite de login apagados apos 24 h (pg_cron natus-purgar-auth-rate-limit)
-    └── 20261212160000_blindagem_auditoria.sql  # auditoria 12/12: sem TRUNCATE/TRIGGER/REFERENCES, audit so leitura, aporte so em meta propria, limite de login no servidor, limite de insercao em registros/aportes
+    ├── 20261212160000_blindagem_auditoria.sql  # auditoria 12/12: sem TRUNCATE/TRIGGER/REFERENCES, audit so leitura, aporte so em meta propria, limite de login no servidor, limite de insercao em registros/aportes
+    └── 20261212180000_teto_total_por_usuario.sql  # teto TOTAL por usuario (200 contas, 500 metas, 5 mil aportes, 30 mil lancamentos) por comando; historico para de gravar no teto (30 mil linhas/usuario, 64 MiB)
 ```
 
 ## Auditoria de RLS
@@ -63,22 +64,32 @@ Investimentos e consorcios guardam o dono em `natus_registros.dados->>'pessoaId'
 | `natus_incrementar_valor_meta(uuid, numeric)` | SECURITY DEFINER | authenticated | Update atomico do valor acumulado em metas; so meta do proprio usuario; valor zero ou negativo = `22023` |
 | `natus_purgar_audit_log()` | SECURITY DEFINER | service_role | Remove registros > 12 meses; roda todo dia 03:17 UTC no pg_cron (`natus-purgar-audit-log`) |
 | `natus_purgar_auth_rate_limit()` | SECURITY DEFINER | service_role | Remove janelas de limite de login > 24 h (e-mail digitado); roda todo dia 03:23 UTC no pg_cron (`natus-purgar-auth-rate-limit`) |
+| `natus_teto_excedido(regclass, uuid, int)` | SECURITY DEFINER | triggers (ninguem de fora) | `true` se o usuario tem **mais de** N linhas na tabela. Uma consulta fixa por tabela (contas, metas, aportes, transacoes, audit_log); outra tabela = `22023`. Consulta montada com `format()` custou 17x no tempo de insercao (medido): nao voltar |
+| `natus_historico_cheio(uuid, int, bigint)` | SECURITY DEFINER | `natus_audit_trigger` | Historico cheio? Tamanho da tabela a cada linha (barato) + contagem do usuario **uma vez por transacao**, em variavel local (`natus.hist_cheio_<uuid>`, some no COMMIT) |
+| `natus_teto_total()` | SECURITY DEFINER | triggers `trg_natus_teto_*` | Gatilho generico de teto; argumentos = maximo e nome para a mensagem (`P0001`, em portugues) |
 | `natus_excluir_conta()` | SECURITY DEFINER | authenticated | Apaga TODOS os dados `natus_*` do usuario logado numa transacao (LGPD Art. 18, VI). Nao apaga `auth.users`: o login e compartilhado com os outros apps do banco |
 
 ## Triggers
 
 | Trigger | Tabela | Evento | Acao | Versionado |
 |---------|--------|--------|------|------------|
-| `trg_audit_natus_transacoes` | natus_transacoes | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
-| `trg_audit_natus_contas` | natus_contas | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
-| `trg_audit_natus_metas` | natus_metas_financeiras | INSERT/UPDATE/DELETE | Registra em natus_audit_log | ✅ 005 |
+| `trg_audit_natus_transacoes` | natus_transacoes | INSERT/UPDATE/DELETE | Registra em natus_audit_log (para de gravar no teto do historico, sem erro) | ✅ 005, teto em 20261212180000 |
+| `trg_audit_natus_contas` | natus_contas | INSERT/UPDATE/DELETE | Registra em natus_audit_log (idem) | ✅ 005 |
+| `trg_audit_natus_metas` | natus_metas_financeiras | INSERT/UPDATE/DELETE | Registra em natus_audit_log (idem) | ✅ 005 |
 | `trg_natus_contas_rate_limit` | natus_contas | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 | `trg_natus_metas_rate_limit` | natus_metas_financeiras | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 | `trg_natus_transacoes_rate_limit` | natus_transacoes | BEFORE INSERT | Rate limit + seta `user_id`/timestamps | ✅ baseline 20261114 |
 | `trg_natus_registros_rate_limit` | natus_registros | BEFORE INSERT | 300 por minuto e 5 mil itens por usuario | ✅ 20261212160000 |
 | `trg_natus_aportes_rate_limit` | natus_aportes_meta | BEFORE INSERT | 60 por minuto | ✅ 20261212160000 |
+| `trg_natus_teto_contas` | natus_contas | AFTER INSERT (por comando) | Mais de 200 por usuario desfaz o comando inteiro (`P0001`) | ✅ 20261212180000 |
+| `trg_natus_teto_metas` | natus_metas_financeiras | AFTER INSERT (por comando) | Mais de 500 por usuario | ✅ 20261212180000 |
+| `trg_natus_teto_aportes` | natus_aportes_meta | AFTER INSERT (por comando) | Mais de 5 mil por usuario | ✅ 20261212180000 |
+| `trg_natus_teto_transacoes` | natus_transacoes | AFTER INSERT (por comando) | Mais de 30 mil por usuario | ✅ 20261212180000 |
 
 As tres ultimas linhas (e a tabela `natus_rate_limits`, plural) foram criadas pelo painel e ficaram sem migration ate 14/11/2026, quando entraram no baseline `20261114000000`. Sao esses triggers que preenchem `user_id`: sem eles o app nao grava. Limites: 5 contas, 10 metas e 1000 transacoes por minuto por usuario.
+
+**Teto total (12/12/2026).** Limite por minuto nao limita o total: 1000 lancamentos por minuto sao ~1,4 milhao por dia, e cada UPDATE/DELETE grava uma copia em `natus_audit_log`, sem limite de taxa. O banco "rad" e compartilhado e o plano Free tem 500 MB, entao encher o Natus para os ~30 apps. Por isso: tetos por usuario (acima) conferidos **por comando**, uma leitura por lote, e o historico para de gravar com 30 mil linhas do usuario ou 64 MiB na tabela. O gatilho do historico nunca levanta erro: perder um evento de auditoria e aceitavel, derrubar a operacao nao. A retencao de 12 meses devolve o espaco. Medido no "rad" (1000 lancamentos de uma vez, usuario com 0 / 5000 linhas): antes 275 / 448 ms; versao com SQL montado por linha 4680 / 5716 ms; versao com consulta fixa por linha 605 / 1984 ms; versao final 350 / 406 ms.
+
 
 ## Como aplicar
 
@@ -155,6 +166,7 @@ where p.proname = 'natus_audit_trigger' and not t.tgisinternal;
 
 - [x] Ligar `FORCE ROW LEVEL SECURITY` em contas, transacoes, metas e aportes (12/12/2026, junto com `natus_auth_rate_limit` e `natus_rate_limits`)
 - [x] Revogar EXECUTE de `natus_registros_touch()` e `natus_validar_pessoa()` para anon/authenticated (12/12/2026, migration `20261212160000`)
+- [x] Teto total por usuario em contas, metas, aportes, lancamentos e historico (12/12/2026, migration `20261212180000`)
 - [ ] Conectar Supabase MCP com token para automatizar `get_advisors` no CI
 - [ ] Job semanal para detectar tabelas novas sem RLS (alerta via webhook)
 - [ ] Migration para `natus_notificacoes` (push notifications PWA)

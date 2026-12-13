@@ -106,6 +106,7 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | [20261212140000_revoke_anon_tabelas.sql](supabase/migrations/20261212140000_revoke_anon_tabelas.sql) | Sem acesso de `anon` (sem login) a nenhuma tabela `natus_*` |
 | [20261212150000_limpeza_auth_rate_limit.sql](supabase/migrations/20261212150000_limpeza_auth_rate_limit.sql) | E-mails do limite de login apagados após 24 h, limpeza diária no pg_cron |
 | [20261212160000_blindagem_auditoria.sql](supabase/migrations/20261212160000_blindagem_auditoria.sql) | Auditoria de 12/12: sem TRUNCATE para usuário, histórico só leitura, aporte só em meta própria, limite de login fixado no servidor, limite de inserção em registros e aportes |
+| [20261212180000_teto_total_por_usuario.sql](supabase/migrations/20261212180000_teto_total_por_usuario.sql) | Teto total por usuário (200 contas, 500 metas, 5 mil aportes, 30 mil lançamentos) conferido por comando; histórico de alterações para de gravar no teto |
 
 ## Testes
 | O quê | Onde |
@@ -116,5 +117,6 @@ Leia [supabase/README.md](supabase/README.md) antes de qualquer mudança: audito
 | Guarda deste índice | [src/test/indice.test.ts](src/test/indice.test.ts) |
 | Guarda dos cabeçalhos de segurança de produção (CSP, moldura, isolamento) | [src/test/cabecalhos-seguranca.test.ts](src/test/cabecalhos-seguranca.test.ts) |
 | Conferência da blindagem no banco (roda pelo conector, desfaz tudo no fim) | [supabase/tests/20261212160000_blindagem.sql](supabase/tests/20261212160000_blindagem.sql) |
+| Conferência dos tetos no banco (roda pelo conector, desfaz tudo no fim; rodar fora do horário de uso) | [supabase/tests/20261212180000_teto_total.sql](supabase/tests/20261212180000_teto_total.sql) |
 | Ponta a ponta: login, LGPD, offline, transação, fumaça | [e2e/](e2e/) |
 | Configuração do Playwright | [playwright.config.ts](playwright.config.ts) |
